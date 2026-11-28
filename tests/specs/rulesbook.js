@@ -77,6 +77,47 @@ module.exports = {
     }, id);
     t.ok("disease: a stretch rest heals nothing while sick", sick.hp === 2 && !sick.dialog);
 
+    // Disease: an open opposed roll — one success wins; both succeed → lower wins; both fail or same number → again.
+    const opp = await ev(async (id) => {
+      const { Store } = await import("/src/store.js"); const { Sheet } = await import("/src/sheet.js"); const { Dice } = await import("/src/core.js");
+      const run = (seq) => {
+        Store.update(id, (c) => { c.attributes.CON = 12; c.state.hp = 9; c.state.afflictions = { cold: false, disease: { virulence: 12 } }; });
+        document.querySelectorAll(".modal-back").forEach((m) => m.remove());
+        const d0 = Dice.d, q = seq.slice(); Dice.d = function (n) { return n === 20 && q.length ? q.shift() : d0.call(Dice, n); };
+        Sheet.use(id); Sheet.afflictionRoll("disease");
+        [...document.querySelectorAll(".modal-card")].pop().querySelector(".btn.block").click();
+        Dice.d = d0;
+        const c = Store.get(id); return { cured: !c.state.afflictions.disease, hurt: c.state.hp < 9, left: q.length };
+      };
+      return { lower: run([3, 7]), higher: run([7, 3]), bothFail: run([15, 16, 3, 7]), same: run([5, 5, 3, 7]), oneOk: run([14, 2]) };
+    }, id);
+    t.ok(`disease: both succeed, your lower roll wins (${JSON.stringify(opp.lower)})`, opp.lower.cured && !opp.lower.hurt);
+    t.ok("disease: both succeed, the disease's lower roll wins (D6 damage)", !opp.higher.cured && opp.higher.hurt);
+    t.ok("disease: both fail, or the same number, is rolled again", opp.bothFail.cured && opp.bothFail.left === 0 && opp.same.cured && opp.same.left === 0);
+    t.ok("disease: a success beats a failure", !opp.oneOk.cured && opp.oneOk.hurt);
+
+    // Spells that say "opposed roll against WIL": the caster is the active side, so the target
+    // resists only with a success lower than the caster's roll (Rulebook p.33); no invented save.
+    const sp = await ev(async (id) => {
+      const { Combat } = await import("/src/combat.js"); const { SpellAutomation } = await import("/src/spell-automation.js"); const { Dice } = await import("/src/core.js");
+      const go = (targetRoll, castRoll, text) => {
+        Combat.save({ round: 1, combatants: [{ id: "n1", name: "Bandit", kind: "npc", init: 2, hp: 8, maxHp: 8, armor: 0 }] });
+        const out = document.createElement("div"); document.body.appendChild(out);
+        SpellAutomation.renderCard(id, { name: "Sleep", rank: 1, text }, 1, false, false, 2, out, castRoll);
+        const card = out.querySelector(".magic-auto-card");
+        const sel = card.querySelector("select"); if (sel && sel.options.length > 1) { sel.selectedIndex = 1; sel.dispatchEvent(new Event("change")); }
+        const wil = [...card.querySelectorAll("input[type=number]")].find((x) => x.title === "target's WIL"); if (wil) wil.value = "10";
+        const d0 = Dice.d, q = [targetRoll, targetRoll]; Dice.d = function (n) { return n === 20 && q.length ? q.shift() : d0.call(Dice, n); };
+        card.querySelector("[data-bot=spell-resolve]").click(); Dice.d = d0;
+        const txt = card.textContent; out.remove(); return txt;
+      };
+      const T = "Opposed roll against the target's WIL (boon at PL1). On a win the target falls asleep.";
+      return { low: go(3, 5, T), high: go(7, 5, T), fail: go(15, 5, T), plain: go(3, 5, "The target falls asleep.") };
+    }, id);
+    t.ok(`opposed spell: a target success lower than your roll resists (${sp.low.slice(-60)})`, /Resisted/.test(sp.low));
+    t.ok("opposed spell: a target success above your roll doesn't resist; a failure doesn't either", /takes hold/.test(sp.high) && /takes hold/.test(sp.fail));
+    t.ok("a spell with no resisting roll in its text simply takes hold", /takes hold/.test(sp.plain) && !/Resisted|DC/.test(sp.plain));
+
     // Durability: a damaged weapon is out of use; an old durability 0 means damaged.
     const dur = await ev(async () => {
       const { resolveEquippedWeapons } = await import("/src/rules.js"); const { normalizeInventory } = await import("/src/derived.js");

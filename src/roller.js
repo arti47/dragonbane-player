@@ -705,7 +705,7 @@ export const Roller = {
         this.stage(out, r, skillLvl, success, r === 1, r === 20);
         if (success) {
           const pl = spell.rank || 1;
-          SpellAutomation.renderCard(combatantId, spell, pl, false, false, 2, out);
+          SpellAutomation.renderCard(combatantId, spell, pl, false, false, 2, out, r);
         }
       };
 
@@ -876,7 +876,7 @@ export const Roller = {
           if (isUnprepared && document.querySelector(".combat-tracker")) {
             showToast("⏳ Unprepared spell cast in combat: Casting takes 2 rounds! Effect delayed until next turn.");
           } else {
-            SpellAutomation.renderCard(charId, spell, pl, false, dragon, cost, out);
+            SpellAutomation.renderCard(charId, spell, pl, false, dragon, cost, out, r.used);
           }
         }
         const cur2 = Store.get(charId) || c;

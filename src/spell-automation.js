@@ -67,7 +67,7 @@ export const SpellAutomation = {
       if (r.includes("personal") || r.includes("self")) return 0;
       return 999;
     },
-    renderCard(charId, spell, pl, isTrick, dragon, cost, out) {
+    renderCard(charId, spell, pl, isTrick, dragon, cost, out, castRoll) {
       const char = Store.get(charId) || {};
       const cat = this.categorize(spell);
       const card = el(`<div class="magic-auto-card" style="margin-top:12px;padding:12px;border:1px solid var(--accent);border-radius:var(--r-md);background:var(--tint-soft)"></div>`);
@@ -284,14 +284,36 @@ export const SpellAutomation = {
         const row = el(`<div class="u-row-wrap"></div>`);
         row.append(el(`<span class="stat-line">Slow/debuff enemy:</span>`));
         const tSel = buildSelect(enemies, "— none in combat —");
-        const btn = el(`<button class="skill-chip quick-chip" style="border-color:var(--bad);color:var(--bad)" title="Roll resistance save and apply debuff">⏳ Auto Debuff</button>`);
+        const btn = el(`<button class="skill-chip quick-chip" style="border-color:var(--bad);color:var(--bad)" title="Resolve the spell on the target (an opposed WIL roll when the spell calls for one)" data-bot="spell-resolve">⏳ Resolve on target</button>`);
+        // Resisting is only what the spell's text says: an opposed roll against the target's WIL
+        // (Rulebook p.33) — the caster is the active party, so the target resists only by
+        // succeeding with a lower roll than the caster's. Boon / bane by power level from the text.
+        const txt = String(spell.text || spell.desc || spell.effect || "");
+        const opposed = /opposed/i.test(txt);
+        const noMonsters = /(no effect on|unaffected).{0,30}monsters|monsters.{0,30}(unaffected|no effect)/i.test(txt);
+        const net = /boon at PL1/i.test(txt) && pl === 1 ? 1 : /bane at PL3/i.test(txt) && pl === 3 ? -1 : 0;
+        const wilIn = el(`<input type="number" class="input" style="width:60px" value="10" min="1" max="18" title="target's WIL">`);
+        const wilLbl = el(`<span class="stat-line">target WIL</span>`);
+        const sync = () => { const t = findT(enemies, tSel.value); const ch = t && t.cb && t.cb.charId ? Store.get(t.cb.charId) : null; const show = opposed && !(ch && ch.attributes); wilIn.style.display = wilLbl.style.display = show ? "" : "none"; };
+        tSel.addEventListener("change", sync);
         btn.onclick = () => {
           const t = findT(enemies, tSel.value);
-          const saveRoll = Dice.d(20), saveDC = 12 - pl;
-          if (saveRoll <= saveDC) { card.innerHTML = `<p class="outcome ok">🛡️ Resisted! (${saveRoll} vs DC ${saveDC})</p>`; return; }
-          if (t && !t.isChar) { t.cb.notes = `${t.cb.notes ? t.cb.notes + " · " : ""}${(spell.name || "").toUpperCase()} (Slowed/Dazed)`; if (/slow/i.test(spell.name || "")) t.cb.init = 10; Combat.save(cd); Combat.rerender(); }
-          card.innerHTML = `<p class="outcome bad">⏳ Failed save (${saveRoll} vs DC ${saveDC}) — debuffed${t ? "" : " (apply manually)"}.</p>`;
+          if (t && t.cb && t.cb.kind === "monster" && noMonsters) { card.innerHTML = `<p class="outcome ok">No effect — the spell doesn't work on monsters.</p>`; return; }
+          if (opposed) {
+            const ch = t && t.cb && t.cb.charId ? Store.get(t.cb.charId) : null;
+            const wil = ch && ch.attributes ? ch.attributes.WIL : Math.max(1, Math.min(20, parseInt(wilIn.value, 10) || 10));
+            const r = Roller.d20net(net), ok = r.used <= wil;
+            const resisted = ok && (castRoll == null || r.used < castRoll);
+            const how = `${r.used} vs WIL ${wil}${net ? (net > 0 ? " (boon)" : " (bane)") : ""}${castRoll != null ? ` · your roll ${castRoll}` : ""}`;
+            if (resisted) { card.innerHTML = `<p class="outcome ok">🛡️ Resisted (${how}).</p>`; return; }
+            if (t && !t.isChar) { t.cb.notes = `${t.cb.notes ? t.cb.notes + " · " : ""}${(spell.name || "").toUpperCase()}`; if (/slow/i.test(spell.name || "")) t.cb.init = 10; Combat.save(cd); Combat.rerender(); }
+            card.innerHTML = `<p class="outcome bad">The spell takes hold (${how})${t ? "" : " — apply it manually"}.</p>`;
+            return;
+          }
+          if (t && !t.isChar) { t.cb.notes = `${t.cb.notes ? t.cb.notes + " · " : ""}${(spell.name || "").toUpperCase()}`; if (/slow/i.test(spell.name || "")) t.cb.init = 10; Combat.save(cd); Combat.rerender(); }
+          card.innerHTML = `<p class="outcome bad">The spell takes hold${t ? "" : " — apply it manually"} (no resisting roll in its text).</p>`;
         };
+        row.append(wilLbl, wilIn); sync();
         row.append(tSel, btn); card.appendChild(row);
       } else {
         // Utility / buff — show the effect text and offer to track it on the sheet.

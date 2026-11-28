@@ -220,7 +220,7 @@ export const Sheet = {
     },
     // Cold (Rulebook p.54): BUSHCRAFT, usually once a shift without shelter; a failure costs D6 HP
     // and D6 WP, and no HP/WP/conditions heal except by magic until you get warm.
-    // Disease (p.54): an opposed roll, your CON against its virulence, each day. Catching it makes
+    // Disease (p.54): an open opposed roll (p.33), your CON against its virulence, each day. Catching it makes
     // you Sickly and costs D6 HP; each failed daily roll costs D6 more; winning cures it.
     afflictionRoll(kind) {
       const c = Store.get(this.id);
@@ -252,15 +252,18 @@ export const Sheet = {
         this.mutate((ch) => { atZero = (ch.state.hp || 0) <= 0; damageHero(ch, d); });
         out.appendChild(el(`<p class="outcome bad">The disease wins: −${d} HP.${atZero ? " At 0 HP while sick, you die a day later." : ""}</p>`));
       };
+      // An open opposed roll (Rulebook p.33): one success beats a failure; if both succeed the lower
+      // roll wins; both failing, or both succeeding with the same number, is rolled again.
       btn.onclick = () => {
         btn.disabled = true; btn.style.opacity = "0.4";
-        const you = Dice.d(20), it = Dice.d(20), yOk = you <= con, dOk = it <= vir;
-        out.innerHTML = `<p class="stat-line">You ${you} vs CON ${con} (${yOk ? "success" : "fail"}) · disease ${it} vs ${vir} (${dOk ? "success" : "fail"})</p>`;
-        if (yOk !== dOk) return settle(yOk);
-        out.appendChild(el(`<p class="stat-line">${yOk ? "Both succeeded" : "Both failed"} — settle it by the opposed-roll rule:</p>`));
-        const a = el(`<button class="btn secondary">I won</button>`), b = el(`<button class="btn secondary">The disease won</button>`);
-        a.onclick = () => { a.disabled = b.disabled = true; settle(true); }; b.onclick = () => { a.disabled = b.disabled = true; settle(false); };
-        out.append(a, b);
+        out.innerHTML = "";
+        for (let i = 0; i < 50; i++) {
+          const you = Dice.d(20), it = Dice.d(20), yOk = you <= con, dOk = it <= vir;
+          out.appendChild(el(`<p class="stat-line">You ${you} vs CON ${con} (${yOk ? "success" : "fail"}) · disease ${it} vs ${vir} (${dOk ? "success" : "fail"})</p>`));
+          if (yOk !== dOk) return settle(yOk);
+          if (yOk && you !== it) return settle(you < it);
+          out.appendChild(el(`<p class="stat-line"><i>${yOk ? "Same number" : "Both failed"} — roll again.</i></p>`));
+        }
       };
       m.body.append(el(`<p class="stat-line">Roll once a day: your CON against the virulence. While sick you can't heal HP, WP or conditions.</p>`), btn, out);
     },
