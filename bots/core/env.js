@@ -7,9 +7,12 @@ const { chromium } = require("playwright-core");
 
 const TYPES = { ".html": "text/html", ".js": "application/javascript", ".mjs": "application/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".png": "image/png", ".webmanifest": "application/manifest+json" };
 
+// Static files from `root`; requests for the stand-in Firebase (fakefire hubs) go to their hub.
 function serve(root) {
+  const fakefire = require("./fakefire/hub");
   return new Promise((resolve) => {
     const server = http.createServer((req, res) => {
+      if (fakefire.handle(req, res)) return;
       let p = decodeURIComponent(req.url.split("?")[0]);
       if (p === "/") p = "/index.html";
       fs.readFile(path.join(root, p), (err, data) => {

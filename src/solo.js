@@ -32,8 +32,8 @@ export const SoloMode = {
     askPartyHero(h, onCancel) {
       const m = modal(`Solo play with ${h.identity.name}`);
       m.body.appendChild(el(`<p class="modal-msg">${esc(h.identity.name)} belongs to your party campaign. How should this solo session count?</p>`));
-      const shared = el(`<button class="btn block">Play the party hero<small class="btn-sub">HP, conditions and advancement sync to the group; the GM sees a summary in the roll log.</small></button>`);
-      const copy = el(`<button class="btn secondary block u-mt2">Make a solo copy<small class="btn-sub">A separate hero for solo only — the party sheet never changes.</small></button>`);
+      const shared = el(`<button class="btn block" data-bot="party-hero-shared">Play the party hero<small class="btn-sub">HP, conditions and advancement sync to the group; the GM sees a summary in the roll log.</small></button>`);
+      const copy = el(`<button class="btn secondary block u-mt2" data-bot="party-hero-copy">Make a solo copy<small class="btn-sub">A separate hero for solo only — the party sheet never changes.</small></button>`);
       const cancel = el(`<button class="btn ghost block u-mt2">Cancel</button>`);
       shared.onclick = () => { m.close(); Adventure.setHero(h.id).then(() => Router.go("adventure")); };
       copy.onclick = () => { m.close(); const c = this.soloCopy(h); showToast(`Solo copy created: ${c.identity.name}.`, "success"); Adventure.setHero(c.id).then(() => Router.go("adventure")); };

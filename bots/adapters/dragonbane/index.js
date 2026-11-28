@@ -3,9 +3,11 @@
    invariants and the story read-out. Porting to another game = a new folder like this one. */
 const F = require("./flows");
 const ref = require("./referee");
+const NET = require("./tabs");
 
-const MODES = ["solo", "p2-gm", "p2-co", "p3-gm", "p3-co", "p4-gm", "p4-co"];
-const parse = (m) => (m === "solo" ? { players: 1, gm: false, solo: true } : { players: +m[1], gm: m.endsWith("-gm"), solo: false });
+// One device passed round the table · or "-tabs": a phone (browser tab) per seat, synced online.
+const MODES = ["solo", "p2-gm", "p2-co", "p3-gm", "p3-co", "p4-gm", "p4-co", "p2-gm-tabs", "p2-co-tabs", "p3-gm-tabs", "p3-co-tabs", "p4-gm-tabs", "p4-co-tabs"];
+const parse = (m) => (m === "solo" ? { players: 1, gm: false, solo: true, tabs: false } : { players: +m[1], gm: /-gm/.test(m), solo: false, tabs: /-tabs$/.test(m) });
 
 module.exports = {
   name: "Dragonbane Player",
@@ -14,15 +16,28 @@ module.exports = {
   viewport: { width: 390, height: 844 },
   blockRoutes: ["**/firebasejs/**"],     // pass-and-play on one device: no Firebase
   modes: MODES,
+  quickModes: ["solo", "p2-gm", "p2-co", "p3-gm", "p3-co", "p4-gm", "p4-co", "p3-gm-tabs"],
   quick: { sessions: 1, scenes: 2, beats: 1, fightTurns: 40 },
   full: { sessions: 3, scenes: 3, beats: 2, fightTurns: 70 },
-  modeLabel: (m) => { const p = parse(m); return p.solo ? "Solo (1 player)" : `${p.players} players ${p.gm ? "+ GM" : "· no GM (oracle)"}`; },
-  seats: (m) => { const p = parse(m); return [...(p.gm ? [{ role: "gm", seat: 0 }] : []), ...Array.from({ length: p.players }, (_, i) => ({ role: "player", seat: i + 1 }))]; },
+  modeLabel: (m) => { const p = parse(m); return p.solo ? "Solo (1 player)" : `${p.players} players ${p.gm ? "+ GM" : "· no GM (oracle)"}${p.tabs ? " · a phone each (synced)" : ""}`; },
+  seats: (m) => {
+    const p = parse(m);
+    // -tabs: the GM has device 0, player n device n (GM-less: player n device n − 1; player 1 hosts).
+    const off = p.gm ? 1 : 0;
+    return [...(p.gm ? [{ role: "gm", seat: 0, device: 0 }] : []), ...Array.from({ length: p.players }, (_, i) => ({ role: "player", seat: i + 1, device: p.tabs ? i + off : 0 }))];
+  },
+  // -tabs modes: a device per seat on the stand-in Firebase, with the app's own security rules.
+  network(m) {
+    const p = parse(m);
+    if (!p.tabs) return null;
+    return { devices: [...(p.gm ? ["GM's phone"] : []), ...Array.from({ length: p.players }, (_, i) => `P${i + 1}'s phone`)], rulesFile: "../database.rules.json", sdk: "**/firebasejs/**", latency: [30, 90] };
+  },
 
   // Device storage before the app boots (first load only): settings for the mode, no first-run tour.
   initScript(m) {
     const p = parse(m);
-    const settings = { soloMode: p.solo || !p.gm, gmScreen: p.gm, level: "standard" };
+    // A synced campaign GM gets the GM screen by default; GM-less tables hide it on the host's phone too.
+    const settings = p.tabs ? { soloMode: !p.gm, level: "standard", ...(p.gm ? {} : { gmScreen: false }) } : { soloMode: p.solo || !p.gm, gmScreen: p.gm, level: "standard" };
     return `(() => { try { if (localStorage.getItem("bots.init")) return; localStorage.setItem("bots.init", "1"); localStorage.setItem("dragonbane.welcomed", "1"); localStorage.setItem("dragonbane.coach", "done"); localStorage.setItem("dragonbane.editMode", "0"); localStorage.setItem("dragonbane.settings", ${JSON.stringify(JSON.stringify(settings))}); } catch (_) {} })();`;
   },
 
@@ -38,6 +53,7 @@ module.exports = {
   },
 
   async setup(ctx) {
+    if (ctx.networked) return NET.setup(ctx);
     const how = ["build", "pregen", "quick", "quick"];
     for (const b of ctx.bots.filter((x) => x.role === "player")) {
       await ctx.act(b, `make a hero (${how[b.seat - 1]})`, () => F.makeHero(ctx, b, how[b.seat - 1]));
@@ -47,6 +63,7 @@ module.exports = {
   },
 
   async playSession(ctx, si) {
+    if (ctx.networked) return NET.playSession(ctx, si);
     const S = ctx.screen, r = ctx.rng, o = ctx.opts;
     const players = ctx.bots.filter((b) => b.role === "player");
     const gm = ctx.bots.find((b) => b.role === "gm");
@@ -182,7 +199,11 @@ module.exports = {
       ctx.mem.feedSeen = Math.max(n, n < prev ? n : prev);
     }
     const wide = await ctx.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth).catch(() => 0);
-    if (wide > 2) out.push({ message: `The page scrolls sideways (${wide}px) on ${route || "?"}` });
+    if (wide > 2) {
+      // Name the element that sticks out furthest, so the report says what to fix.
+      const who = await ctx.page.evaluate(() => { const W = document.documentElement.clientWidth; let best = null; for (const e of document.querySelectorAll("#screen *")) { const r = e.getBoundingClientRect(); if (r.width && r.right > W + 1 && (!best || r.right > best.r)) best = { r: r.right, d: e.tagName.toLowerCase() + (e.className && typeof e.className === "string" ? "." + e.className.trim().split(/\s+/).join(".") : "") }; } return best ? `${best.d} reaches ${Math.round(best.r)}px of ${W}` : ""; }).catch(() => "");
+      out.push({ message: `The page scrolls sideways on ${route || "?"}`, detail: `${wide}px · ${who}` });
+    }
     return out;
   },
 };

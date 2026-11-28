@@ -33,6 +33,7 @@ export function normalizeInventory(c) {
     if (!c.derived) c.derived = { hpMax: 10, wpMax: 10 };
     if (!c.attributes) c.attributes = {};
     if (!c.skills) c.skills = {};
+    if (!Array.isArray(c.abilities)) c.abilities = c.abilities && typeof c.abilities === "object" ? Object.values(c.abilities) : [];
     if (!c.spells) c.spells = { tricks: [], known: [] };
     c.spells.tricks = (c.spells.tricks || []).map(x => resolveCanonicalSpell(x, c.identity?.mageSchool)).filter(Boolean);
     c.spells.known = (c.spells.known || []).map(x => resolveCanonicalSpell(x, c.identity?.mageSchool)).filter(Boolean);

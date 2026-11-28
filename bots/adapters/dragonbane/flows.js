@@ -13,6 +13,12 @@ async function go(ctx, where) {
   await S.closeDialogs();
   if (where === "home") { await S.tap("nav-home"); await wait(ctx, 150); return; }
   if (where === "fight") { await S.tap("nav-party"); await wait(ctx, 150); return; }
+  if (where === "about" || where === "rules") {
+    if ((await route(ctx)) !== where) { await S.tap("nav-book"); await wait(ctx, 150); }
+    if ((await route(ctx)) !== where && (await S.has(`mode-${where}`))) { await S.tap(`mode-${where}`); await wait(ctx, 150); }
+    if ((await route(ctx)) !== where) await ctx.find("stall", `Could not reach the ${where} screen from the Book tab`);
+    return;
+  }
   if (where === "adventure" || where === "gm") {
     if ((await route(ctx)) !== where) { await S.tap("nav-story"); await wait(ctx, 150); }
     if ((await route(ctx)) !== where && (await S.has(`mode-${where}`))) { await S.tap(`mode-${where}`); await wait(ctx, 150); }
@@ -43,6 +49,8 @@ async function asHero(ctx, bot) {
     ctx.log(bot, own ? "opens their own story" : "joins the party's story");
     if (own) { bot.mem.ownStory = true; ctx.mem.feedSeen = 0; }
   }
+  // Solo mode, a party hero: "Play the party hero or make a solo copy?" — play the party hero.
+  if (changed && (await S.waitFor("party-hero-shared", null, 300))) { await S.tap("party-hero-shared"); await wait(ctx, 300); ctx.log(bot, "plays the party hero (synced)"); }
   if (await S.has("dialog")) await S.closeDialogs();
   const v = await S.read("hero-vitals");
   if (!v || v.name !== bot.mem.heroName) await ctx.find("stall", `Chose ${bot.mem.heroName} but the feed shows ${v ? v.name : "no hero"}`, "", bot);
@@ -219,8 +227,8 @@ async function note(ctx, bot) {
   if (!(await ctx.need(bot, "act-note", null, "Write a note:"))) return;
   const text = `${bot.mem.heroName || bot.name} ${ctx.rng.pick(["checks the map", "listens at the door", "lights a torch", "hums an old song", "counts the coins"])}.`;
   await S.type("note-text", text); await S.tap("note-go"); await wait(ctx, 120);
-  const last = await lastEntry(ctx);
-  if (!last || !last.text.includes(text)) await ctx.find("invariant", "A written note did not appear in the story", "", bot);
+  // Others may write at the same moment (a phone each): the note must be among the newest lines.
+  if (!(await feed(ctx)).slice(-20).some((e) => e.text.includes(text))) await ctx.find("invariant", "A written note did not appear in the story", "", bot);
 }
 
 async function quest(ctx, bot) {
@@ -350,7 +358,7 @@ async function applyDamage(ctx, bot, wantKind) {
 
 async function heroTurn(ctx, cur) {
   const S = ctx.screen, r = ctx.rng;
-  const bot = ctx.bots.find((b) => b.mem.heroName === cur.name) || ctx.bots.find((b) => b.role === "player");
+  const bot = ctx.bots.find((b) => b.mem.heroName === cur.name.replace(/ \(Turn 2\)$/, "")) || ctx.bots.find((b) => b.role === "player");
   if (+cur.hp <= 0) return deathRoll(ctx, bot);
   const avail = [];
   for (const [k, tag] of [["attack", "turn-attack"], ["cast", "turn-cast"], ["move", "turn-move"], ["other", "turn-other"]]) { const b = await S.read(tag); if (b && !b.disabled) avail.push(k); }
@@ -494,4 +502,4 @@ async function advancementDialogs(ctx, bot, players) {
   return done;
 }
 
-module.exports = { wait, go, route, feed, lastEntry, asHero, makeHero, wizard, rollDialog, trySkill, oracle, inspire, note, quest, npc, rest, passShift, startScene, endScene, startFight, runFight, advancementDialogs, advanceOne, stat, report };
+module.exports = { wait, go, route, feed, lastEntry, asHero, makeHero, wizard, rollDialog, trySkill, oracle, inspire, note, quest, npc, rest, passShift, startScene, endScene, startFight, runFight, heroTurn, foeTurn, deathRoll, advancementDialogs, advanceOne, stat, report };

@@ -8,6 +8,10 @@
      npm run bots -- --sessions 5         campaign length (sessions in a row, heroes carried over)
      npm run bots -- --game dragonbane    which adapter (bots/adapters/<game>)
      npm run bots -- --parallel 4         modes played at once (default 4 quick, 2 full)
+     npm run bots -- --modes p3-gm-tabs   a phone each: one browser tab per seat, synced through a stand-in Firebase
+     npm run bots -- --tabs               only the phone-each modes
+     npm run bots -- --latency 200,600    network delay for the synced modes, in ms (min,max)
+     npm run bots -- --no-offline         don't drop a phone off the network mid-scene
    Report: bots/reports/latest/index.html (+ results.json). Exit code 1 if any mode fails. */
 const path = require("path");
 const fs = require("fs");
@@ -16,7 +20,7 @@ const { runAll } = require("./core/runner");
 const report = require("./core/report");
 
 function args(argv) {
-  const a = { quick: false, modes: null, seed: null, sessions: null, game: "dragonbane", out: null, quiet: false, parallel: null, base: null };
+  const a = { quick: false, modes: null, seed: null, sessions: null, game: "dragonbane", out: null, quiet: false, parallel: null, base: null, tabs: false, latency: null, offline: true };
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i], v = argv[i + 1];
     if (k === "--quick") a.quick = true;
@@ -28,6 +32,9 @@ function args(argv) {
     else if (k === "--out") { a.out = v; i++; }
     else if (k === "--parallel") { a.parallel = parseInt(v, 10); i++; }
     else if (k === "--base") { a.base = parseInt(v, 10); i++; }
+    else if (k === "--tabs") a.tabs = true;
+    else if (k === "--no-offline") a.offline = false;
+    else if (k === "--latency") { a.latency = v.split(",").map(Number); if (a.latency.length === 1) a.latency.push(a.latency[0]); i++; }
   }
   return a;
 }
@@ -35,7 +42,7 @@ function args(argv) {
 async function main(argv = process.argv.slice(2)) {
   const a = args(argv);
   const adapter = require(`./adapters/${a.game}`);
-  const modes = a.modes || adapter.modes;
+  const modes = a.modes || (a.tabs ? adapter.modes.filter((m) => adapter.network && adapter.network(m)) : a.quick && adapter.quickModes ? adapter.quickModes : adapter.modes);
   const bad = modes.filter((m) => !adapter.modes.includes(m));
   if (bad.length) { console.error(`Unknown mode(s): ${bad.join(", ")}. Modes: ${adapter.modes.join(", ")}`); process.exit(2); }
   // Fixed seeds in quick runs (stable gate); fresh seeds otherwise. --seed pins every mode.
@@ -43,6 +50,8 @@ async function main(argv = process.argv.slice(2)) {
   const seedFor = (m) => (a.seed != null ? a.seed : base + adapter.modes.indexOf(m) * 7919);
   const opts = { quick: a.quick, ...(a.quick ? adapter.quick : adapter.full) };
   if (a.sessions) opts.sessions = a.sessions;
+  if (a.latency) opts.latency = a.latency;
+  if (!a.offline) opts.offline = false;
   const outDir = path.resolve(a.out || path.join(__dirname, "reports", "latest"));
   fs.rmSync(outDir, { recursive: true, force: true });
   const { server, url } = await serve(path.resolve(__dirname, adapter.appRoot));

@@ -6,7 +6,9 @@ import { Sync } from './sync.js';
 import { Combat } from './combat.js';
 import { effHpMax, effWpMax, heroArmor } from './derived.js';
 
-export function syncCharToCombat(c) {
+// opts.local: mirror into this device's copy of the fight only — used for changes that came in
+// from the network, so two phones never echo the same change back and forth.
+export function syncCharToCombat(c, opts = {}) {
     if (typeof Combat !== "undefined" && c) {
       const cs = Combat.load();
       // Every card the hero holds (Army of One adds a second one) mirrors the one sheet.
@@ -23,7 +25,7 @@ export function syncCharToCombat(c) {
           changed = true;
         }
       });
-      if (changed) Combat.save(cs);
+      if (changed) Combat.save(cs, opts);
     }
   }
 
@@ -49,7 +51,7 @@ export const Store = {
       const idx = list.findIndex((x) => x.id === c.id);
       if (idx >= 0) list[idx] = c; else list.push(c);
       this.save(list);
-      syncCharToCombat(c);
+      syncCharToCombat(c, { local: true }); // other devices mirror the sheet themselves
       if (typeof Sync !== "undefined" && Sync.enabled) {
         if (!c.owner && Sync.uid) c.owner = Sync.uid;
         if (c.campaignId) Sync.pushChar(c);
@@ -60,8 +62,9 @@ export const Store = {
     // Apply a mutator to one character and persist. Returns the updated char.
     update(id, fn) {
       const list = this.list(); const c = list.find((x) => x.id === id); if (!c) return null; fn(c); this.save(list);
-      syncCharToCombat(c);
-      if (typeof Sync !== "undefined" && Sync.enabled && c.campaignId && (c.owner === Sync.uid || (Sync.campaign && Sync.campaign.role === "gm"))) {
+      syncCharToCombat(c, { local: true }); // other devices mirror the sheet themselves
+      // Any party member's change goes out (an ally's heal, the GM's damage, the owner's own play).
+      if (typeof Sync !== "undefined" && Sync.enabled && c.campaignId && Sync.campaign && c.campaignId === Sync.campaign.id) {
         Sync.pushChar(c);
       }
       return c;

@@ -132,7 +132,7 @@ export const GM = {
         const conds = this.heldConditions(c);
         const dying = (c.state && c.state.hp <= 0);
         const w = (c.identity.name || "?").trim().split(/\s+/); const ini = (w.length > 1 ? w[0][0] + w[w.length - 1][0] : w[0].slice(0, 2)).toUpperCase();
-        const row = el(`<button type="button" class="gm-row${dying ? " dying" : ""}" aria-label="${esc(c.identity.name)}: HP ${c.state ? c.state.hp : "?"} of ${effHpMax(c)}, WP ${c.state ? c.state.wp : "?"} of ${effWpMax(c)}${conds.length ? ", " + esc(conds.join(", ")) : ""}">
+        const row = el(`<button type="button" class="gm-row${dying ? " dying" : ""}" data-bot="gm-hero" data-bot-name="${esc(c.identity.name)}" data-bot-hp="${c.state ? c.state.hp : ""}" data-bot-wp="${c.state ? c.state.wp : ""}" aria-label="${esc(c.identity.name)}: HP ${c.state ? c.state.hp : "?"} of ${effHpMax(c)}, WP ${c.state ? c.state.wp : "?"} of ${effWpMax(c)}${conds.length ? ", " + esc(conds.join(", ")) : ""}">
           <span class="gc-arms">${vitalRings(c.state ? c.state.hp : 0, effHpMax(c), c.state ? c.state.wp : 0, effWpMax(c))}<b class="gm-name">${crest(c.identity.name, c.identity.kin, ini, "crest gm-crest")}</b></span>
           <span class="gc-name">${esc(c.identity.name)}</span>
           <span class="gc-vit">HP <b>${c.state ? c.state.hp : "?"}</b>/${effHpMax(c)} · WP <b>${c.state ? c.state.wp : "?"}</b>/${effWpMax(c)}</span>

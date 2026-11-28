@@ -116,7 +116,7 @@ async function main(argv) {
       await page.evaluate((r) => document.dispatchEvent(new CustomEvent("db:go", { detail: r })), st.route); await page.waitForTimeout(250);
     }
     if (cmd === "new") {
-      const { ctx, findings } = makeContext({ page, pageErrors, adapter, mode: st.mode, seed: st.seed, opts: adapter.quick, outDir: DIR });
+      const { ctx, findings } = makeContext({ devices: [{ name: "device", page, pageErrors }], adapter, mode: st.mode, seed: st.seed, opts: adapter.quick, outDir: DIR });
       await adapter.setup(ctx);
       say(`New ${adapter.modeLabel(st.mode)} table (seed ${st.seed}). Seats: ` + ctx.bots.map((b) => `${b.name}${b.mem.heroName ? " = " + b.mem.heroName : ""}`).join(", "));
       findings.filter((f) => f.type !== "note").forEach((f) => say(`⚑ ${f.type}: ${f.message}`));

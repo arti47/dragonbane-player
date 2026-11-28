@@ -93,10 +93,13 @@ node tests/run.js spillage   # run only matching spec(s)
 ```bash
 npm run bots              # bots play full campaigns in every mode: solo, 2–4 players with a GM bot, 2–4 GM-less (oracle)
 npm run bots -- --quick   # one short session per mode with fixed seeds (also part of npm test)
+npm run bots -- --tabs    # a phone each: one browser tab per seat, synced through a stand-in Firebase
 ```
 
 The bots play through the real screens and report JS errors, stalls, rules mismatches (worked out
-from the rules by a referee), broken invariants and screens that disagree. The report is written to
+from the rules by a referee), broken invariants and screens that disagree. In the `-tabs` modes each
+seat plays on its own phone, synced through a local stand-in for Firebase that enforces
+`database.rules.json`; the phones are compared after every scene. The report is written to
 `bots/reports/latest/index.html`, and any run replays with `--seed`. To port the bots to another
 game system, see [`bots/README.md`](bots/README.md).
 
@@ -109,7 +112,8 @@ onboarding, quick hero legality, sheet layers, dice table, fight, story, Book),
 and the Adventure feed (`adventure`: scenes/sessions, prose lines from rolls,
 damage, conditions, rests and fights, the shift clock, quests, the in-feed fight
 card, solo tools as feed actions, Continue adventure), the bugs the play bots
-found (`botfix`), and the quick bot set itself (`bots`).
+found (`botfix`), the stand-in Firebase and the app's sync on two phones (`fakefire`), and the quick
+bot set itself (`bots`).
 Service workers are blocked during tests. It prints a per-area pass/fail summary and exits non-zero on
 any failure. If Chromium isn't auto-detected, point to it with
 `CHROMIUM_BIN=/path/to/chrome`.

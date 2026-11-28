@@ -59,6 +59,8 @@ export const Adventure = {
     Object.keys(b).forEach((k) => { if (st[k] == null) st[k] = b[k]; });
     LISTS.forEach((k) => { if (!Array.isArray(st[k])) st[k] = st[k] && typeof st[k] === "object" ? Object.values(st[k]) : []; });
     st.clock = { day: +st.clock.day || 1, shift: +st.clock.shift || 0, restIdx: st.clock.restIdx ?? null };
+    // A synced story comes back from Firebase without its empty lists (a fight with nobody down yet).
+    if (st.fight) ["heroes", "foes", "downed"].forEach((k) => { if (!Array.isArray(st.fight[k])) st.fight[k] = st.fight[k] && typeof st.fight[k] === "object" ? Object.values(st.fight[k]) : []; });
     return st;
   },
   load() {

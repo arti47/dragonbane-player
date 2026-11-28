@@ -99,7 +99,7 @@ export const Screens = {
         const renderCard = (c) => {
           const inParty = inPartyCamp && c.campaignId === Sync.campaign.id;
           const iconBtn = inPartyCamp
-            ? `<button class="btn secondary step btn-toggle-party" data-id="${esc(c.id)}" style="font-size:var(--fs-xs);padding:3px 10px;border-radius:var(--r-sm);flex-shrink:0" type="button" title="${inParty ? "In Party (Click to make private)" : "Private (Click to share with party)"}">${inParty ? "🛡️ In Party" : "⚡ Private"}</button>`
+            ? `<button class="btn secondary step btn-toggle-party" data-bot="party-toggle" data-bot-name="${esc(c.identity?.name || "")}" data-bot-on="${inParty ? "1" : ""}" data-id="${esc(c.id)}" style="font-size:var(--fs-xs);padding:3px 10px;border-radius:var(--r-sm);flex-shrink:0" type="button" title="${inParty ? "In Party (Click to make private)" : "Private (Click to share with party)"}">${inParty ? "🛡️ In Party" : "⚡ Private"}</button>`
             : "";
           const words = String(c.identity?.name || "?").trim().split(/\s+/);
           const ini = (words.length > 1 ? words[0][0] + words[words.length - 1][0] : words[0].slice(0, 2)).toUpperCase();
@@ -289,14 +289,14 @@ export const Screens = {
         }
 
         if (!Sync.campaign) {
-          const createRow = el(`<div class="u-mt2"><button class="btn secondary block" id="btn-create-camp">⚡ Create New Party Campaign</button></div>`);
+          const createRow = el(`<div class="u-mt2"><button class="btn secondary block" id="btn-create-camp" data-bot="create-campaign">⚡ Create New Party Campaign</button></div>`);
           createRow.querySelector("#btn-create-camp").onclick = async () => {
-            const n = await promptModal("Enter a Campaign / Party Name:", { title: "Create campaign", defaultValue: "Misty Vale Adventurers", okText: "Create" });
+            const n = await promptModal("Enter a Campaign / Party Name:", { title: "Create campaign", defaultValue: "Dragonbane Party", okText: "Create" });
             if (n !== null) Sync.createCampaign(n.trim() || "Dragonbane Campaign");
           };
           const joinRow = el(`<div style="display:flex;gap:8px;margin-top:8px">
-            <input type="text" id="join-code" class="input" placeholder="Join Code (e.g. VALE42)" style="flex:1;text-transform:uppercase">
-            <button class="btn" id="btn-join-camp">Join</button>
+            <input type="text" id="join-code" class="input" data-bot="join-code" placeholder="Join code (e.g. red-dragon-sword)" style="flex:1;text-transform:uppercase">
+            <button class="btn" id="btn-join-camp" data-bot="join-campaign">Join</button>
           </div>`);
           joinRow.querySelector("#btn-join-camp").onclick = () => {
             const code = joinRow.querySelector("#join-code").value.trim();
@@ -306,7 +306,7 @@ export const Screens = {
         } else {
           const campInfo = el(`<div style="margin-top:8px;padding:8px;background:var(--bg);border-radius:var(--r-sm);border-left:4px solid var(--accent)">
             <b>Active Campaign:</b> ${esc(Sync.campaign.name)}<br>
-            <b>Join Code:</b> <code style="font-size:var(--fs-lg);color:var(--accent-ink)">${esc(Sync.campaign.joinCode)}</code><br>
+            <b>Join Code:</b> <code data-bot="campaign-code" data-bot-code="${esc(Sync.campaign.joinCode)}" data-bot-role="${esc(Sync.campaign.role || "")}" style="font-size:var(--fs-lg);color:var(--accent-ink)">${esc(Sync.campaign.joinCode)}</code><br>
             <span class="stat-line" style="font-size:var(--fs-sm)">Share this code with players so they can join your party.</span>
           </div>`);
           const leaveBtn = el(`<button class="btn ghost block" style="margin-top:8px;color:var(--bad)">Disconnect from Campaign</button>`);

@@ -5,7 +5,7 @@ const fs = require("fs");
 const path = require("path");
 
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const TYPE_LABEL = { error: "JS error", stall: "Play stalls", rules: "Rules mismatch", invariant: "Broken invariant", consistency: "Views disagree", note: "Worth a look" };
+const TYPE_LABEL = { error: "JS error", stall: "Play stalls", rules: "Rules mismatch", invariant: "Broken invariant", consistency: "Views disagree", sync: "Sync / database", note: "Worth a look" };
 
 function terminal(results, { game, seedNote }) {
   const lines = [];
@@ -26,16 +26,17 @@ function html(results, { game, title, cmd }) {
   const when = new Date().toISOString().replace("T", " ").slice(0, 16) + " UTC";
   const modeCard = (r) => {
     const fails = r.findings.filter((f) => f.type !== "note"), notes = r.findings.filter((f) => f.type === "note");
-    const finding = (f) => `<li class="f t-${f.type}"><span class="ft">${esc(TYPE_LABEL[f.type] || f.type)}</span><b>${esc(f.message)}</b>${f.count > 1 ? ` <span class="cnt">×${f.count}</span>` : ""}<div class="fd">${f.bot ? `${esc(f.bot)} · ` : ""}step ${f.step}${f.detail ? ` · ${esc(f.detail)}` : ""}</div>${f.shot ? `<details><summary>Screenshot</summary><img loading="lazy" src="${esc(f.shot)}" alt="Screen at the finding"></details>` : ""}</li>`;
+    const finding = (f) => `<li class="f t-${f.type}"><span class="ft">${esc(TYPE_LABEL[f.type] || f.type)}</span><b>${esc(f.message)}</b>${f.count > 1 ? ` <span class="cnt">×${f.count}</span>` : ""}<div class="fd">${f.bot ? `${esc(f.bot)} · ` : ""}${f.device ? `${esc(f.device)} · ` : ""}step ${f.step}${f.detail ? ` · ${esc(f.detail)}` : ""}</div>${f.shot ? `<details><summary>Screenshot</summary><img loading="lazy" src="${esc(f.shot)}" alt="Screen at the finding"></details>` : ""}</li>`;
     return `<section class="mode ${r.pass ? "pass" : "fail"}" id="m-${esc(r.mode)}">
       <header><h2>${esc(r.label)}</h2><span class="badge">${r.pass ? "Pass" : "Fail"}</span></header>
       <p class="meta">${r.steps} actions · ${(r.ms / 1000).toFixed(1)} s · seed <code>${r.seed}</code> · replay: <code>${esc(cmd)} --modes ${esc(r.mode)} --seed ${r.seed}</code></p>
-      <table class="seats"><thead><tr><th>Seat</th><th>Style</th><th>Hero</th><th>Made by</th></tr></thead><tbody>${r.bots.map((b) => `<tr><td>${esc(b.name)}</td><td>${esc(b.style)}</td><td>${esc(b.hero)}</td><td>${esc(b.made)}</td></tr>`).join("")}</tbody></table>
+      ${r.sync ? `<p class="meta">A phone each, synced through the stand-in Firebase: ${r.sync.writes} writes (${r.sync.denied} refused) · ${r.sync.events} deliveries · network delay ${esc(r.sync.latency.join("–"))} ms</p>` : ""}
+      <table class="seats"><thead><tr><th>Seat</th><th>Style</th><th>Hero</th><th>Made by</th>${r.devices ? "<th>Device</th>" : ""}</tr></thead><tbody>${r.bots.map((b) => `<tr><td>${esc(b.name)}</td><td>${esc(b.style)}</td><td>${esc(b.hero)}</td><td>${esc(b.made)}</td>${r.devices ? `<td>${esc(b.device)}</td>` : ""}</tr>`).join("")}</tbody></table>
       ${Object.keys(r.stats || {}).length ? `<p class="stats">${Object.entries(r.stats).map(([k, v]) => `<span><b>${esc(v)}</b> ${esc(k)}</span>`).join("")}</p>` : ""}
       <h3>Findings</h3>${fails.length ? `<ul class="fl">${fails.map(finding).join("")}</ul>` : `<p class="clean">No failures.</p>`}
       ${notes.length ? `<details><summary>Worth a look (${notes.length})</summary><ul class="fl">${notes.map(finding).join("")}</ul></details>` : ""}
       <details><summary>The story the bots wrote (${r.story.length} lines)</summary><ol class="story">${r.story.map((s) => `<li class="k-${esc(s.kind)}">${esc(s.text)}${s.mech ? `<small>${esc(s.mech)}</small>` : ""}</li>`).join("")}</ol></details>
-      <details><summary>Timeline (${r.timeline.length})</summary><ol class="tl">${r.timeline.map((e) => `<li${e.flag ? ` class="flag"` : ""}><span>${(e.t / 1000).toFixed(1)}s</span><b>${esc(e.bot)}</b> ${esc(e.text)}</li>`).join("")}</ol></details>
+      <details><summary>Timeline (${r.timeline.length})</summary><ol class="tl">${r.timeline.map((e) => `<li${e.flag ? ` class="flag"` : ""}><span>${(e.t / 1000).toFixed(1)}s</span><b>${esc(e.bot)}</b>${e.dev ? ` <i>${esc(e.dev)}</i>` : ""} ${esc(e.text)}</li>`).join("")}</ol></details>
     </section>`;
   };
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)}</title>
@@ -46,7 +47,7 @@ function html(results, { game, title, cmd }) {
 h1{margin:0 0 4px}.sub{color:var(--soft);margin:0 0 16px}.sum{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px;padding:0;list-style:none}.sum a{display:block;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:inherit;text-decoration:none}.sum .pass b{color:var(--ok)}.sum .fail b{color:var(--bad)}
 .mode{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:0 0 14px}.mode header{display:flex;justify-content:space-between;align-items:center;gap:8px}.mode h2{margin:0;font-size:1.2rem}.badge{padding:2px 10px;border-radius:99px;font-weight:600}.pass .badge{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}.fail .badge{background:color-mix(in srgb,var(--bad) 18%,transparent);color:var(--bad)}
 .meta,.fd,.cnt,.stats{color:var(--soft);font-size:.9rem}code{font-size:.85rem;overflow-wrap:anywhere}.seats{border-collapse:collapse;width:100%;margin:8px 0;font-size:.92rem}.seats td,.seats th{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left}
-.stats{display:flex;flex-wrap:wrap;gap:12px}.fl{padding-left:0;list-style:none}.f{border-left:4px solid var(--warn);padding:6px 10px;margin:6px 0;background:color-mix(in srgb,var(--line) 25%,transparent);border-radius:0 8px 8px 0;overflow-wrap:anywhere}.f.t-error,.f.t-rules,.f.t-invariant{border-color:var(--bad)}.f.t-note{border-color:var(--soft)}.ft{display:inline-block;font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;color:var(--soft);margin-right:6px}
+.stats{display:flex;flex-wrap:wrap;gap:12px}.fl{padding-left:0;list-style:none}.f{border-left:4px solid var(--warn);padding:6px 10px;margin:6px 0;background:color-mix(in srgb,var(--line) 25%,transparent);border-radius:0 8px 8px 0;overflow-wrap:anywhere}.f.t-error,.f.t-rules,.f.t-invariant,.f.t-sync{border-color:var(--bad)}.f.t-note{border-color:var(--soft)}.ft{display:inline-block;font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;color:var(--soft);margin-right:6px}
 .f img{max-width:100%;border:1px solid var(--line);border-radius:8px;margin-top:6px}.clean{color:var(--ok)}details{margin:8px 0}summary{cursor:pointer;color:var(--acc)}.story li,.tl li{margin:2px 0;overflow-wrap:anywhere}.story small{display:block;color:var(--soft);font-size:.82rem}.tl span{color:var(--soft);display:inline-block;min-width:3.5em}.tl .flag{color:var(--bad)}
 </style></head><body><main>
 <h1>${esc(title)}</h1><p class="sub">${esc(game)} · ${ok}/${total} modes clean · ${esc(when)}</p>

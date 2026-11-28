@@ -6,6 +6,7 @@ import { $, FANTASY_WORDS, uid } from './core.js';
 import { confirmModal, promptModal, showToast } from './ui.js';
 import { Settings } from './settings.js';
 import { Store, syncCharToCombat } from './store.js';
+import { normalizeInventory } from './derived.js';
 import { Sheet } from './sheet.js';
 import { Combat } from './combat.js';
 import { Router } from './router.js';
@@ -229,21 +230,19 @@ export const Sync = {
       this.combatRef.on("value", (snap) => {
         const val = snap.val();
         if (val) {
+          // Firebase drops empty lists: a fight with no fighters arrives without "combatants".
+          if (!Array.isArray(val.combatants)) val.combatants = val.combatants ? Object.values(val.combatants) : [];
+          // A hero's sheet is the one source of their HP/WP: the fight card always shows this
+          // device's copy of the sheet (which syncs on its own), never an older copy carried in the fight.
+          val.combatants.forEach((cb) => {
+            const ch = cb.kind === "hero" && cb.charId ? Store.get(cb.charId) : null;
+            if (ch && ch.state) { cb.hp = ch.state.hp; cb.wp = ch.state.wp; if (cb.hp > 0) cb.defeated = false; }
+          });
           const newJson = JSON.stringify(val);
           const prevJson = localStorage.getItem("dragonbane.combat");
           localStorage.setItem("dragonbane.combat", newJson);
           if (prevJson === newJson) return;
-          (val.combatants || []).forEach(cb => {
-            if (cb.kind === "hero" && cb.charId) {
-              const ch = Store.get(cb.charId);
-              if (ch) {
-                let changed = false;
-                if (cb.hp != null && ch.state.hp !== cb.hp) { ch.state.hp = cb.hp; changed = true; }
-                if (cb.wp != null && ch.state.wp !== cb.wp) { ch.state.wp = cb.wp; changed = true; }
-                if (changed) Store.put(ch);
-              }
-            }
-          });
+          try { window.dispatchEvent(new Event("db:changed")); } catch (_) {} // the feed's fight card, badges, context button
           const partyBtn = $("#app-nav button[data-route='party']");
           if (partyBtn && partyBtn.classList.contains("active")) {
             Combat.rerender();
@@ -254,7 +253,8 @@ export const Sync = {
       this.charsRef = this.db.ref("characters").orderByChild("campaignId").equalTo(id);
       this.charsRef.on("value", (snap) => {
         const list = [];
-        snap.forEach((cSnap) => { list.push(cSnap.val()); });
+        // Firebase drops empty objects and lists ({} conditions, [] effects…): put them back.
+        snap.forEach((cSnap) => { const c = cSnap.val(); if (c) { normalizeInventory(c); list.push(c); } });
         const local = Store.listLocalOnly();
         const merged = [...local];
         list.forEach((rem) => {
@@ -265,8 +265,9 @@ export const Sync = {
         const newJson = JSON.stringify(merged);
         const prevJson = localStorage.getItem(Store.KEY);
         localStorage.setItem(Store.KEY, newJson);
-        list.forEach(rem => syncCharToCombat(rem));
+        list.forEach(rem => syncCharToCombat(rem, { local: true }));
         if (prevJson === newJson) return;
+        try { window.dispatchEvent(new Event("db:changed")); } catch (_) {}
         const homeBtn = $("#app-nav button[data-route='home']");
         if (window.activeCharacterId && Store.get(window.activeCharacterId)) {
           if ($("#screen .wiz-progress")) {

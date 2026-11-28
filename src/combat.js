@@ -35,10 +35,10 @@ export const Combat = {
         return { round: 0, combatants: [] };
       }
     },
-    save(s) {
+    save(s, opts = {}) {
       localStorage.setItem(this.KEY, JSON.stringify(s));
       try { window.dispatchEvent(new Event("db:changed")); } catch (_) {}
-      if (typeof Sync !== "undefined" && Sync.enabled && Sync.campaign) {
+      if (!opts.local && typeof Sync !== "undefined" && Sync.enabled && Sync.campaign) {
         Sync.pushCombat(s);
       }
     },
