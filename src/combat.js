@@ -50,7 +50,9 @@ export const Combat = {
       const s = this.load();
       const was = s.round || 0;
       fn(s);
-      if (s.combatants && s.combatants.length > 0) {
+      // A fight that just ended (victory) stays ended: the heroes wait in the tracker for the next one.
+      const over = s._over; delete s._over;
+      if (s.combatants && s.combatants.length > 0 && !over) {
         if (!s.round || s.combatants.some(c => c.init == null)) {
           this.draw(s);
           s.round = s.round || 1;
@@ -71,12 +73,16 @@ export const Combat = {
         const enemies = st.combatants.filter(c => c.kind === "monster" || (c.kind === "npc" && !c.isCompanion));
         const allEnemiesDead = enemies.length > 0 && enemies.every(c => c.hp != null && c.hp <= 0);
         if (allEnemiesDead) {
-          st.round = 0;
-          st.combatants = st.combatants.filter(c => c.kind === "hero");
+          st.round = 0; st._over = true;
+          st.combatants = st.combatants.filter(c => c.kind === "hero" && !c.isArmyOfOneSecondary);
+          st.combatants.forEach(c => { c.done = false; c.acted = false; });
           setTimeout(() => showToast("🎉 VICTORY! All enemies defeated! Battle concluded.", "success"), 50);
           return;
         }
-        const active = st.combatants.filter(c => c.hp == null || c.hp > 0);
+        // Still in the round: anyone standing, and heroes at 0 HP who are not dead yet
+        // (a dying hero's turn is a death roll).
+        const dead = (c) => c.kind === "hero" && c.charId && ((Store.get(c.charId)?.state?.deathRolls?.failures || 0) >= 3);
+        const active = st.combatants.filter(c => (c.kind === "hero" && !dead(c)) || c.hp == null || c.hp > 0);
         if (active.length > 0 && active.every(c => c.done)) {
           this.draw(st);
           st.round = (st.round || 1) + 1;
@@ -117,7 +123,9 @@ export const Combat = {
       const run = () => { window._cbFocus = null; this.mutate((st) => { const r = st.combatants.find((c) => c.id === id); if (r) { r.done = true; r.acted = true; } }); };
       if (mine) run(); else this.guardGm(run);
     },
-    nextTurn() { window._cbFocus = null; this.guardGm(() => this.mutate((st) => { const ord = this.ordered(st).filter((c) => c.init != null); const cur = ord.find((c) => !c.done); if (cur) { const ref = st.combatants.find((c) => c.id === cur.id); ref.done = true; } })); },
+    // Next turn: the current fighter is done; when that was the last card, a new round starts
+    // (initiative redrawn) and a fight with no foes left ends — the same path as ending a turn.
+    nextTurn() { window._cbFocus = null; this.guardGm(() => { const st = this.load(); const cur = this.ordered(st).filter((c) => c.init != null).find((c) => !c.done); this.advanceTurn(cur ? cur.id : null); }); },
     // Bring a combatant's card into view, expanded (used by the "Your turn" context button).
     focusTurn(id) {
       window._cbFocus = id;
@@ -131,7 +139,7 @@ export const Combat = {
       if (!items.length) return;
       const m = modal(title);
       const l = el(`<div class="pick-list"></div>`);
-      items.forEach(([t, sub, fn]) => { const b = el(`<button type="button" class="pick-row"><b>${esc(t)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</button>`); b.onclick = () => { m.close(); fn(); }; l.appendChild(b); });
+      items.forEach(([t, sub, fn]) => { const b = el(`<button type="button" class="pick-row" data-bot="pick-row" data-bot-name="${esc(t)}"><b>${esc(t)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</button>`); b.onclick = () => { m.close(); fn(); }; l.appendChild(b); });
       m.body.appendChild(l);
     },
     // "Other" on a hero's turn: everything that isn't attack / cast / move.
@@ -155,7 +163,7 @@ export const Combat = {
       const hWeapons = resolveEquippedWeapons(h.inventory && h.inventory.items);
       const allSp = [...((h.spells && h.spells.tricks) || []).map((x) => [x, true]), ...((h.spells && h.spells.known) || []).map((x) => [x, false])];
       const acts = el(`<div class="turn-acts" role="group" aria-label="Turn actions"></div>`);
-      const act = (ic, label, fn, dis) => { const b = el(`<button type="button" class="ta-btn"${dis ? " disabled" : ""}>${icon(ic, "ic ta-ic")}<b>${label}</b></button>`); b.onclick = fn; acts.appendChild(b); };
+      const act = (ic, label, fn, dis) => { const b = el(`<button type="button" class="ta-btn" data-bot="turn-${label.toLowerCase()}"${dis ? " disabled" : ""}>${icon(ic, "ic ta-ic")}<b>${label}</b></button>`); b.onclick = fn; acts.appendChild(b); };
       // Weapons in hand first (equipped); otherwise anything in the pack.
       const held = resolveEquippedWeapons((h.inventory && h.inventory.items || []).filter((i) => i && i.equipped));
       const atkList = held.length ? held : hWeapons;

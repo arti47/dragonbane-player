@@ -4,3 +4,7 @@ node_modules/
 
 # playtest artifacts (not committed)
 .playtest/
+
+# bot run reports (not committed)
+bots/reports/
+bots/.drive/

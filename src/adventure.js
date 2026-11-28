@@ -30,8 +30,8 @@ import { openChapter } from './library.js';
 
 const SHIFTS = ["Morning", "Day", "Evening", "Night"];
 const SHIFT_LINE = ["Morning comes.", "The day wears on.", "Evening falls.", "Night closes in."];
-const blank = () => ({ v: 1, sessions: [], scenes: [], entries: [], clock: { day: 1, shift: 0 }, threads: [], npcs: [], places: [], fight: null });
-const LISTS = ["sessions", "scenes", "entries", "threads", "npcs", "places"];
+const blank = () => ({ v: 1, sessions: [], scenes: [], entries: [], clock: { day: 1, shift: 0 }, threads: [], npcs: [], places: [], party: [], fight: null });
+const LISTS = ["sessions", "scenes", "entries", "threads", "npcs", "places", "party"];
 const pick = (arr, seed) => arr[Math.abs(seed | 0) % arr.length];
 const ini = (n) => { const w = String(n || "?").trim().split(/\s+/); return (w.length > 1 ? w[0][0] + w[w.length - 1][0] : w[0].slice(0, 2)).toUpperCase(); };
 const ENTRY_IC = { roll: "dice", attack: "swords", cast: "sparkle", death: "skull", rest: "tent", time: "hourglass", hurt: "drop", heal: "heart", cond: "warn", loot: "pack", coin: "scales", adv: "medal", fight: "swords", foe: "swords", round: "hourglass", oracle: "orb", inspire: "bulb", twist: "dragon", travel: "tree", camp: "tent", mishap: "storm", note: "journal", gm: "horn", phase: "compass", quest: "thread", npc: "people", solo: "medal" };
@@ -47,7 +47,8 @@ export const Adventure = {
   synced() { return Table.synced(); },
   scope() {
     if (this.synced()) return "camp:" + Sync.campaign.id;
-    if (Settings.soloMode() && SoloMode.heroId()) return "hero:" + SoloMode.heroId();
+    // Solo mode: the story you are in (a hero's own, or one a co-op party shares) — see setHero().
+    if (Settings.soloMode()) { let s = null; try { s = localStorage.getItem(this.SCOPE_KEY); } catch (_) {} if (s) return s; if (SoloMode.heroId()) return "hero:" + SoloMode.heroId(); }
     return "local";
   },
   key() { return "dragonbane.adventure:" + this.scope(); },
@@ -57,7 +58,7 @@ export const Adventure = {
     const b = blank();
     Object.keys(b).forEach((k) => { if (st[k] == null) st[k] = b[k]; });
     LISTS.forEach((k) => { if (!Array.isArray(st[k])) st[k] = st[k] && typeof st[k] === "object" ? Object.values(st[k]) : []; });
-    st.clock = { day: +st.clock.day || 1, shift: +st.clock.shift || 0, restAt: st.clock.restAt || 0 };
+    st.clock = { day: +st.clock.day || 1, shift: +st.clock.shift || 0, restIdx: st.clock.restIdx ?? null };
     return st;
   },
   load() {
@@ -219,22 +220,26 @@ export const Adventure = {
     if (ses) { recap = this.sessionRecap(st, ses); ses.endedAt = Date.now(); ses.recap = recap; adds.push({ kind: "sessionEnd", text: `Session ${ses.n} ends`, mech: recap }); }
     this.write(st, adds);
     const h = this.hero();
-    if (Settings.soloMode()) {
-      const m = modal("Session over");
-      m.body.appendChild(el(`<p class="modal-msg">${esc(recap)}</p>`));
-      if (h) {
-        const mb = el(`<button class="btn block">🏅 Mission complete — mark 5 skills</button>`);
-        mb.onclick = () => { m.close(); Sheet.use(h.id); Sheet.soloMissionMarks(); };
-        m.body.appendChild(mb);
-      }
-      const ok = el(`<button class="btn ghost block u-mt2">Not yet — keep going next time</button>`); ok.onclick = () => m.close(); m.body.appendChild(ok);
-      return;
-    }
+    // A synced GM calls it for every phone; each player advances their own hero there.
     if (this.synced() && Table.isGm()) Table.partyAction("endSession");
+    if (this.synced() && !Table.myHeroes().some((c) => c.owner === Sync.uid)) return;
+    // Everyone at this device who played this session: the active hero, the co-op party,
+    // and any hero the story mentions — each gets their own advancement (one device, many players).
+    const names = new Set(st.entries.filter((e) => ses && e.ts >= ses.startedAt && e.hero).map((e) => e.hero));
     const mine = Table.myHeroes();
-    const run = (c) => { Sheet.use(c.id); Sheet.endSession(); };
-    if (this.synced() && Table.isGm() && !mine.some((c) => c.owner === Sync.uid)) return;
-    if (h) run(h); else if (mine.length === 1) run(mine[0]);
+    const cast = mine.filter((c) => (h && c.id === h.id) || st.party.includes(c.id) || names.has(c.identity.name));
+    const solo = Settings.soloMode();
+    const advance = (c) => { Sheet.use(c.id); if (solo) Sheet.soloMissionMarks(); else Sheet.endSession(); };
+    if (!solo && cast.length <= 1) { const c = cast[0] || h; if (c) advance(c); return; }
+    const m = modal("Session over");
+    m.body.appendChild(el(`<p class="modal-msg">${esc(recap)}</p>`));
+    if (cast.length) m.body.appendChild(el(`<p class="stat-line">${solo ? "Mission complete? Each hero marks 5 skills, then rolls advancement." : "Each hero answers the advancement questions and rolls for their marked skills."}</p>`));
+    cast.forEach((c) => {
+      const b = el(`<button class="btn block u-mt2" data-bot="advance-hero" data-bot-name="${esc(c.identity.name)}">${solo ? "🏅" : "🎲"} ${esc(c.identity.name)} — ${solo ? "mark 5 skills" : "advancement"}</button>`);
+      b.onclick = () => { b.disabled = true; b.textContent = `✓ ${c.identity.name}`; b.dataset.botDone = "1"; advance(c); };
+      m.body.appendChild(b);
+    });
+    const ok = el(`<button class="btn ghost block u-mt2" data-bot="session-close">${solo && cast.length ? "Not yet — keep going next time" : "Done"}</button>`); ok.onclick = () => m.close(); m.body.appendChild(ok);
   },
 
   // ---- The hero this device plays in the feed ----------------------------
@@ -244,9 +249,25 @@ export const Adventure = {
     const mine = Table.myHeroes();
     return mine.find((c) => c.id === last) || mine[0] || null;
   },
-  setHero(id) {
+  // Playing as another hero. Solo mode: if a story is under way and this hero is not in it,
+  // ask whether they join it (GM-less co-op: one shared story) or open their own story.
+  SCOPE_KEY: "dragonbane.advScope",
+  async setHero(id) {
     try { if (id) localStorage.setItem("dragonbane.lastHero", id); } catch (_) {}
-    if (Settings.soloMode()) SoloMode.setHero(id || null);
+    if (!Settings.soloMode()) return;
+    const setScope = (v) => { try { if (v) localStorage.setItem(this.SCOPE_KEY, v); else localStorage.removeItem(this.SCOPE_KEY); } catch (_) {} };
+    const st = this.load(), cur = this.scope();
+    const prevHero = SoloMode.heroId();
+    if (!id) { SoloMode.setHero(null); setScope(null); return; }
+    if (!st.party.length && prevHero) st.party.push(prevHero);
+    const inStory = st.party.includes(id) || cur === "hero:" + id;
+    const busy = st.entries.length > 0 && cur.startsWith("hero:") && cur !== "hero:" + id;
+    if (inStory || !busy) { SoloMode.setHero(id); setScope(inStory ? cur : "hero:" + id); return; }
+    const c = Store.get(id), name = c ? c.identity.name : "This hero";
+    const join = await confirmModal(`${name} is not in this story yet. Play together (one shared story), or open ${name}'s own story?`, { title: "Who is in this story?", okText: "Play together", cancelText: "Own story" });
+    SoloMode.setHero(id);
+    if (join) { st.party.push(id); setScope(cur); this.write(st, [{ kind: "note", text: `${name} joins the party.` }]); }
+    else setScope("hero:" + id);
   },
 
   // ---- Prose ---------------------------------------------------------------
@@ -289,8 +310,10 @@ export const Adventure = {
       const st = this.load(); const adds = [];
       this.openSession(st, adds);
       adds.push({ kind: "rest", text: `${h} sleeps through a shift.`, mech: d.text, tone: "ok", hero: h });
-      // A party sleeping together is one shift: only the first rest in a few minutes turns the clock.
-      if (this.canRun() && Date.now() - (st.clock.restAt || 0) > 10 * 60 * 1000) { st.clock.restAt = Date.now(); adds.push(this.advance(st)); }
+      // A party sleeping together is one shift: the first shift rest turns the clock; more rests
+      // before anything else moves it are the same night.
+      const idx = st.clock.day * 4 + st.clock.shift;
+      if (this.canRun() && st.clock.restIdx !== idx) { adds.push(this.advance(st)); st.clock.restIdx = st.clock.day * 4 + st.clock.shift; }
       this.write(st, adds);
       return;
     }
@@ -403,6 +426,9 @@ export const Adventure = {
     let t = null;
     const later = () => { clearTimeout(t); t = setTimeout(() => this.scan(), 700); };
     window.addEventListener("db:changed", later);
+    // The feed (vitals, fight card) follows every change at once, not only when a line is written.
+    let raf = 0;
+    window.addEventListener("db:changed", () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; if (this._refresh && $("#screen").dataset.route === "adventure") this._refresh(); }); });
     setInterval(() => this.scan(), 4000); // changes that arrive from sync without a db:changed
     window.addEventListener("adv:roll", (e) => { try { this.fromRoll(e.detail || {}); } catch (_) {} });
     window.addEventListener("adv:rest", (e) => { try { this.fromRest(e.detail || {}); } catch (_) {} });
@@ -463,8 +489,8 @@ export const Adventure = {
     const solo = Settings.soloMode() && this._tools && this._tools.foe;
     const mons = typeof DRAGONBANE_MONSTERS !== "undefined" ? DRAGONBANE_MONSTERS : [];
     const npcs = typeof DRAGONBANE_NPCS !== "undefined" ? DRAGONBANE_NPCS : [];
-    const sel = el(`<select class="input u-w100-mt1" aria-label="Foe"><option value="">Choose a foe from the rulebook…</option><optgroup label="NPCs &amp; animals">${npcs.map((n) => `<option value="npc:${esc(n.id)}">${esc(n.name)} (HP ${n.hp})</option>`).join("")}</optgroup><optgroup label="Monsters">${mons.map((x) => `<option value="monster:${esc(x.id)}">${esc(x.name)} (HP ${x.hp})</option>`).join("")}</optgroup></select>`);
-    const go = el(`<button class="btn block u-mt2">⚔ Start the fight</button>`);
+    const sel = el(`<select class="input u-w100-mt1" data-bot="foe-select" aria-label="Foe"><option value="">Choose a foe from the rulebook…</option><optgroup label="NPCs &amp; animals">${npcs.map((n) => `<option value="npc:${esc(n.id)}">${esc(n.name)} (HP ${n.hp})</option>`).join("")}</optgroup><optgroup label="Monsters">${mons.map((x) => `<option value="monster:${esc(x.id)}">${esc(x.name)} (HP ${x.hp})</option>`).join("")}</optgroup></select>`);
+    const go = el(`<button class="btn block u-mt2" data-bot="fight-go">⚔ Start the fight</button>`);
     go.onclick = () => { if (!sel.value) { showToast("Choose a foe first.", "warn"); return; } const [k, id] = sel.value.split(":"); const f = this.foeFromData(k, id); if (!f) return; m.close(); this.startFight(f); };
     m.body.append(sel, go);
     if (solo) {
@@ -483,7 +509,7 @@ export const Adventure = {
     const title = { ask: "Ask the oracle", inspire: "Look for trouble", twist: "Dragon / Demon twist", foe: "Foes", travel: "Journey" }[k] || k;
     const m = modal(title);
     if (k === "travel" && this.canRun()) {
-      const tb = el(`<button class="btn block u-mb2">🥾 Travel one shift</button>`);
+      const tb = el(`<button class="btn block u-mb2" data-bot="travel-shift">🥾 Travel one shift</button>`);
       tb.onclick = () => { this.passShift("The party travels on."); tb.disabled = true; };
       m.body.appendChild(tb);
     }
@@ -497,15 +523,15 @@ export const Adventure = {
     const m = modal("New scene");
     const dl = `adv-places-${Date.now()}`;
     m.body.appendChild(el(`<label class="stat-line" for="adv-place">Where are you?</label>`));
-    const place = el(`<input type="text" id="adv-place" class="input u-w100-mt1" list="${dl}" placeholder="e.g. The ruined watchtower" autocomplete="off">`);
+    const place = el(`<input type="text" id="adv-place" data-bot="scene-place" class="input u-w100-mt1" list="${dl}" placeholder="e.g. The ruined watchtower" autocomplete="off">`);
     const list = el(`<datalist id="${dl}">${st.places.map((p) => `<option value="${esc(p.name)}">`).join("")}</datalist>`);
     m.body.append(place, list);
     m.body.appendChild(el(`<label class="stat-line u-mt2" for="adv-hook">What's going on? <small>(optional)</small></label>`));
-    const hook = el(`<textarea id="adv-hook" rows="2" class="u-w100-mt1" placeholder="The hook — what you want, or what waits here"></textarea>`);
+    const hook = el(`<textarea id="adv-hook" data-bot="scene-hook" rows="2" class="u-w100-mt1" placeholder="The hook — what you want, or what waits here"></textarea>`);
     m.body.appendChild(hook);
     const insp = typeof DRAGONBANE_SOLO !== "undefined" ? DRAGONBANE_SOLO.inspiration || [] : [];
     if (insp.length && !(this.synced() && Table.isGm())) {
-      const sp = el(`<button type="button" class="btn ghost block u-mt2 adv-spark">💡 Roll a spark (Inspiration 3D20)</button>`);
+      const sp = el(`<button type="button" class="btn ghost block u-mt2 adv-spark" data-bot="scene-spark">💡 Roll a spark (Inspiration 3D20)</button>`);
       sp.onclick = () => {
         const r = [Dice.d(20), Dice.d(20), Dice.d(20)];
         const row = (n) => insp.find((x) => x.d20 === n) || insp[0];
@@ -514,9 +540,9 @@ export const Adventure = {
       };
       m.body.appendChild(sp);
     }
-    const passL = el(`<label class="adv-check u-mt2"><input type="checkbox" id="adv-pass"> A shift has passed (${esc(SHIFTS[(st.clock.shift + 1) % 4])})</label>`);
+    const passL = el(`<label class="adv-check u-mt2"><input type="checkbox" id="adv-pass" data-bot="scene-pass"> A shift has passed (${esc(SHIFTS[(st.clock.shift + 1) % 4])})</label>`);
     m.body.appendChild(passL);
-    const go = el(`<button class="btn block u-mt3" id="adv-scene-go">Begin the scene</button>`);
+    const go = el(`<button class="btn block u-mt3" id="adv-scene-go" data-bot="scene-go">Begin the scene</button>`);
     go.onclick = () => { m.close(); this.startScene({ place: place.value, hook: hook.value, passShift: passL.querySelector("input").checked }); };
     place.onkeydown = (e) => { if (e.key === "Enter") go.click(); };
     m.body.appendChild(go);
@@ -536,12 +562,12 @@ export const Adventure = {
       if (!st.threads.length) box.append(el(`<div class="empty-illo">${illo("spool")}</div>`), el(`<p class="stat-line empty-note">No quests yet.</p>`));
       [...st.threads.filter((t) => !t.done), ...st.threads.filter((t) => t.done)].forEach((th) => {
         const row = el(`<div class="j-item"></div>`);
-        const tog = el(`<button class="skill-chip ${th.done ? "picked" : ""}" aria-pressed="${!!th.done}" title="Resolved">${th.done ? "✓" : "○"}</button>`);
+        const tog = el(`<button class="skill-chip ${th.done ? "picked" : ""}" data-bot="quest-toggle" data-bot-done="${th.done ? "1" : ""}" aria-pressed="${!!th.done}" title="Resolved">${th.done ? "✓" : "○"}</button>`);
         tog.onclick = () => { this.toggleThread(th.id); render(); };
         const rm = el(`<button class="step rm" aria-label="Delete quest">✕</button>`); rm.onclick = () => { this.removeThread(th.id); render(); };
         row.append(tog, el(`<span class="u-f1${th.done ? " j-done" : ""}">${esc(th.text)}</span>`), rm); box.appendChild(row);
       });
-      const add = el(`<div class="inv-add"><input type="text" placeholder="A new quest or open question…"><button class="btn secondary">Add</button></div>`);
+      const add = el(`<div class="inv-add"><input type="text" data-bot="quest-input" placeholder="A new quest or open question…"><button class="btn secondary" data-bot="quest-add">Add</button></div>`);
       const inp = add.querySelector("input"); const go = () => { if (!inp.value.trim()) return; this.addThread(inp.value); render(); };
       add.querySelector("button").onclick = go; inp.onkeydown = (e) => { if (e.key === "Enter") go(); };
       box.appendChild(add);
@@ -559,7 +585,7 @@ export const Adventure = {
         const rm = el(`<button class="step rm" aria-label="Delete NPC">✕</button>`); rm.onclick = () => { this.removeNpc(n.id); render(); };
         row.appendChild(rm); box.appendChild(row);
       });
-      const add = el(`<div class="inv-add"><input type="text" placeholder="Name…"><input type="text" placeholder="note (optional)…"><button class="btn secondary">Add</button></div>`);
+      const add = el(`<div class="inv-add"><input type="text" data-bot="npc-name" placeholder="Name…"><input type="text" data-bot="npc-note" placeholder="note (optional)…"><button class="btn secondary" data-bot="npc-add">Add</button></div>`);
       const [a, b] = add.querySelectorAll("input"); const go = () => { if (!a.value.trim()) return; this.addNpc(a.value, b.value); render(); };
       add.querySelector("button").onclick = go; a.onkeydown = (e) => { if (e.key === "Enter") go(); };
       box.appendChild(add);
@@ -578,15 +604,15 @@ export const Adventure = {
     m.body.appendChild(el(`<div class="adv-dial">${dayDial(st.clock.shift)}</div>`));
     m.body.appendChild(el(`<p class="stat-line">A shift is about six hours. Round and stretch rests can each be taken once per shift — they come back when the clock turns. A shift rest takes a whole shift.</p>`));
     if (this.canRun()) {
-      const b = el(`<button class="btn block u-mt2">⏳ Pass a shift → ${esc(SHIFTS[(st.clock.shift + 1) % 4])}</button>`);
+      const b = el(`<button class="btn block u-mt2" data-bot="pass-shift">⏳ Pass a shift → ${esc(SHIFTS[(st.clock.shift + 1) % 4])}</button>`);
       b.onclick = () => { m.close(); this.passShift(); };
       m.body.appendChild(b);
     } else m.body.appendChild(el(`<p class="stat-line">The GM turns the clock.</p>`));
   },
   noteDialog() {
     const m = modal("Write what happens");
-    const t = el(`<textarea rows="3" class="u-w100-mt1" placeholder="What does your hero do, say or find?"></textarea>`);
-    const go = el(`<button class="btn block u-mt2">Add to the story</button>`);
+    const t = el(`<textarea rows="3" class="u-w100-mt1" data-bot="note-text" placeholder="What does your hero do, say or find?"></textarea>`);
+    const go = el(`<button class="btn block u-mt2" data-bot="note-go">Add to the story</button>`);
     go.onclick = () => { const v = t.value.trim(); if (!v) return; m.close(); const h = this.hero(); this.post({ kind: "note", text: v, hero: h ? h.identity.name : null }); };
     m.body.append(t, go); setTimeout(() => t.focus(), 60);
   },
@@ -630,15 +656,15 @@ export const Adventure = {
   renderHead(head) {
     const st = this.load(); const ses = this.session(st); const h = this.hero();
     head.innerHTML = "";
-    const clock = el(`<button type="button" class="adv-clock" aria-label="${esc(this.clockText(st.clock))} — the clock">${dayDial(st.clock.shift)}<span><b>${esc(SHIFTS[st.clock.shift])}</b><small>Day ${st.clock.day}${ses ? ` · Session ${ses.n}` : ""}</small></span></button>`);
+    const clock = el(`<button type="button" class="adv-clock" data-bot="clock" data-bot-day="${st.clock.day}" data-bot-shift="${st.clock.shift}" data-bot-session="${ses ? ses.n : ""}" aria-label="${esc(this.clockText(st.clock))} — the clock">${dayDial(st.clock.shift)}<span><b>${esc(SHIFTS[st.clock.shift])}</b><small>Day ${st.clock.day}${ses ? ` · Session ${ses.n}` : ""}</small></span></button>`);
     clock.onclick = () => this.clockDialog();
-    const who = el(`<div class="adv-who"><span class="aw-face" aria-hidden="true">${h ? crest(h.identity.name, h.identity.kin, ini(h.identity.name)) : icon("person", "ic")}</span><span class="aw-main"><b>${h ? esc(h.identity.name) : "Who do you play?"}</b><small class="aw-vit">${h ? `${icon("heart", "ic")} ${h.state.hp}/${effHpMax(h)} ${icon("bolt", "ic")} ${h.state.wp}/${effWpMax(h)}` : ""}</small></span></div>`);
+    const who = el(`<div class="adv-who"><span class="aw-face" aria-hidden="true">${h ? crest(h.identity.name, h.identity.kin, ini(h.identity.name)) : icon("person", "ic")}</span><span class="aw-main"><b>${h ? esc(h.identity.name) : "Who do you play?"}</b><small class="aw-vit" data-bot="hero-vitals"${h ? ` data-bot-name="${esc(h.identity.name)}" data-bot-hp="${h.state.hp}" data-bot-hpmax="${effHpMax(h)}" data-bot-wp="${h.state.wp}" data-bot-wpmax="${effWpMax(h)}"` : ""}>${h ? `${icon("heart", "ic")} ${h.state.hp}/${effHpMax(h)} ${icon("bolt", "ic")} ${h.state.wp}/${effWpMax(h)}` : ""}</small></span></div>`);
     const heroes = Settings.soloMode() ? Store.list() : Table.myHeroes();
-    const sel = el(`<select class="input solo-ctx-sel adv-hero-sel" aria-label="Playing as"><option value="">${Settings.soloMode() ? "— No hero —" : "— Choose —"}</option>${heroes.map((c) => `<option value="${esc(c.id)}"${h && c.id === h.id ? " selected" : ""}>${esc(c.identity.name)}</option>`).join("")}</select>`);
+    const sel = el(`<select class="input solo-ctx-sel adv-hero-sel" data-bot="hero-select" aria-label="Playing as"><option value="">${Settings.soloMode() ? "— No hero —" : "— Choose —"}</option>${heroes.map((c) => `<option value="${esc(c.id)}"${h && c.id === h.id ? " selected" : ""}>${esc(c.identity.name)}</option>`).join("")}</select>`);
     sel.onchange = () => {
       const c = sel.value ? Store.get(sel.value) : null;
       if (Settings.soloMode() && c && c.campaignId && !c.soloCopy) { SoloMode.askPartyHero(c, () => { sel.value = h ? h.id : ""; }); return; }
-      this.setHero(sel.value || null); Router.go("adventure");
+      this.setHero(sel.value || null).then(() => Router.go("adventure"));
     };
     who.appendChild(sel);
     if (h) { const open = el(`<button type="button" class="aw-sheet" aria-label="Open ${esc(h.identity.name)}'s sheet">${icon("scroll", "ic")}</button>`); open.onclick = () => Sheet.open(h.id); who.appendChild(open); }
@@ -648,30 +674,30 @@ export const Adventure = {
     const st = this.load(); const sc = this.scene(st);
     box.innerHTML = "";
     if (!sc) {
-      box.className = "adv-scene empty";
+      box.className = "adv-scene empty"; box.dataset.bot = "scene"; box.dataset.botPlace = "";
       box.appendChild(el(`<div class="as-art" aria-hidden="true">${illo(st.entries.length ? "quill" : "dragon")}</div>`));
       box.appendChild(el(`<p class="as-line">${st.entries.length ? "Between scenes." : "Your adventure starts here."}</p>`));
-      if (this.canRun()) { const b = el(`<button class="btn block adv-start">${icon("compass", "ic")} Start a scene</button>`); b.onclick = () => this.sceneDialog(); box.appendChild(b); }
+      if (this.canRun()) { const b = el(`<button class="btn block adv-start" data-bot="start-scene">${icon("compass", "ic")} Start a scene</button>`); b.onclick = () => this.sceneDialog(); box.appendChild(b); }
       else box.appendChild(el(`<p class="stat-line">The GM sets the scene.</p>`));
       return;
     }
-    box.className = "adv-scene";
+    box.className = "adv-scene"; box.dataset.bot = "scene"; box.dataset.botPlace = sc.place;
     box.innerHTML = `<span class="as-kicker">${icon("compass", "ic")} Day ${sc.day} · ${esc(SHIFTS[sc.shift] || "")}</span><h3 class="as-place">${esc(sc.place)}</h3>${sc.hook ? `<p class="as-hook">${esc(sc.hook)}</p>` : ""}`;
-    if (this.canRun()) { const b = el(`<button type="button" class="btn ghost as-end">End scene</button>`); b.onclick = () => this.endSceneDialog(); box.appendChild(b); }
+    if (this.canRun()) { const b = el(`<button type="button" class="btn ghost as-end" data-bot="end-scene">End scene</button>`); b.onclick = () => this.endSceneDialog(); box.appendChild(b); }
   },
   renderChips(box) {
     const st = this.load(); box.innerHTML = "";
     const open = st.threads.filter((t) => !t.done).length;
     [["quests", "thread", "Quests", open, () => this.questsDialog()], ["npcs", "people", "People", st.npcs.length, () => this.npcsDialog()], ["places", "compass", "Places", st.places.length, () => this.placesDialog()]].forEach(([k, ic, label, n, fn]) => {
-      const b = el(`<button type="button" class="solo-chip adv-chip" data-chip="${k}">${icon(ic, "ic")} ${label} <b>${n}</b></button>`); b.onclick = fn; box.appendChild(b);
+      const b = el(`<button type="button" class="solo-chip adv-chip" data-chip="${k}" data-bot="chip-${k}" data-bot-count="${n}">${icon(ic, "ic")} ${label} <b>${n}</b></button>`); b.onclick = fn; box.appendChild(b);
     });
   },
   entryNode(e) {
     const when = e.ts ? new Date(e.ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
-    if (e.kind === "session" || e.kind === "time" || e.kind === "round") return el(`<div class="ae-div k-${esc(e.kind)}"><span>${esc(e.text)}</span>${e.mech ? `<small>${esc(e.mech)}</small>` : ""}</div>`);
-    if (e.kind === "scene") return el(`<div class="ae-scene"><span class="aes-k">${icon("compass", "ic")} New scene</span><b class="aes-place">${esc(e.text)}</b>${e.mech ? `<p class="aes-hook">${esc(e.mech)}</p>` : ""}</div>`);
-    if (e.kind === "sceneEnd" || e.kind === "sessionEnd" || e.kind === "fightEnd") return el(`<div class="ae-card k-${esc(e.kind)}${e.tone ? " tone-" + esc(e.tone) : ""}"><span class="aec-k">${icon(e.kind === "fightEnd" ? "swords" : e.kind === "sessionEnd" ? "medal" : "check", "ic")} ${e.kind === "sceneEnd" ? "Scene ends" : e.kind === "sessionEnd" ? "Recap" : "After the fight"}</span><b>${esc(e.text)}</b>${e.mech ? `<p>${esc(e.mech)}</p>` : ""}</div>`);
-    const row = el(`<div class="ae k-${esc(e.kind)}${e.tone ? " tone-" + esc(e.tone) : ""}"><span class="ae-ic" aria-hidden="true">${icon(ENTRY_IC[e.kind] || "journal", "ic")}</span><span class="ae-body"><span class="ae-txt">${esc(e.text)}</span>${e.mech ? `<small class="ae-mech">${esc(e.mech)}</small>` : ""}</span><span class="ae-time">${esc(when)}</span></div>`);
+    if (e.kind === "session" || e.kind === "time" || e.kind === "round") return el(`<div class="ae-div k-${esc(e.kind)}" data-bot="feed-entry" data-bot-kind="${esc(e.kind)}"><span>${esc(e.text)}</span>${e.mech ? `<small>${esc(e.mech)}</small>` : ""}</div>`);
+    if (e.kind === "scene") return el(`<div class="ae-scene" data-bot="feed-entry" data-bot-kind="scene"><span class="aes-k">${icon("compass", "ic")} New scene</span><b class="aes-place">${esc(e.text)}</b>${e.mech ? `<p class="aes-hook">${esc(e.mech)}</p>` : ""}</div>`);
+    if (e.kind === "sceneEnd" || e.kind === "sessionEnd" || e.kind === "fightEnd") return el(`<div class="ae-card k-${esc(e.kind)}${e.tone ? " tone-" + esc(e.tone) : ""}" data-bot="feed-entry" data-bot-kind="${esc(e.kind)}"><span class="aec-k">${icon(e.kind === "fightEnd" ? "swords" : e.kind === "sessionEnd" ? "medal" : "check", "ic")} ${e.kind === "sceneEnd" ? "Scene ends" : e.kind === "sessionEnd" ? "Recap" : "After the fight"}</span><b>${esc(e.text)}</b>${e.mech ? `<p>${esc(e.mech)}</p>` : ""}</div>`);
+    const row = el(`<div data-bot="feed-entry" data-bot-kind="${esc(e.kind)}" class="ae k-${esc(e.kind)}${e.tone ? " tone-" + esc(e.tone) : ""}"><span class="ae-ic" aria-hidden="true">${icon(ENTRY_IC[e.kind] || "journal", "ic")}</span><span class="ae-body"><span class="ae-txt">${esc(e.text)}</span>${e.mech ? `<small class="ae-mech">${esc(e.mech)}</small>` : ""}</span><span class="ae-time">${esc(when)}</span></div>`);
     if (e.kind === "note" && (!this.synced() || e.by === Sync.uid || Table.isGm())) {
       const x = el(`<button class="step rm ae-rm" aria-label="Delete note">✕</button>`); x.onclick = () => this.removeEntry(e.id); row.appendChild(x);
     }
@@ -693,7 +719,7 @@ export const Adventure = {
     const st = this.load(); const sc = this.scene(st); const h = this.hero(); const solo = Settings.soloMode();
     bar.appendChild(el(`<p class="ab-q">${sc ? "What do you do?" : "Where does the story go?"}</p>`));
     const row = el(`<div class="ab-chips" role="toolbar" aria-label="What do you do?"></div>`);
-    const chip = (k, ic, label, fn, primary) => { const b = el(`<button type="button" class="ab-chip${primary ? " primary" : ""}" data-act="${k}">${icon(ic, "ic")}<span>${label}</span></button>`); b.onclick = fn; row.appendChild(b); };
+    const chip = (k, ic, label, fn, primary) => { const b = el(`<button type="button" class="ab-chip${primary ? " primary" : ""}" data-bot="act-${k}" data-act="${k}">${icon(ic, "ic")}<span>${label}</span></button>`); b.onclick = fn; row.appendChild(b); };
     const needHero = (fn) => () => { const x = this.hero(); if (!x) { showToast("Choose who you play first (top of the screen).", "warn"); return; } fn(x); };
     if (!sc && this.canRun()) chip("scene", "compass", "Start scene", () => this.sceneDialog(), true);
     chip("try", "dice", "Try something", needHero((x) => Action.rollPicker(x)), !!sc);
@@ -713,14 +739,14 @@ export const Adventure = {
     const m = modal(`Rest — ${h.identity.name}`);
     const row = el(`<div class="rest-pick"></div>`);
     [["round", "Round", "+D6 WP", h.state.roundRestUsed], ["stretch", "Stretch", "HP · WP · 1 condition", h.state.stretchRestUsed], ["shift", "Shift", "Everything · takes a shift", false]].forEach(([k, l, s, used]) => {
-      const b = el(`<button type="button" class="rp-btn"${used ? " disabled" : ""}>${icon(k === "shift" ? "bed" : "tent", "ic rp-ic")}<b>${l}</b><small>${used ? "used this shift" : s}</small></button>`);
+      const b = el(`<button type="button" class="rp-btn" data-bot="rest-${k}" data-bot-used="${used ? "1" : ""}"${used ? " disabled" : ""}>${icon(k === "shift" ? "bed" : "tent", "ic rp-ic")}<b>${l}</b><small>${used ? "used this shift" : s}</small></button>`);
       b.onclick = () => { m.close(); Sheet.use(h.id); Sheet.rest(k); };
       row.appendChild(b);
     });
     m.body.appendChild(row);
   },
   fightCard(cs) {
-    const card = el(`<div class="adv-fight" role="region" aria-label="The fight"></div>`);
+    const card = el(`<div class="adv-fight" data-bot="fight-card" data-bot-round="${cs.round}" role="region" aria-label="The fight"></div>`);
     const ord = Combat.ordered(cs).filter((c) => c.init != null);
     const cur = ord.find((c) => !c.done);
     const top = el(`<div class="af-top"><b>${icon("swords", "ic")} Round ${cs.round}</b></div>`);
@@ -729,33 +755,36 @@ export const Adventure = {
     const strip = el(`<div class="af-strip" role="list"></div>`);
     ord.forEach((c) => {
       const pct = c.maxHp ? Math.max(0, Math.min(100, (c.hp / c.maxHp) * 100)) : 100;
-      strip.appendChild(el(`<span role="listitem" class="af-f${c === cur ? " now" : ""}${c.done ? " done" : ""}${c.hp != null && c.hp <= 0 ? " down" : ""} k-${esc(c.kind)}"><i class="af-card">${c.init}</i><span class="af-n">${esc(c.name)}</span><i class="af-hp" style="width:${pct}%"></i></span>`));
+      strip.appendChild(el(`<span role="listitem" data-bot="fighter" data-bot-id="${esc(c.id)}" data-bot-name="${esc(c.name)}" data-bot-kind="${esc(c.kind)}" data-bot-char="${esc(c.charId || "")}" data-bot-hp="${c.hp ?? ""}" data-bot-max="${c.maxHp ?? ""}" data-bot-armor="${c.armor || 0}" data-bot-now="${c === cur ? "1" : ""}" data-bot-done="${c.done ? "1" : ""}" class="af-f${c === cur ? " now" : ""}${c.done ? " done" : ""}${c.hp != null && c.hp <= 0 ? " down" : ""} k-${esc(c.kind)}"><i class="af-card">${c.init}</i><span class="af-n">${esc(c.name)}</span><i class="af-hp" style="width:${pct}%"></i></span>`));
     });
     card.appendChild(strip);
     const mine = new Set(Table.myHeroes().map((x) => x.id));
     const body = el(`<div class="af-body"></div>`);
     const gm = !this.synced() || Table.isGm();
-    if (!cur) body.appendChild(el(`<p class="stat-line">Everyone has acted.</p>`));
+    if (!cur) {
+      body.appendChild(el(`<p class="af-who">Everyone has acted.</p>`));
+      if (gm) { const nr = el(`<button type="button" class="btn block af-next" data-bot="next-round">Next round</button>`); nr.onclick = () => Combat.nextTurn(); body.appendChild(nr); }
+    }
     else if (cur.kind === "hero" && cur.charId && (mine.has(cur.charId) || gm)) {
       const h = Store.get(cur.charId);
       if (h) {
         body.appendChild(el(`<p class="af-who"><b>${esc(h.identity.name)}'s turn</b> — a move and one action.</p>`));
-        if (h.state.hp <= 0) { const d = el(`<button class="btn block danger-ghost">${icon("skull", "ic")} Death roll</button>`); d.onclick = () => Sheet.deathRollModal(h.id); body.appendChild(d); }
+        if (h.state.hp <= 0) { const d = el(`<button class="btn block danger-ghost" data-bot="death-roll">${icon("skull", "ic")} Death roll</button>`); d.onclick = () => Sheet.deathRollModal(h.id); body.appendChild(d); }
         else body.appendChild(Combat.turnActions(cur, h));
-        const end = el(`<button type="button" class="btn block af-end">✓ End turn</button>`); end.onclick = () => Combat.endTurn(cur.id); body.appendChild(end);
+        const end = el(`<button type="button" class="btn block af-end" data-bot="end-turn">✓ End turn</button>`); end.onclick = () => Combat.endTurn(cur.id); body.appendChild(end);
       }
     } else if (cur.kind !== "hero" && gm) {
       body.appendChild(el(`<p class="af-who"><b>${esc(cur.name)}</b> acts.</p>`));
       const acts = el(`<div class="af-acts"></div>`);
       if (cur.hp != null && cur.hp <= 0) acts.appendChild(el(`<span class="stat-line">Down.</span>`));
-      else if (cur.kind === "monster" && (cur.attacks || []).length) { const b = el(`<button class="btn">🎲 ${esc(cur.name)} attacks${(cur.ferocity || 1) > 1 ? ` ×${cur.ferocity}` : ""}</button>`); b.onclick = () => Roller.monsterTableRoll(cur); acts.appendChild(b); }
-      else (cur.weapons || []).slice(0, 2).forEach((w) => { const b = el(`<button class="btn">⚔ ${esc(w.name)}</button>`); b.onclick = () => Roller.npcAttack(cur.name, w, cur.id); acts.appendChild(b); });
-      const nx = el(`<button class="btn secondary af-next">Next turn</button>`); nx.onclick = () => Combat.nextTurn(); acts.appendChild(nx);
+      else if (cur.kind === "monster" && (cur.attacks || []).length) { const b = el(`<button class="btn" data-bot="foe-attack">🎲 ${esc(cur.name)} attacks${(cur.ferocity || 1) > 1 ? ` ×${cur.ferocity}` : ""}</button>`); b.onclick = () => Roller.monsterTableRoll(cur); acts.appendChild(b); }
+      else (cur.weapons || []).slice(0, 2).forEach((w) => { const b = el(`<button class="btn" data-bot="foe-attack">⚔ ${esc(w.name)}</button>`); b.onclick = () => Roller.npcAttack(cur.name, w, cur.id); acts.appendChild(b); });
+      const nx = el(`<button class="btn secondary af-next" data-bot="next-turn">Next turn</button>`); nx.onclick = () => Combat.nextTurn(); acts.appendChild(nx);
       body.appendChild(acts);
     } else body.appendChild(el(`<p class="af-who">Waiting for <b>${esc(cur.name)}</b>.</p>`));
     card.appendChild(body);
     if (gm) {
-      const endF = el(`<button type="button" class="btn danger-ghost af-stop">End fight</button>`);
+      const endF = el(`<button type="button" class="btn danger-ghost af-stop" data-bot="end-fight">End fight</button>`);
       endF.onclick = async () => { if (await confirmModal("End the fight and clear the tracker?", { title: "End fight", okText: "End fight", danger: true })) { Combat.mutate((st) => { st.round = 0; st.combatants = []; }); if (Table.phase() && Table.phase().key === "combat") Table.setPhase("explore"); } };
       card.appendChild(endF);
     }

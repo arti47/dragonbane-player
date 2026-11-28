@@ -13,6 +13,7 @@ import { Roller } from './roller.js';
 import { Combat } from './combat.js';
 import { Sheet } from './sheet.js';
 import { Router } from './router.js';
+import { Adventure } from './adventure.js';
 import { init } from './main.js';
 
 export const SoloMode = {
@@ -34,8 +35,8 @@ export const SoloMode = {
       const shared = el(`<button class="btn block">Play the party hero<small class="btn-sub">HP, conditions and advancement sync to the group; the GM sees a summary in the roll log.</small></button>`);
       const copy = el(`<button class="btn secondary block u-mt2">Make a solo copy<small class="btn-sub">A separate hero for solo only — the party sheet never changes.</small></button>`);
       const cancel = el(`<button class="btn ghost block u-mt2">Cancel</button>`);
-      shared.onclick = () => { m.close(); this.setHero(h.id); Router.go("adventure"); };
-      copy.onclick = () => { m.close(); const c = this.soloCopy(h); this.setHero(c.id); showToast(`Solo copy created: ${c.identity.name}.`, "success"); Router.go("adventure"); };
+      shared.onclick = () => { m.close(); Adventure.setHero(h.id).then(() => Router.go("adventure")); };
+      copy.onclick = () => { m.close(); const c = this.soloCopy(h); showToast(`Solo copy created: ${c.identity.name}.`, "success"); Adventure.setHero(c.id).then(() => Router.go("adventure")); };
       cancel.onclick = () => { m.close(); if (onCancel) onCancel(); };
       m.body.append(shared, copy, cancel);
     },
@@ -67,9 +68,9 @@ export const SoloMode = {
       const fPanel = el(`
         <div class="panel oracle-box">
           <h3>🔮 Ask the oracle</h3>
-          <input type="text" id="solo-f-q" class="oracle-q" placeholder="Ask a yes / no question…" aria-label="Your question">
+          <input type="text" id="solo-f-q" data-bot="oracle-q" class="oracle-q" placeholder="Ask a yes / no question…" aria-label="Your question">
           <div class="like-pick" role="radiogroup" aria-label="How likely?">
-            ${f.likelihoods.map((l) => `<button type="button" class="lp-btn" role="radio" data-like="${l.key}" aria-checked="false"><b>${esc(l.label)}</b><small>${esc(l.roll.replace(/^Roll /i, "").replace(/, take the /i, " "))}</small></button>`).join("")}
+            ${f.likelihoods.map((l) => `<button type="button" class="lp-btn" role="radio" data-bot="oracle-like" data-bot-like="${l.key}" data-like="${l.key}" aria-checked="false"><b>${esc(l.label)}</b><small>${esc(l.roll.replace(/^Roll /i, "").replace(/, take the /i, " "))}</small></button>`).join("")}
           </div>
           <select id="solo-f-like" class="input" hidden aria-hidden="true">${f.likelihoods.map(l => `<option value="${l.key}">${l.label} (${l.roll})</option>`).join("")}</select>
           <details class="o-more"><summary>Kind of answer</summary>
@@ -77,7 +78,7 @@ export const SoloMode = {
               ${f.columns.map(c => `<option value="${c.toLowerCase()}">${c}</option>`).join("")}
             </select>
           </details>
-          <button class="btn block oracle-go" id="solo-f-roll">${oracleSeal("yes", false)}<span>Ask</span></button>
+          <button class="btn block oracle-go" id="solo-f-roll" data-bot="oracle-ask">${oracleSeal("yes", false)}<span>Ask</span></button>
           <div class="u-mt3" id="solo-f-out"></div>
         </div>`);
       const syncLike = () => { const v = fPanel.querySelector("#solo-f-like").value; fPanel.querySelectorAll(".lp-btn").forEach((b) => b.setAttribute("aria-checked", b.dataset.like === v ? "true" : "false")); };
@@ -113,7 +114,7 @@ export const SoloMode = {
         const twist = used === 1 || used === 6;
 
         fPanel.querySelector("#solo-f-out").innerHTML = `
-          <div class="fortune deal has-seal" style="padding:10px;background:var(--bg);border-radius:var(--r-sm);border-left:4px solid ${twist ? "var(--accent)" : "var(--ok)"}">
+          <div class="fortune deal has-seal" data-bot="oracle-answer" style="padding:10px;background:var(--bg);border-radius:var(--r-sm);border-left:4px solid ${twist ? "var(--accent)" : "var(--ok)"}">
             ${(() => { const a = String(ans).toLowerCase(); const k = /\b(and|but)\b/.test(a) && /^(yes|no)/.test(a) ? "and" : /^no\b/.test(a) ? "no" : /^yes\b/.test(a) ? "yes" : ""; return k ? oracleSeal(k, twist) : ""; })()}
             <p class="stat-line u-mb1only">Rolled ${rollText}</p>
             <p style="font-size:var(--fs-xl);font-weight:bold;margin:0;color:${twist ? "var(--accent-ink)" : "var(--ok)"}">${esc(ans)}</p>
@@ -131,7 +132,7 @@ export const SoloMode = {
           <h3>💡 Inspiration Table</h3>
           <p class="stat-line">Generate open-ended adventure prompts (D20×3).</p>
           <div style="display:flex;gap:6px;margin:10px 0;flex-wrap:wrap">
-            <button class="btn block" id="solo-i-all" style="flex:1 1 100%">🎲 Roll Phrase (3D20)</button>
+            <button class="btn block" id="solo-i-all" data-bot="inspire-roll" style="flex:1 1 100%">🎲 Roll Phrase (3D20)</button>
             <button class="btn ghost u-f1" id="solo-i-act">Action</button>
             <button class="btn ghost u-f1" id="solo-i-att">Attribute</button>
             <button class="btn ghost u-f1" id="solo-i-thg">Thing</button>

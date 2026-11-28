@@ -141,6 +141,7 @@ export const Table = {
   },
   pendingAction() {
     const a = this.state.action; if (!a || this.seen().action === a.id) return null;
+    if (!this.actionHeroes(a).length) return null; // every hero on this device has taken it
     if (Date.now() - (a.ts || 0) > 6 * 3600 * 1000) return null; // stale
     return this.isGm() && this.synced() ? null : a;
   },
@@ -154,8 +155,12 @@ export const Table = {
     if (!sk) { showToast(`${c.identity.name} has no ${req.skill} skill — tell the GM.`, "warn"); this.markSeen("req:" + req.id + ":" + c.id, 1); this.render(); return; }
     Roller.skill(c.id, req.skill);
   },
+  // Heroes on this device still to answer a GM call (one device can seat a whole party).
+  actionHeroes(a) { const done = (this.seen()["acted:" + a.id]) || []; return this.myHeroes().filter((c) => !done.includes(c.id)); },
   runAction(a, c) {
-    this.markSeen("action", a.id);
+    const done = (this.seen()["acted:" + a.id]) || [];
+    this.markSeen("acted:" + a.id, [...done, c.id]);
+    if (!this.actionHeroes(a).length) this.markSeen("action", a.id);
     Sheet.open(c.id);
     if (a.kind === "endSession") Sheet.endSession(); else Sheet.rest(a.kind);
     this.render();
@@ -197,9 +202,9 @@ export const Table = {
     });
     const a = this.pendingAction();
     if (a && ACTIONS[a.kind]) {
-      const heroes = this.myHeroes();
+      const heroes = this.actionHeroes(a);
       const row = el(`<div class="tb-row tb-alert"><span class="tb-txt">${ACTIONS[a.kind].icon} GM calls: <b>${esc(ACTIONS[a.kind].label)}</b></span></div>`);
-      heroes.slice(0, 3).forEach((c) => { const go = el(`<button type="button" class="tb-btn tb-primary">${esc(ACTIONS[a.kind].verb)}${heroes.length > 1 ? ` (${esc(c.identity.name)})` : ""}</button>`); go.onclick = () => this.runAction(a, c); row.appendChild(go); });
+      heroes.forEach((c) => { const go = el(`<button type="button" class="tb-btn tb-primary" data-bot="party-action" data-bot-kind="${a.kind}" data-bot-char="${esc(c.id)}">${esc(ACTIONS[a.kind].verb)}${heroes.length > 1 || this.myHeroes().length > 1 ? ` (${esc(c.identity.name)})` : ""}</button>`); go.onclick = () => this.runAction(a, c); row.appendChild(go); });
       const skip = el(`<button type="button" class="tb-x" aria-label="Dismiss">✕</button>`); skip.onclick = () => { this.markSeen("action", a.id); this.render(); };
       row.appendChild(skip); b.appendChild(row);
     }

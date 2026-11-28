@@ -9,15 +9,21 @@ import { effHpMax, effWpMax, heroArmor } from './derived.js';
 export function syncCharToCombat(c) {
     if (typeof Combat !== "undefined" && c) {
       const cs = Combat.load();
-      const cb = cs.combatants?.find(x => x.charId === c.id);
-      if (!cb) return;
+      // Every card the hero holds (Army of One adds a second one) mirrors the one sheet.
+      const cards = (cs.combatants || []).filter(x => x.charId === c.id);
+      if (!cards.length) return;
       // The hero's combat card mirrors the sheet: vitals, max pools, worn armor (body + helmet) and name.
-      const want = { hp: c.state?.hp, wp: c.state?.wp, maxHp: effHpMax(c), maxWp: effWpMax(c), armor: heroArmor(c), name: c.identity?.name || cb.name };
-      if (Object.keys(want).some((k) => cb[k] !== want[k])) {
-        Object.assign(cb, want);
-        if (cb.hp > 0) cb.defeated = false;
-        Combat.save(cs);
-      }
+      let changed = false;
+      cards.forEach((cb) => {
+        const nm = c.identity?.name || cb.name;
+        const want = { hp: c.state?.hp, wp: c.state?.wp, maxHp: effHpMax(c), maxWp: effWpMax(c), armor: heroArmor(c), name: cb.isArmyOfOneSecondary ? `${nm} (Turn 2)` : nm };
+        if (Object.keys(want).some((k) => cb[k] !== want[k])) {
+          Object.assign(cb, want);
+          if (cb.hp > 0) cb.defeated = false;
+          changed = true;
+        }
+      });
+      if (changed) Combat.save(cs);
     }
   }
 

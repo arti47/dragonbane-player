@@ -18,8 +18,7 @@ function resolveChromium() {
   try { dirs = fs.readdirSync(base); } catch (_) { return null; }
   const tryNames = dirs.filter((d) => /^chromium-\d+/.test(d)).concat(dirs.filter((d) => /^chromium($|_)/.test(d)));
   for (const d of tryNames) {
-    const p = path.join(base, d, "chrome-linux", "chrome");
-    if (fs.existsSync(p)) return p;
+    for (const sub of ["chrome-linux/chrome", "chrome-linux64/chrome"]) { const p = path.join(base, d, sub); if (fs.existsSync(p)) return p; }
   }
   return null;
 }

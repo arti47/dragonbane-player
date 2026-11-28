@@ -77,9 +77,9 @@ export const Screens = {
       let body;
       const makeRow = `
           <div class="make-row">
-            <button type="button" class="make-tile primary" id="quick-hero">${icon("dice", "ic mk-ic")}<b>Quick hero</b><small>One tap</small></button>
-            <button type="button" class="make-tile" id="use-pregen">${icon("person", "ic mk-ic")}<b>Pre-made</b><small>Core Set</small></button>
-            <button type="button" class="make-tile" id="new-hero">${icon("wand", "ic mk-ic")}<b>Build</b><small>Step by step</small></button>
+            <button type="button" class="make-tile primary" id="quick-hero" data-bot="quick-hero">${icon("dice", "ic mk-ic")}<b>Quick hero</b><small>One tap</small></button>
+            <button type="button" class="make-tile" id="use-pregen" data-bot="use-pregen">${icon("person", "ic mk-ic")}<b>Pre-made</b><small>Core Set</small></button>
+            <button type="button" class="make-tile" id="new-hero" data-bot="build-hero">${icon("wand", "ic mk-ic")}<b>Build</b><small>Step by step</small></button>
           </div>
           <button type="button" class="link-btn" id="open-tutorial">${icon("book", "ic")} How to Play</button>`;
       if (!chars.length) {
@@ -109,7 +109,7 @@ export const Screens = {
           const conds = (DB.conditions || []).filter((cn) => c.state?.conditions?.[cn.key]);
           const portrait = `<span class="hc-side">${c.identity?.portraitUrl ? `<img class="hc-mono" src="${esc(c.identity.portraitUrl)}" alt="">` : `<span class="hc-mono has-crest" aria-hidden="true">${crest(c.identity?.name, c.identity?.kin, ini)}</span>`}<svg class="hc-ribbon" viewBox="0 0 58 14" aria-hidden="true"><path class="rb" d="M0 3h8l-3 4 3 4H0zM58 3h-8l3 4-3 4h8z" opacity=".7"/><path class="rb" d="M6 1h46v10H6z"/><path class="rb-edge" d="M6 2.5h46M6 9.5h46"/></svg></span>`;
           return `
-            <div class="card hero-card${hp <= 0 ? " is-dying" : ""}" data-id="${esc(c.id)}" tabindex="0" role="button" aria-label="Open ${esc(c.identity?.name || "hero")}">
+            <div class="card hero-card${hp <= 0 ? " is-dying" : ""}" data-bot="hero-card" data-bot-name="${esc(c.identity?.name || "")}" data-bot-hp="${hp}" data-bot-wp="${wp}" data-id="${esc(c.id)}" tabindex="0" role="button" aria-label="Open ${esc(c.identity?.name || "hero")}">
               ${portrait}
               <div class="hc-body">
                 <div class="hc-top">

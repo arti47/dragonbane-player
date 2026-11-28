@@ -88,6 +88,18 @@ npm test           # boots the app headless and runs all specs
 node tests/run.js spillage   # run only matching spec(s)
 ```
 
+### Play bots
+
+```bash
+npm run bots              # bots play full campaigns in every mode: solo, 2–4 players with a GM bot, 2–4 GM-less (oracle)
+npm run bots -- --quick   # one short session per mode with fixed seeds (also part of npm test)
+```
+
+The bots play through the real screens and report JS errors, stalls, rules mismatches (worked out
+from the rules by a referee), broken invariants and screens that disagree. The report is written to
+`bots/reports/latest/index.html`, and any run replays with `--seed`. To port the bots to another
+game system, see [`bots/README.md`](bots/README.md).
+
 The suite (`tests/specs/`) covers: app boot + ES-module wiring (`smoke`),
 mobile text-overflow at 360/390/430px (`spillage`), rules-accurate derived stats
 (`derivation`), spell-cast modals (`cast`), slot-based encumbrance
@@ -96,7 +108,8 @@ dashboard (`gm`), the redesigned screens (`redesign`: tabs, context seal,
 onboarding, quick hero legality, sheet layers, dice table, fight, story, Book),
 and the Adventure feed (`adventure`: scenes/sessions, prose lines from rolls,
 damage, conditions, rests and fights, the shift clock, quests, the in-feed fight
-card, solo tools as feed actions, Continue adventure).
+card, solo tools as feed actions, Continue adventure), the bugs the play bots
+found (`botfix`), and the quick bot set itself (`bots`).
 Service workers are blocked during tests. It prints a per-area pass/fail summary and exits non-zero on
 any failure. If Chromium isn't auto-detected, point to it with
 `CHROMIUM_BIN=/path/to/chrome`.

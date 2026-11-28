@@ -49,7 +49,7 @@ export const GM = {
       const ph = el(`<div class="panel gm-wheel-panel"><h3>🎬 Game phase</h3></div>`);
       const cur = Table.phase();
       const wheel = el(`<div class="phase-wheel phase-seg" role="group" aria-label="Game phase"></div>`);
-      PHASES.forEach((p, i) => { const b = el(`<button type="button" class="phase-btn" style="--a:${i * 60 - 90}deg" aria-pressed="${cur && cur.key === p.key ? "true" : "false"}"><span class="pw-ic" aria-hidden="true">${p.icon}</span><span class="pw-l">${esc(p.label)}</span></button>`); b.onclick = () => Table.setPhase(p.key); wheel.appendChild(b); });
+      PHASES.forEach((p, i) => { const b = el(`<button type="button" class="phase-btn" data-bot="phase-${p.key}" style="--a:${i * 60 - 90}deg" aria-pressed="${cur && cur.key === p.key ? "true" : "false"}"><span class="pw-ic" aria-hidden="true">${p.icon}</span><span class="pw-l">${esc(p.label)}</span></button>`); b.onclick = () => Table.setPhase(p.key); wheel.appendChild(b); });
       const off = el(`<button type="button" class="phase-btn pw-hub" aria-pressed="${cur ? "false" : "true"}" aria-label="${cur ? "Clear the phase (now " + esc(cur.label) + ")" : "No phase set"}"><b>${cur ? esc(cur.label) : "— None"}</b><small>${cur ? "tap to clear" : "pick a phase"}</small></button>`); off.onclick = () => Table.setPhase(null); wheel.appendChild(off);
       ph.appendChild(wheel); wrap.appendChild(ph);
 
@@ -84,7 +84,7 @@ export const GM = {
       // Party actions
       const pa = el(`<div class="panel gm-actions"><h3>⛺ Party actions</h3><p class="stat-line">Each player's phone gets a prompt to take it with their own hero.</p></div>`);
       const grid = el(`<div class="grid-2"></div>`);
-      [["round", "Round rest"], ["stretch", "Stretch rest"], ["shift", "Shift rest"], ["endSession", "🏅 End session"]].forEach(([k, l]) => { const b = el(`<button class="btn ghost">${l}</button>`); b.onclick = () => Table.partyAction(k); grid.appendChild(b); });
+      [["round", "Round rest"], ["stretch", "Stretch rest"], ["shift", "Shift rest"], ["endSession", "🏅 End session"]].forEach(([k, l]) => { const b = el(`<button class="btn ghost" data-bot="party-call-${k}">${l}</button>`); b.onclick = () => Table.partyAction(k); grid.appendChild(b); });
       pa.appendChild(grid); wrap.appendChild(pa);
 
       // Roll log
@@ -250,7 +250,7 @@ export const GM = {
        ["horn", "Message", () => lend("Message players", bPanel)],
        ["person", "Hand pre-gen", () => lend("Hand out a pre-gen", tp() && tp().querySelector(".gm-pregen"), ".gm-table")],
        ["book", "GM tables", () => lend("GM reference", ref)]].forEach(([ic, label, fn]) => {
-        const b = el(`<button type="button" class="gm-tile">${icon(ic, "ic gt-ic")}<span>${label}</span></button>`); b.onclick = fn; tiles.appendChild(b);
+        const b = el(`<button type="button" class="gm-tile" data-bot="gm-tile" data-bot-name="${esc(label)}">${icon(ic, "ic gt-ic")}<span>${label}</span></button>`); b.onclick = fn; tiles.appendChild(b);
       });
       root.insertBefore(tiles, tbl);
 

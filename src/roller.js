@@ -27,7 +27,7 @@ export const Roller = {
     stage(out, used, target, success, dragon, demon) {
       if (!out) return;
       const kind = dragon ? "dragon" : demon ? "demon" : success ? "ok" : "bad";
-      const st = el(`<div class="roll-stage ${success ? "ok" : "bad"} ${kind}" aria-hidden="true">${momentArt(kind)}<div class="d20 tumble">${d20Svg()}<span class="d20-n">${used}</span></div>${target != null ? `<div class="roll-vs">vs ${target}</div>` : ""}</div>`);
+      const st = el(`<div class="roll-stage ${success ? "ok" : "bad"} ${kind}" aria-hidden="true" data-bot="roll-result" data-bot-roll="${used}" data-bot-target="${esc(String(target ?? ""))}" data-bot-outcome="${kind}" data-bot-dice="${[...out.querySelectorAll(".dice-faces .die")].map((d) => d.textContent.trim()).join(",")}">${momentArt(kind)}<div class="d20 tumble">${d20Svg()}<span class="d20-n">${used}</span></div>${target != null ? `<div class="roll-vs">vs ${target}</div>` : ""}</div>`);
       const faces = out.querySelector(".dice-faces");
       if (faces) { if (faces.children.length > 1) { faces.classList.add("roll-dice-row"); st.appendChild(faces); } else faces.remove(); }
       out.insertBefore(st, out.firstChild);
@@ -48,7 +48,7 @@ export const Roller = {
     setNet(lbl, net) { lbl.innerHTML = this.tray(net); lbl.className = `net-lbl dt-net ${net > 0 ? "boon" : net < 0 ? "bane" : ""}`; },
     // Bane / Boon buttons around the tray (same −/+ maths as before, clearer words).
     netButtons(minus, plus) {
-      minus.classList.add("dt-bane"); plus.classList.add("dt-boon");
+      minus.classList.add("dt-bane"); plus.classList.add("dt-boon"); minus.dataset.bot = "bane"; plus.dataset.bot = "boon";
       minus.innerHTML = `<span aria-hidden="true">+</span> Bane`; plus.innerHTML = `<span aria-hidden="true">+</span> Boon`;
       minus.setAttribute("aria-label", "Add a bane (or remove a boon)"); plus.setAttribute("aria-label", "Add a boon (or remove a bane)");
     },
@@ -62,6 +62,7 @@ export const Roller = {
     // Dress a roll dialog as the dice table: full-height on phones, a big d20 on the Roll button.
     diceTable(m, goBtn) {
       const card = m.body.parentElement; if (card) card.classList.add("dice-modal");
+      if (goBtn) goBtn.dataset.bot = "roll-go";
       if (goBtn && !goBtn.querySelector(".rg-die")) goBtn.insertAdjacentHTML("afterbegin", `<span class="rg-die" aria-hidden="true">${d20Svg()}</span>`);
     },
     refresh(charId) {
@@ -119,7 +120,7 @@ export const Roller = {
           const pushWrap = el(`<div class="push-wrap"><p class="stat-line">Push the roll? Choose a condition to suffer, then re-roll:</p></div>`);
           const cw = el(`<div class="chip-wrap"></div>`);
           remaining.forEach((cn) => {
-            const chip = el(`<button class="skill-chip push-cond">${emblem("cond", cn.key, "emb push-emb")}${esc(cn.name)} <span class="stat-line">${cn.attribute}</span></button>`);
+            const chip = el(`<button class="skill-chip push-cond" data-bot="push" data-bot-cond="${cn.key}">${emblem("cond", cn.key, "emb push-emb")}${esc(cn.name)} <span class="stat-line">${cn.attribute}</span></button>`);
             chip.onclick = () => { Store.update(charId, (ch) => { ch.state.conditions[cn.key] = true; }); this.refresh(charId); doRoll("gained " + cn.name); };
             cw.appendChild(chip);
           });
@@ -156,22 +157,22 @@ export const Roller = {
       const targets = (cst.combatants || []).filter(cb => cb.id !== attackerCombatantId && !cb.defeated && (cb.hp == null || cb.hp > 0 || cb.kind === "hero"));
       if (!targets.length) return el(`<p class="stat-line" style="color:var(--muted);margin-top:12px">💡 No active opponent targets in combat tracker. (Add monsters or NPCs in the <b>Combat</b> tab to apply damage directly to their HP)</p>`);
 
-      const wrap = el(`<div style="margin-top:14px;padding:12px;background:var(--bg);border:1px solid var(--ok);border-radius:var(--r-md);box-shadow:0 2px 8px var(--tint-shade)"></div>`);
+      const wrap = el(`<div data-bot="damage-applier" data-bot-raw="${rawDamage}" style="margin-top:14px;padding:12px;background:var(--bg);border:1px solid var(--ok);border-radius:var(--r-md);box-shadow:0 2px 8px var(--tint-shade)"></div>`);
       wrap.appendChild(el(`<p class="stat-line" style="margin:0 0 8px 0;color:var(--ok);font-size:var(--fs-lg)"><b>🎯 Apply Damage to Target:</b></p>`));
 
       const row = el(`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px"></div>`);
-      const sel = el(`<select class="input" style="flex:1;min-width:180px"></select>`);
+      const sel = el(`<select class="input" data-bot="damage-target" style="flex:1;min-width:180px"></select>`);
       targets.forEach(t => {
         const arm = t.armor || 0;
-        sel.appendChild(el(`<option value="${t.id}">${esc(t.name)} (${Table.hideFoeHp(t) ? esc(Table.band(t)) : `HP: ${t.hp == null ? "?" : t.hp}`}${arm ? ` · Armor ${arm}` : ""})</option>`));
+        sel.appendChild(el(`<option value="${t.id}" data-bot-name="${esc(t.name)}" data-bot-kind="${t.kind}" data-bot-armor="${arm}">${esc(t.name)} (${Table.hideFoeHp(t) ? esc(Table.band(t)) : `HP: ${t.hp == null ? "?" : t.hp}`}${arm ? ` · Armor ${arm}` : ""})</option>`));
       });
       row.appendChild(sel);
 
-      const chkLbl = el(`<label style="display:flex;align-items:center;gap:6px;font-size:var(--fs-sm);cursor:pointer"><input type="checkbox" ${defaultIgnoreArmor ? "checked" : ""}> Ignore Target Armor</label>`);
+      const chkLbl = el(`<label style="display:flex;align-items:center;gap:6px;font-size:var(--fs-sm);cursor:pointer"><input type="checkbox" data-bot="ignore-armor" ${defaultIgnoreArmor ? "checked" : ""}> Ignore Target Armor</label>`);
       row.appendChild(chkLbl);
       wrap.appendChild(row);
 
-      const applyBtn = el(`<button class="btn block" style="background:var(--ok-fill);color:var(--on-fill);font-size:var(--fs-lg);padding:10px">💥 Apply ${rawDamage} Damage Now</button>`);
+      const applyBtn = el(`<button class="btn block" data-bot="apply-damage" style="background:var(--ok-fill);color:var(--on-fill);font-size:var(--fs-lg);padding:10px">💥 Apply ${rawDamage} Damage Now</button>`);
       applyBtn.onclick = () => {
         const targetId = sel.value;
         const ignoreArm = chkLbl.querySelector("input").checked;
@@ -187,7 +188,8 @@ export const Roller = {
           if (tgt.kind === "hero" && tgt.charId && Store.get(tgt.charId)) {
             // Damage while at 0 HP = a failed death roll (rule); otherwise reduce HP.
             const ch = Store.update(tgt.charId, ch => { damageHero(ch, netDmg); });
-            tgt.hp = ch.state.hp;
+            // One hero, one HP pool: every card they hold (Army of One) shows it.
+            comb.combatants.filter((x) => x.charId === tgt.charId).forEach((x) => { x.hp = ch.state.hp; });
           } else {
             tgt.hp = Math.max(0, tgt.hp - netDmg);
             if (tgt.hp === 0 && tgt.kind !== "hero") tgt.defeated = true;
@@ -203,7 +205,7 @@ export const Roller = {
         Combat.save(comb);
         if (!noAdvance && attackerCombatantId) Combat.advanceTurn(attackerCombatantId);
 
-        applyBtn.disabled = true;
+        applyBtn.disabled = true; applyBtn.dataset.botNet = netDmg; applyBtn.dataset.botTarget = tgt.name;
         applyBtn.textContent = `✓ Applied ${netDmg} Net Damage to ${tgt.name}!`;
         applyBtn.style.background = "var(--muted)";
         
@@ -300,7 +302,7 @@ export const Roller = {
       // Bottom section: Damage Roll
       const dmgDiv = el(`<div class="u-mt3"></div>`);
       const dmgOut = el(`<div class="dmg-result" role="status" aria-live="polite"></div>`);
-      const rollDmgBtn = el(`<button class="btn secondary block" disabled style="opacity:0.4;cursor:not-allowed">Roll Damage (${esc(weapon.damage)}${bonusDie ? " +" + bonusDie : ""})</button>`);
+      const rollDmgBtn = el(`<button class="btn secondary block" data-bot="roll-damage" disabled style="opacity:0.4;cursor:not-allowed">Roll Damage (${esc(weapon.damage)}${bonusDie ? " +" + bonusDie : ""})</button>`);
       rollDmgBtn.onclick = () => {
         Dice.capture();
         const base = Dice.roll(weapon.damage);
@@ -385,7 +387,7 @@ export const Roller = {
           pushWrap.appendChild(pushHdr);
           const cw = el(`<div class="push-conditions" style="display:flex;flex-wrap:wrap;gap:4px"></div>`);
           unchosen.forEach(cn => {
-            const chip = el(`<button class="skill-chip push-cond" style="font-size:var(--fs-sm);padding:4px 8px">${emblem("cond", cn.key, "emb push-emb")}${esc(cn.name)}</button>`);
+            const chip = el(`<button class="skill-chip push-cond" data-bot="push" data-bot-cond="${cn.key}" style="font-size:var(--fs-sm);padding:4px 8px">${emblem("cond", cn.key, "emb push-emb")}${esc(cn.name)}</button>`);
             chip.onclick = () => { Store.update(charId, ch => { ch.state.conditions[cn.key] = true; }); doRoll(true); };
             cw.appendChild(chip);
           });
@@ -411,8 +413,8 @@ export const Roller = {
           const choiceWrap = el(`<div style="margin-top:10px;padding:8px;background:var(--tint-gold);border:1px dashed var(--gold);border-radius:var(--r-sm)"></div>`);
           choiceWrap.appendChild(el(`<p class="stat-line u-mb15only"><b>🐉 Dragon — choose one critical effect:</b></p>`));
           const chips = el(`<div class="chip-wrap"></div>`);
-          const armChip = el(`<button class="skill-chip">🗡 Ignore armor (piercing)</button>`);
-          const dblChip = el(`<button class="skill-chip">💥 Double damage</button>`);
+          const armChip = el(`<button class="skill-chip" data-bot="crit-choice" data-bot-mode="ignore">🗡 Ignore armor (piercing)</button>`);
+          const dblChip = el(`<button class="skill-chip" data-bot="crit-choice" data-bot-mode="double">💥 Double damage</button>`);
           const setChoice = (selected, mode) => {
             chips.querySelectorAll("button").forEach((b) => b.classList.remove("on"));
             selected.classList.add("on");
@@ -446,7 +448,7 @@ export const Roller = {
           armChip.onclick = () => setChoice(armChip, "ignore");
           chips.append(dblChip, armChip);
           if (weapon.type !== "ranged") {
-            const secChip = el(`<button class="skill-chip">⚔ Free second attack</button>`);
+            const secChip = el(`<button class="skill-chip" data-bot="crit-choice" data-bot-mode="second">⚔ Free second attack</button>`);
             secChip.onclick = () => setChoice(secChip, "second");
             chips.appendChild(secChip);
           }
@@ -558,10 +560,10 @@ export const Roller = {
       }
       const m = modal(`${npcName}: ${w.name}`);
       const out = el(`<div class="roll-result" role="status" aria-live="polite"></div>`);
-      const rollBtn = el(`<button class="btn block">Roll Attack (Target ≤ ${w.skill})</button>`);
+      const rollBtn = el(`<button class="btn block" data-bot="roll-go">Roll Attack (Target ≤ ${w.skill})</button>`);
       let dmgBtn = null;
       if (w.damage) {
-        dmgBtn = el(`<button class="btn secondary block" disabled style="margin-top:8px;opacity:0.4;cursor:not-allowed">Roll Damage (${esc(w.damage)}${w.bonus ? " +" + esc(w.bonus) : ""})</button>`);
+        dmgBtn = el(`<button class="btn secondary block" data-bot="roll-damage" disabled style="margin-top:8px;opacity:0.4;cursor:not-allowed">Roll Damage (${esc(w.damage)}${w.bonus ? " +" + esc(w.bonus) : ""})</button>`);
         dmgBtn.onclick = () => {
           Dice.capture();
           const base = Dice.roll(w.damage);
@@ -792,7 +794,7 @@ export const Roller = {
 
       if (isTrick) {
         const out = el(`<div class="roll-result" role="status" aria-live="polite"></div>`);
-        const btn = el(`<button class="btn block">Cast (1 WP, auto-success)</button>`);
+        const btn = el(`<button class="btn block" data-bot="cast-trick">Cast (1 WP, auto-success)</button>`);
         if (hasMetal) { btn.disabled = true; btn.style.opacity = "0.4"; btn.style.cursor = "not-allowed"; btn.title = "Remove metal armor/weapon to cast"; }
         btn.onclick = () => {
           if (hasMetal) return;
@@ -885,7 +887,7 @@ export const Roller = {
             : (hasSS2 ? "All six conditions held — only Sole Survivor lets you push (WP already spent):" : "All six conditions held — you cannot push this cast.");
           const pushWrap = el(`<div class="push-wrap"><p class="stat-line">${pushIntro}</p></div>`);
           const cw = el(`<div class="chip-wrap"></div>`);
-          remaining.forEach((cn) => { const chip = el(`<button class="skill-chip push-cond">${emblem("cond", cn.key, "emb push-emb")}${esc(cn.name)}</button>`); chip.onclick = () => { Store.update(charId, (ch) => { ch.state.conditions[cn.key] = true; }); doCast("gained " + cn.name); }; cw.appendChild(chip); });
+          remaining.forEach((cn) => { const chip = el(`<button class="skill-chip push-cond" data-bot="push" data-bot-cond="${cn.key}">${emblem("cond", cn.key, "emb push-emb")}${esc(cn.name)}</button>`); chip.onclick = () => { Store.update(charId, (ch) => { ch.state.conditions[cn.key] = true; }); doCast("gained " + cn.name); }; cw.appendChild(chip); });
           if (hasSS2) {
             const chip = el(`<button class="skill-chip u-bd-accent">💫 Sole Survivor (−3 WP)</button>`);
             chip.onclick = () => { Store.update(charId, (ch) => { ch.state.wp -= 3; }); doCast("Sole Survivor (−3 WP)"); };

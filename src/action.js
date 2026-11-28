@@ -84,7 +84,7 @@ export const Action = {
     const baned = new Set((window.DRAGONBANE.conditions || []).filter((cn) => conds[cn.key]).map((cn) => cn.attribute));
     const grid = el(`<div class="dice-board"></div>`);
     Object.entries(h.skills).sort((a, b) => (b[1].trained - a[1].trained) || a[0].localeCompare(b[0])).forEach(([n, v]) => {
-      const t = el(`<button type="button" class="db-tile${v.trained ? " trained" : ""}${baned.has(v.attribute) ? " baned" : ""}" aria-label="Roll ${esc(n)}, ${v.level}">${emblem("attr", v.attribute, "emb db-emb")}<b class="db-lvl">${v.level}</b><span class="db-name">${esc(n)}</span></button>`);
+      const t = el(`<button type="button" class="db-tile${v.trained ? " trained" : ""}${baned.has(v.attribute) ? " baned" : ""}" data-bot="skill-tile" data-bot-name="${esc(n)}" data-bot-level="${v.level}" data-bot-attr="${v.attribute}" data-bot-baned="${baned.has(v.attribute) ? "1" : ""}" aria-label="Roll ${esc(n)}, ${v.level}">${emblem("attr", v.attribute, "emb db-emb")}<b class="db-lvl">${v.level}</b><span class="db-name">${esc(n)}</span></button>`);
       t.onclick = () => { m.close(); Roller.skill(h.id, n); };
       grid.appendChild(t);
     });

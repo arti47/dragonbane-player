@@ -123,7 +123,7 @@ export const Wizard = {
 
     render() {
       const step = this.steps()[this.s.step];
-      const root = el(`<div></div>`);
+      const root = el(`<div data-bot="wizard" data-bot-step="${step}"></div>`);
       root.appendChild(el(`
         <div class="wiz-head">
           <button class="btn ghost wiz-x" id="wiz-cancel">✕</button>
@@ -142,7 +142,7 @@ export const Wizard = {
       if (sum) nav.appendChild(el(`<div class="wiz-summary" aria-live="polite">${sum}</div>`));
       if (this.s.step > 0) { const b = el(`<button class="btn ghost">Back</button>`); b.onclick = () => { this.s.step--; this.render(); }; nav.appendChild(b); }
       const isLast = step === "review";
-      const next = el(`<button class="btn">${isLast ? "Create hero" : "Next"}</button>`);
+      const next = el(`<button class="btn" data-bot="wiz-next">${isLast ? "Create hero" : "Next"}</button>`);
       next.onclick = () => { const err = this.validate(step); if (err) { showToast(err); return; } if (isLast) { this.save(); } else { this.s.step++; this.render(); } };
       nav.appendChild(next);
       root.appendChild(nav);
@@ -186,21 +186,21 @@ export const Wizard = {
     step_attributes() {
       const wrap = el(`<div class="panel"></div>`);
       wrap.appendChild(el(`<p class="stat-line wiz-tip">4D6 six times, lowest die dropped. Tap a score, then an attribute. Age adjusts them later.</p>`));
-      const rollBtn = el(`<button class="btn block" style="margin-bottom:14px">${this.s.rolled ? "Re-roll all" : "Roll attributes"}</button>`);
+      const rollBtn = el(`<button class="btn block" data-bot="wiz-roll" style="margin-bottom:14px">${this.s.rolled ? "Re-roll all" : "Roll attributes"}</button>`);
       const grid = el(`<div class="attr-grid${window._wizManual ? " manual" : ""}"></div>`);
       const renderGrid = () => {
         grid.innerHTML = "";
         if (!this.s.rolled) { grid.appendChild(el(`<p class="stat-line">Press “Roll attributes” to begin.</p>`)); return; }
         // Tap a rolled value, then tap an attribute to place it (tap a placed value
         // to return it). The dropdowns below stay as a fallback.
-        const pickRow = el(`<div class="rolled-row">Rolled: ${this.s.rolled.map((v, i) => `<button type="button" class="tag roll-chip ${Object.values(this.s.assign).includes(i) ? "used" : ""} ${this._pick === i ? "picked" : ""}" data-i="${i}" aria-pressed="${this._pick === i ? "true" : "false"}">${v}</button>`).join("")}</div>`);
+        const pickRow = el(`<div class="rolled-row">Rolled: ${this.s.rolled.map((v, i) => `<button type="button" class="tag roll-chip ${Object.values(this.s.assign).includes(i) ? "used" : ""} ${this._pick === i ? "picked" : ""}" data-i="${i}" data-bot-i="${i}" data-bot="wiz-rolled" data-bot-value="${v}" data-bot-used="${Object.values(this.s.assign).includes(i) ? "1" : ""}" aria-pressed="${this._pick === i ? "true" : "false"}">${v}</button>`).join("")}</div>`);
         pickRow.querySelectorAll(".roll-chip").forEach((b) => { b.onclick = () => { const i = +b.dataset.i; this._pick = this._pick === i ? null : i; renderGrid(); }; });
         grid.appendChild(pickRow);
         if (this.s.rolledDice && this.s.rolledDice.length === 6) grid.appendChild(el(`<div class="d6-groups" aria-hidden="true">${this.s.rolledDice.map((d, i) => `<span class="d6-group ${Object.values(this.s.assign).includes(i) ? "used" : ""}">${d.map((v, j) => d6Face(v, j === 0)).join("")}</span>`).join("")}</div>`));
         (DB.attributes || []).forEach((at) => {
           const row = el(`<div class="attr-row ${this._pick != null ? "droppable" : ""}"><label>${at.key} <span class="stat-line">${at.name}</span></label></div>`);
           const cur = this.s.assign[at.key];
-          const slot = el(`<button type="button" class="attr-slot ${cur != null ? "filled" : ""}" aria-label="${at.key}: ${cur != null ? this.s.rolled[cur] : "empty"}">${cur != null ? this.s.rolled[cur] : "·"}</button>`);
+          const slot = el(`<button type="button" class="attr-slot ${cur != null ? "filled" : ""}" data-bot="wiz-slot" data-bot-attr="${at.key}" data-bot-filled="${cur != null ? "1" : ""}" aria-label="${at.key}: ${cur != null ? this.s.rolled[cur] : "empty"}">${cur != null ? this.s.rolled[cur] : "·"}</button>`);
           slot.onclick = () => {
             if (this._pick != null) {
               const from = Object.keys(this.s.assign).find((k) => this.s.assign[k] === this._pick);
@@ -236,7 +236,7 @@ export const Wizard = {
       const wrap = el(`<div></div>`);
       const grid = el(`<div class="card-grid"></div>`);
       (DB.kin || []).forEach((k) => {
-        const c = el(`<button class="card ${this.s.kin === k.key ? "sel" : ""}">${emblem("kin", k.key, "emb card-emb")}
+        const c = el(`<button class="card ${this.s.kin === k.key ? "sel" : ""}" data-bot="wiz-card" data-bot-group="kin" data-bot-key="${k.key}">${emblem("kin", k.key, "emb card-emb")}
           <h3>${esc(k.name)} <span class="tag">Move ${k.movement}</span></h3>
           <div class="meta">${k.abilities.map((a) => esc(a.name)).join(", ")}</div></button>`);
         c.onclick = () => { this.s.kin = k.key; this.render(); };
@@ -251,7 +251,7 @@ export const Wizard = {
       const wrap = el(`<div></div>`);
       const grid = el(`<div class="card-grid"></div>`);
       (DB.professions || []).forEach((p) => {
-        const c = el(`<button class="card ${this.s.profession === p.key ? "sel" : ""}">${emblem("prof", p.key, "emb card-emb")}
+        const c = el(`<button class="card ${this.s.profession === p.key ? "sel" : ""}" data-bot="wiz-card" data-bot-group="profession" data-bot-key="${p.key}">${emblem("prof", p.key, "emb card-emb")}
           <h3>${esc(p.name)} <span class="tag">${esc(p.keyAttribute)}</span></h3>
           <div class="meta">${p.key === "mage" ? "Spellcaster — choose a school" : "Heroic ability: " + p.heroicAbilities.join(" / ")}</div></button>`);
         c.onclick = () => { this.s.profession = p.key; if (p.key !== "mage") this.s.mageSchool = null; this.s.bardHarmonism = false; this.s.trained = new Set(); this.s.spells = { tricks: [], known: [] }; this.s.heroicPicks = (p.heroicAbilities.length === 1 ? [p.heroicAbilities[0]] : []); this.render(); };
@@ -262,7 +262,7 @@ export const Wizard = {
         wrap.appendChild(el(`<p class="section-title" style="margin-top:18px"><b>Choose your school of magic</b></p>`));
         const sg = el(`<div class="card-grid"></div>`);
         Magic.mageSchools().forEach(([key, label]) => {
-          const c = el(`<button class="card ${this.s.mageSchool === key ? "sel" : ""}">${emblem("school", key, "emb card-emb")}<h3>${esc(label)}</h3>${CORE_SCHOOLS.includes(key) ? "" : `<div class="meta">Book of Magic</div>`}</button>`);
+          const c = el(`<button class="card ${this.s.mageSchool === key ? "sel" : ""}" data-bot="wiz-card" data-bot-group="school" data-bot-key="${key}">${emblem("school", key, "emb card-emb")}<h3>${esc(label)}</h3>${CORE_SCHOOLS.includes(key) ? "" : `<div class="meta">Book of Magic</div>`}</button>`);
           c.onclick = () => { this.s.mageSchool = key; this.s.trained = new Set(); this.render(); };
           sg.appendChild(c);
         });
@@ -285,7 +285,7 @@ export const Wizard = {
       (DB.ages || []).forEach((a) => {
         const modList = Object.entries(a.mods);
         const mods = modList.length ? modList.map(([k, v]) => `<span class="mod-chip ${v > 0 ? "up" : "down"}">${k} ${v > 0 ? "+" : ""}${v}</span>`).join("") : esc("no attribute changes");
-        const c = el(`<button class="card ${this.s.age === a.key ? "sel" : ""}">
+        const c = el(`<button class="card ${this.s.age === a.key ? "sel" : ""}" data-bot="wiz-card" data-bot-group="age" data-bot-key="${a.key}">
           <h3>${esc(a.name)}</h3><div class="meta age-meta ${modList.length ? "has-chips" : ""}">${a.trainedSkills} trained skills<span class="mod-sep"> · </span><span class="mod-chips">${mods}</span></div></button>`);
         c.onclick = () => { this.s.age = a.key; this.render(); };
         grid.appendChild(c);
@@ -313,12 +313,13 @@ export const Wizard = {
       const updateCount = () => {
         const total = this.s.trained.size;
         const fromProf = [...this.s.trained].filter((n) => profList.includes(n)).length;
+        Object.assign(counter.dataset, { bot: "wiz-skill-count", botTotal: total, botNeed: age.trainedSkills, botProf: fromProf });
         counter.innerHTML = `<span class="sc-n${total === age.trainedSkills ? " ok" : ""}"><b>${total}</b>/${age.trainedSkills} trained</span><span class="sc-n${fromProf >= 6 ? " ok" : ""}"><b>${fromProf}</b>/6 from profession</span>`;
       };
       const makeChip = (name, locked) => {
         const on = this.s.trained.has(name);
         const sk = (DB.skills || []).find((x) => x.name === name);
-        const chip = el(`<button class="skill-chip ${on ? "on" : ""} ${locked ? "locked" : ""}">${esc(name)}${sk ? ` <span class="stat-line">${sk.attribute}</span>` : ""}</button>`);
+        const chip = el(`<button class="skill-chip ${on ? "on" : ""} ${locked ? "locked" : ""}" data-bot="wiz-skill" data-bot-name="${esc(name)}" data-bot-prof="${profList.includes(name) ? "1" : ""}" data-bot-on="${on ? "1" : ""}" data-bot-locked="${locked ? "1" : ""}">${esc(name)}${sk ? ` <span class="stat-line">${sk.attribute}</span>` : ""}</button>`);
         chip.onclick = () => { if (locked) return; if (on) this.s.trained.delete(name); else this.s.trained.add(name); render(); };
         return chip;
       };
@@ -358,7 +359,7 @@ export const Wizard = {
         const refresh = () => { sec.querySelector(`#cnt-${bucket}`).textContent = `(${this.s.spells[bucket].length} / ${max})`; };
         arr.forEach((item) => {
           const on = this.s.spells[bucket].some((x) => x.name === item.name);
-          const chip = el(`<button class="skill-chip ${on ? "on" : ""}">${esc(item.name)}${item.rank ? ` <span class="stat-line">R${item.rank}</span>` : ""}</button>`);
+          const chip = el(`<button class="skill-chip ${on ? "on" : ""}" data-bot="wiz-spell" data-bot-bucket="${bucket}" data-bot-name="${esc(item.name)}" data-bot-max="${max}">${esc(item.name)}${item.rank ? ` <span class="stat-line">R${item.rank}</span>` : ""}</button>`);
           chip.onclick = () => {
             const idx = this.s.spells[bucket].findIndex((x) => x.name === item.name);
             if (idx >= 0) this.s.spells[bucket].splice(idx, 1);
@@ -392,7 +393,7 @@ export const Wizard = {
       pool.forEach((name) => {
         const ab = findHeroicAbility(name) || { name, text: "" };
         const sel = this.s.heroicPicks.includes(name);
-        const c = el(`<button class="card ${sel ? "sel" : ""}"><h3>${esc(name)} <span class="tag">${ab.wp == null ? "No WP" : "WP " + ab.wp}</span></h3><div class="meta">${esc(ab.text)}</div></button>`);
+        const c = el(`<button class="card ${sel ? "sel" : ""}" data-bot="wiz-card" data-bot-group="heroic" data-bot-key="${esc(name)}" data-bot-sel="${sel ? "1" : ""}"><h3>${esc(name)} <span class="tag">${ab.wp == null ? "No WP" : "WP " + ab.wp}</span></h3><div class="meta">${esc(ab.text)}</div></button>`);
         c.onclick = () => {
           const i = this.s.heroicPicks.indexOf(name);
           if (i >= 0) this.s.heroicPicks.splice(i, 1);
@@ -410,12 +411,12 @@ export const Wizard = {
       const wrap = el(`<div></div>`);
       const p = this.prof();
       wrap.appendChild(el(`<p class="stat-line wiz-tip">Pick or roll a package. Its dice (coins, rations) roll when you finish.</p>`));
-      const rollBtn = el(`<button class="btn secondary" style="margin-bottom:12px">🎲 Roll a random package</button>`);
+      const rollBtn = el(`<button class="btn secondary" data-bot="wiz-gear-roll" style="margin-bottom:12px">🎲 Roll a random package</button>`);
       const grid = el(`<div class="card-grid"></div>`);
       const renderRows = () => {
         grid.innerHTML = "";
         (p.gear || []).forEach((g, i) => {
-          const c = el(`<button class="card ${this.s.gearRow === i ? "sel" : ""}"><h3>Roll ${esc(g.roll)}</h3><div class="meta">${esc(g.items)}</div></button>`);
+          const c = el(`<button class="card ${this.s.gearRow === i ? "sel" : ""}" data-bot="wiz-card" data-bot-group="gear" data-bot-key="${i}"><h3>Roll ${esc(g.roll)}</h3><div class="meta">${esc(g.items)}</div></button>`);
           c.onclick = () => { this.s.gearRow = i; renderRows(); };
           grid.appendChild(c);
         });
@@ -432,12 +433,12 @@ export const Wizard = {
       const wrap = el(`<div class="panel"></div>`);
       const field = (key, label, ph) => {
         const f = el(`<div class="form-field"><label>${label}</label></div>`);
-        const inp = key === "name" ? el(`<input type="text" placeholder="${ph}">`) : el(`<textarea rows="2" placeholder="${ph}"></textarea>`);
+        const inp = key === "name" ? el(`<input type="text" data-bot="wiz-name" placeholder="${ph}">`) : el(`<textarea rows="2" placeholder="${ph}"></textarea>`);
         inp.value = this.s.identity[key] || "";
         inp.oninput = () => { this.s.identity[key] = inp.value; };
         if (key === "name" && DB.names) {
           const btnWrap = el(`<div class="u-row15-mt"></div>`);
-          const genBtn = el(`<button type="button" class="btn step" style="flex:1;font-size:var(--fs-sm)">🎲 Random Hero Name</button>`);
+          const genBtn = el(`<button type="button" class="btn step" data-bot="wiz-name-roll" style="flex:1;font-size:var(--fs-sm)">🎲 Random Hero Name</button>`);
           genBtn.onclick = () => {
             const kinKey = this.s.kin || "human";
             const profKey = this.s.profession || "artisan";
@@ -611,7 +612,7 @@ export const Pregens = {
         const prof = (DB.professions || []).find((x) => x.key === p.profession);
         const age = (DB.ages || []).find((x) => x.key === p.age);
         const a = p.attributes;
-        const c = el(`<button class="card pg-card">
+        const c = el(`<button class="card pg-card" data-bot="pregen-card" data-bot-name="${esc(p.name)}" data-bot-profession="${esc(p.profession)}">
           <h3>${esc(p.name)}</h3>
           <div class="meta">${emblem("prof", prof.key, "emb card-emb")}${esc(kin.name)} · ${esc(prof.name)}${p.mageSchool ? " (" + esc(p.mageSchool) + ")" : ""} · ${esc(age.name)}</div>
           <p class="stat-line" style="margin:6px 0">${esc(p.blurb)}</p>

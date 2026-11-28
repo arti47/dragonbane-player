@@ -118,8 +118,8 @@ export const Sheet = {
         const hasFastHealer = (cg.abilities || []).some((a) => a.name === "Fast Healer");
         const m = modal("Stretch rest");
         const info = el(`<p class="stat-line">Heals D6 HP and D6 WP, and lets you recover one condition.${hasFastHealer ? " <b>Fast Healer:</b> +D6 HP." : ""}${hasInnerPeace ? " <b>Inner Peace:</b> +D6 HP, +D6 WP, and +1 condition." : ""}${deprived ? " <b style='color:var(--bad)'>Sleep-deprived — no WP or condition recovery.</b>" : ""}</p>`);
-        const assistLbl = el(`<label style="display:flex;align-items:center;gap:6px;margin:6px 0;cursor:pointer"><input type="checkbox"> Tended by an ally (successful HEALING roll) → heal 2D6 HP instead of D6</label>`);
-        const restBtn = el(`<button class="btn block u-mt2">Rest</button>`);
+        const assistLbl = el(`<label style="display:flex;align-items:center;gap:6px;margin:6px 0;cursor:pointer"><input type="checkbox" data-bot="stretch-assist"> Tended by an ally (successful HEALING roll) → heal 2D6 HP instead of D6</label>`);
+        const restBtn = el(`<button class="btn block u-mt2" data-bot="stretch-go">Rest</button>`);
         const out = el(`<div class="roll-result u-mt25" role="status" aria-live="polite"></div>`);
         restBtn.onclick = () => {
           restBtn.disabled = true; restBtn.style.opacity = "0.4";
@@ -146,7 +146,7 @@ export const Sheet = {
             if (!remaining || !held.length) { condHdr.style.display = "none"; return; }
             condHdr.style.display = ""; condHdr.textContent = `Recover ${remaining} condition${remaining > 1 ? "s" : ""}:`;
             held.forEach((cn) => {
-              const chip = el(`<button class="skill-chip cond-on">${esc(cn.name)}</button>`);
+              const chip = el(`<button class="skill-chip cond-on" data-bot="recover-cond" data-bot-cond="${cn.key}">${esc(cn.name)}</button>`);
               chip.onclick = () => { Store.update(this.id, (ch) => { ch.state.conditions[cn.key] = false; }); remaining--; renderConds(); };
               cw.appendChild(chip);
             });
@@ -258,7 +258,7 @@ export const Sheet = {
       const dots = (n, cls) => Array.from({length:3}, (_,i)=>`<span class="dr-dot ${cls === "ok" ? "s" : "f"} ${i<n?cls:""}"></span>`).join("");
       
       const head = el(`<div>${Roller.targetBar(con, "CON")}<p class="stat-line dt-why">3 successes → stabilize (+D6 HP) · 3 failures → death · Dragon = 2 successes · Demon = 2 failures</p>
-        <p class="stat-line cur-dr">Successes <span class="dr-dots">${dots(dr.successes,"ok")}</span> &nbsp; Failures <span class="dr-dots">${dots(dr.failures,"bad")}</span></p></div>`);
+        <p class="stat-line cur-dr" data-bot="death-tally" data-bot-successes="${dr.successes || 0}" data-bot-failures="${dr.failures || 0}" data-bot-con="${con}">Successes <span class="dr-dots">${dots(dr.successes,"ok")}</span> &nbsp; Failures <span class="dr-dots">${dots(dr.failures,"bad")}</span></p></div>`);
       const btn = el(`<button class="btn block roll-go u-mt3">Roll Death Roll</button>`);
       Roller.diceTable(m, btn);
       const out = el(`<div class="roll-result u-mt35"></div>`);
@@ -297,6 +297,7 @@ export const Sheet = {
           html += `<p class="stat-line u-mt2">Successes <span class="dr-dots">${dots(sCount,"ok")}</span> &nbsp; Failures <span class="dr-dots">${dots(fCount,"bad")}</span></p>`;
         }
         out.innerHTML = html;
+        Object.assign(out.dataset, { bot: "death-result", botRoll: roll, botCon: con, botSuccesses: sCount, botFailures: fCount, botDead: dead ? "1" : "", botStabilized: stabilized ? "1" : "", botRecovered: recovered });
         Roller.stage(out, roll, `CON ${con}`, success, dragon, demon);
         Table.logRoll({ charId: cid, kind: "death", label: "Death roll", target: con, roll, success, dragon, demon });
         if (head.querySelector(".cur-dr")) head.querySelector(".cur-dr").style.display = "none";
@@ -559,7 +560,7 @@ export const Sheet = {
         Object.keys(cur.skills).sort().forEach((n) => {
           if (cur.skills[n].mark && !picked.includes(n)) return; // already marked elsewhere
           const on = picked.includes(n);
-          const chip = el(`<button type="button" class="pick-item ${on ? "on" : ""}" aria-pressed="${on ? "true" : "false"}"><span class="pick-check" aria-hidden="true"></span><span class="pick-name">${esc(n)}</span> <span class="stat-line">${cur.skills[n].level}</span></button>`);
+          const chip = el(`<button type="button" class="pick-item ${on ? "on" : ""}" data-bot="mark-skill" data-bot-name="${esc(n)}" data-bot-on="${on ? "1" : ""}" aria-pressed="${on ? "true" : "false"}"><span class="pick-check" aria-hidden="true"></span><span class="pick-name">${esc(n)}</span> <span class="stat-line">${cur.skills[n].level}</span></button>`);
           chip.onclick = () => {
             const i = picked.indexOf(n);
             if (i >= 0) picked.splice(i, 1);
@@ -585,12 +586,12 @@ export const Sheet = {
       const { wrap, refresh } = this.markSkillPicker(picked, yesCount, updCounter);
       const qWrap = el(`<div style="margin:6px 0"></div>`);
       qs.forEach((q, i) => {
-        const row = el(`<label style="display:flex;gap:8px;margin:4px 0;cursor:pointer"><input type="checkbox"><span>${esc(q)}</span></label>`);
+        const row = el(`<label style="display:flex;gap:8px;margin:4px 0;cursor:pointer"><input type="checkbox" data-bot="adv-question"><span>${esc(q)}</span></label>`);
         row.querySelector("input").onchange = (e) => { yesState[i] = e.target.checked; refresh(); updCounter(); };
         qWrap.appendChild(row);
       });
       updCounter();
-      const rollBtn = el(`<button class="btn block pick-go u-mt25">Mark skills &amp; roll advancement</button>`);
+      const rollBtn = el(`<button class="btn block pick-go u-mt25" data-bot="adv-go">Mark skills &amp; roll advancement</button>`);
       rollBtn.onclick = () => {
         Store.update(this.id, (ch) => { picked.forEach((n) => { if (ch.skills[n]) ch.skills[n].mark = true; }); });
         m.close(); this.rollAdvancement();
@@ -609,7 +610,7 @@ export const Sheet = {
           if (improved) sk.level = Math.min(18, sk.level + 1);
           sk.mark = false;
           if (before < 18 && sk.level === 18) reached18.push(n);
-          results.push({ name: n, roll, level: sk.level, improved });
+          results.push({ name: n, roll, before, level: sk.level, improved });
         });
         ch.state.weaknessCooldown = false; // new session — a new weakness may be chosen
       });
@@ -619,10 +620,10 @@ export const Sheet = {
       }
       const m = modal("Advancement");
       m.body.appendChild(el(`<p class="stat-line">For each marked skill, roll D20; if it exceeds the skill's level, it improves by 1 (max 18).</p>`));
-      results.forEach((r) => m.body.appendChild(el(`<p${r.improved ? ` class="adv-win${r.level === 18 ? " max" : ""}"` : ""}>${r.improved ? laurel() : ""}<span>${esc(r.name)}: rolled <b>${r.roll}</b> → ${r.improved ? `<span style="color:var(--ok)">improved to ${r.level}</span>` : `no change (${r.level})`}</span></p>`)));
+      results.forEach((r) => m.body.appendChild(el(`<p data-bot="adv-result" data-bot-skill="${esc(r.name)}" data-bot-roll="${r.roll}" data-bot-before="${r.before}" data-bot-after="${r.level}"${r.improved ? ` class="adv-win${r.level === 18 ? " max" : ""}"` : ""}>${r.improved ? laurel() : ""}<span>${esc(r.name)}: rolled <b>${r.roll}</b> → ${r.improved ? `<span style="color:var(--ok)">improved to ${r.level}</span>` : `no change (${r.level})`}</span></p>`)));
       if (reached18.length) {
         m.body.appendChild(el(`<p class="notice adv-win max" style="border-color:var(--ok)">${laurel()}<span>★ ${reached18.map(esc).join(", ")} reached 18 — choose a free heroic ability.</span></p>`));
-        const cont = el(`<button class="btn block">Choose free heroic ability${reached18.length > 1 ? ` (×${reached18.length})` : ""}</button>`);
+        const cont = el(`<button class="btn block" data-bot="free-ability">Choose free heroic ability${reached18.length > 1 ? ` (×${reached18.length})` : ""}</button>`);
         cont.onclick = () => { m.close(); this.gainHeroicAbility(reached18.length); };
         m.body.appendChild(cont);
       }
@@ -640,7 +641,7 @@ export const Sheet = {
       (DB.heroicAbilities || []).forEach((ab) => {
         if (owned.has(ab.name)) return;
         const met = heroicReqMet(c, ab.req);
-        const card = el(`<button class="card ${met ? "" : "locked"}" style="${met ? "" : "opacity:0.5;cursor:not-allowed"}"><h3>${esc(ab.name)} ${met ? "" : "🔒"}<span class="tag">${esc(ab.req || "No req")}</span> <span class="tag">${ab.wp == null ? "No WP" : "WP " + ab.wp}</span></h3><div class="meta">${esc(ab.text)}</div></button>`);
+        const card = el(`<button class="card ${met ? "" : "locked"}" data-bot="heroic-card" data-bot-name="${esc(ab.name)}" data-bot-locked="${met ? "" : "1"}" style="${met ? "" : "opacity:0.5;cursor:not-allowed"}"><h3>${esc(ab.name)} ${met ? "" : "🔒"}<span class="tag">${esc(ab.req || "No req")}</span> <span class="tag">${ab.wp == null ? "No WP" : "WP " + ab.wp}</span></h3><div class="meta">${esc(ab.text)}</div></button>`);
         if (met) card.onclick = () => { this.mutate((ch) => ch.abilities.push({ name: ab.name, source: "heroic", wp: ab.wp, text: ab.text })); m.close(); this.toast("Gained " + ab.name + "."); if (times > 1) this.gainHeroicAbility(times - 1); };
         (met ? grid : lockedGrid).appendChild(card);
       });
@@ -728,7 +729,7 @@ export const Sheet = {
       const m = modal("Mission complete — +5 advancement marks");
       m.body.appendChild(el(`<p class="stat-line">Solo play: on returning from a successful mission, mark 5 skills of your choice, then roll advancement.</p>`));
       const { wrap } = this.markSkillPicker(picked, () => 5);
-      const btn = el(`<button class="btn block pick-go u-mt2">Mark 5 &amp; roll advancement</button>`);
+      const btn = el(`<button class="btn block pick-go u-mt2" data-bot="adv-go">Mark 5 &amp; roll advancement</button>`);
       btn.onclick = () => { if (picked.length !== 5) { showToast("Pick exactly 5 skills to mark.", "error"); return; } Store.update(this.id, (ch) => { picked.forEach((n) => { if (ch.skills[n]) ch.skills[n].mark = true; }); }); m.close(); this._soloMission = true; this.rollAdvancement(); this._soloMission = false; };
       m.body.append(el(`<p class="section-title"><b>Mark five skills</b></p>`), wrap, btn);
     },
@@ -927,7 +928,7 @@ export const Sheet = {
         selectTab._ready = true;
       };
       TABS.forEach(([k, label]) => {
-        const b = el(`<button type="button" class="tab" role="tab" id="sheet-tab-${k}" data-tab="${k}" aria-controls="sheet-pane-${k}">${icon({ overview: "shield", skills: "target", magic: "sparkle", gear: "pack", story: "scroll" }[k], "ic tab-ic")}${label}${badges[k] ? ` <span class="tab-badge">${badges[k]}</span>` : ""}</button>`);
+        const b = el(`<button type="button" class="tab" data-bot="sheet-tab" data-bot-tab="${k}" role="tab" id="sheet-tab-${k}" data-tab="${k}" aria-controls="sheet-pane-${k}">${icon({ overview: "shield", skills: "target", magic: "sparkle", gear: "pack", story: "scroll" }[k], "ic tab-ic")}${label}${badges[k] ? ` <span class="tab-badge">${badges[k]}</span>` : ""}</button>`);
         b.onclick = () => {
           selectTab(k);
           // If the bar is stuck under the header, jump to the top of the new pane.
@@ -1021,7 +1022,7 @@ export const Sheet = {
       const skPanel = el(`<div class="panel"><h3>Skills</h3></div>`);
       const markedCount = Object.values(c.skills).filter((v) => v.mark).length;
       const advRow = el(`<div class="rest-row adv-row" style="margin:4px 0 10px"></div>`);
-      const advBtn = el(`<button class="btn ghost">End session — advancement${markedCount?` (${markedCount} marked)`:""}</button>`);
+      const advBtn = el(`<button class="btn ghost" data-bot="sheet-advance">End session — advancement${markedCount?` (${markedCount} marked)`:""}</button>`);
       advBtn.onclick = () => this.endSession();
       const teachBtn = el(`<button class="btn ghost" title="train a skill with an NPC teacher (skill 15+); +1 cap per teacher">Train teacher</button>`);
       teachBtn.onclick = () => this.trainTeacher();
@@ -1453,7 +1454,7 @@ export const Sheet = {
 
       // Mount, preserving scroll across re-renders
       const y = window.scrollY;
-      const s = $("#screen"); s.innerHTML = ""; s.dataset.route = "sheet";
+      const s = $("#screen"); s.innerHTML = ""; s.dataset.route = "sheet"; s.dataset.botRoute = "sheet";
       if (this._fresh) { root.classList.add("screen-in"); this._fresh = false; }
       s.appendChild(root); window.scrollTo(0, y);
       root.querySelector("#sheet-back").onclick = () => { window.activeCharacterId = null; Router.go("home"); };

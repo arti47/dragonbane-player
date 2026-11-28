@@ -51,6 +51,7 @@ export const Router = {
       if (GROUPS[grp] && route !== grp) node.insertBefore(this.modeSwitch(grp, route), node.firstChild);
       screen.appendChild(node);
       screen.dataset.route = route;
+      screen.dataset.botRoute = route;
       this.route = route;
       if (screen.firstElementChild) screen.firstElementChild.classList.add("screen-in");
       this.setActive(grp);
@@ -72,7 +73,7 @@ export const Router = {
       const nav = el(`<nav class="mode-switch" aria-label="${grp === "story" ? "Story mode" : "Book section"}"></nav>`);
       GROUPS[grp].forEach(([r, label, ic]) => {
         const on = r === route, ok = allowed(r);
-        const b = el(`<button type="button" class="ms-btn${on ? " on" : ""}${ok ? "" : " off"}" data-mode="${r}"${on ? ' aria-current="page"' : ""}>${icon(ic, "ic ms-ic")}<span>${label}</span>${ok ? "" : '<span class="ms-plus" aria-hidden="true">+</span>'}</button>`);
+        const b = el(`<button type="button" class="ms-btn${on ? " on" : ""}${ok ? "" : " off"}" data-bot="mode-${r}" data-mode="${r}"${on ? ' aria-current="page"' : ""}>${icon(ic, "ic ms-ic")}<span>${label}</span>${ok ? "" : '<span class="ms-plus" aria-hidden="true">+</span>'}</button>`);
         b.onclick = async () => {
           if (on) return;
           if (!ok) {

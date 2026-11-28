@@ -6,9 +6,9 @@ let __modalSeq = 0;
 export function modal(title) {
     const titleId = "modal-title-" + (++__modalSeq);
     const back = el(`<div class="modal-back"></div>`);
-    const card = el(`<div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="${titleId}" tabindex="-1"></div>`);
+    const card = el(`<div class="modal-card" data-bot="dialog" role="dialog" aria-modal="true" aria-labelledby="${titleId}" tabindex="-1"></div>`);
     card.appendChild(el(`<div class="modal-head"><h3 id="${titleId}">${esc(title)}</h3></div>`));
-    const x = el(`<button class="icon-btn modal-x" aria-label="Close dialog">✕</button>`);
+    const x = el(`<button class="icon-btn modal-x" aria-label="Close dialog" data-bot="modal-close">✕</button>`);
     card.querySelector(".modal-head").appendChild(x);
     const body = el(`<div class="modal-body"></div>`);
     card.appendChild(body);
@@ -70,7 +70,7 @@ export function modal(title) {
 
 export function showToast(msg, type) {
     const isErr = type === "error" || type === "warn";
-    const t = el(`<div class="toast ${type ? "toast-" + type : ""}" role="${isErr ? "alert" : "status"}">${esc(msg)}</div>`);
+    const t = el(`<div class="toast ${type ? "toast-" + type : ""}" data-bot="toast" data-bot-type="${esc(type || "")}" role="${isErr ? "alert" : "status"}">${esc(msg)}</div>`);
     // Stack multiple toasts so they don't overlap; tap an error toast to dismiss.
     const existing = document.querySelectorAll(".toast").length;
     t.style.bottom = (84 + existing * 46) + "px";
@@ -106,8 +106,8 @@ export function confirmModal(message, opts) {
       const m = modal(opts.title || "Confirm");
       m.body.appendChild(el(`<p class="modal-msg">${esc(message)}</p>`));
       const row = el(`<div class="modal-actions"></div>`);
-      const cancel = el(`<button class="btn ghost">${esc(opts.cancelText || "Cancel")}</button>`);
-      const ok = el(`<button class="btn ${opts.danger ? "danger" : "block"}">${esc(opts.okText || "OK")}</button>`);
+      const cancel = el(`<button class="btn ghost" data-bot="confirm-cancel">${esc(opts.cancelText || "Cancel")}</button>`);
+      const ok = el(`<button class="btn ${opts.danger ? "danger" : "block"}" data-bot="confirm-ok">${esc(opts.okText || "OK")}</button>`);
       let done = false;
       const finish = (v) => { if (done) return; done = true; m.close(); resolve(v); };
       m.back._onClose = () => finish(false);
@@ -125,11 +125,11 @@ export function promptModal(message, opts) {
     return new Promise((resolve) => {
       const m = modal(opts.title || "Enter a value");
       if (message) m.body.appendChild(el(`<p class="modal-msg">${esc(message)}</p>`));
-      const input = el(`<input class="modal-input" type="${opts.inputType || "text"}" placeholder="${esc(opts.placeholder || "")}" value="${esc(opts.defaultValue != null ? opts.defaultValue : "")}">`);
+      const input = el(`<input class="modal-input" data-bot="prompt-input" type="${opts.inputType || "text"}" placeholder="${esc(opts.placeholder || "")}" value="${esc(opts.defaultValue != null ? opts.defaultValue : "")}">`);
       m.body.appendChild(input);
       const row = el(`<div class="modal-actions"></div>`);
-      const cancel = el(`<button class="btn ghost">Cancel</button>`);
-      const ok = el(`<button class="btn block">${esc(opts.okText || "OK")}</button>`);
+      const cancel = el(`<button class="btn ghost" data-bot="prompt-cancel">Cancel</button>`);
+      const ok = el(`<button class="btn block" data-bot="prompt-ok">${esc(opts.okText || "OK")}</button>`);
       let done = false;
       const finish = (v) => { if (done) return; done = true; m.close(); resolve(v); };
       m.back._onClose = () => finish(null);
