@@ -806,14 +806,19 @@ const DRAGONBANE = {
 
   /* End-of-session advancement questions. Each "yes" lets a player mark one
    * skill of their choice for advancement (in addition to Dragon/Demon marks). */
-  /* Fear table (D6) — rolled when a WIL roll against a fear attack fails. */
+  /* Fear table (D8) — rolled when the WIL roll against a fear attack fails (Rulebook p.53).
+   * Failing the WIL roll does not itself make you Scared; only results 2 and 4 do. Monsters are
+   * immune; Fearless resists without a roll. `cond` = the condition the result gives (applied as
+   * an involuntary condition), `wpLoss` = WP lost. */
   fearTable: [
-    { d6: 1, effect: "Paralyzed by terror — you lose your next turn." },
-    { d6: 2, effect: "Paralyzed — you can't act until you pass a WIL roll (one attempt per turn)." },
-    { d6: 3, effect: "You drop whatever you are holding and recoil a step." },
-    { d6: 4, effect: "You flee from the source of fear as fast as you can." },
-    { d6: 5, effect: "You flee and cannot willingly approach the source this scene." },
-    { d6: 6, effect: "Overcome — you act last and roll with a bane until the threat passes." }
+    { roll: 1, name: "Enfeebled", wpLoss: "2D6", cond: "disheartened", effect: "Enfeebled — the fear drains you: lose 2D6 WP (to a minimum of 0) and become Disheartened." },
+    { roll: 2, name: "Shaken", cond: "scared", effect: "Shaken — you become Scared." },
+    { roll: 3, name: "Panting", cond: "exhausted", effect: "Panting — the fear leaves you out of breath: you become Exhausted." },
+    { roll: 4, name: "Pale", cond: "scared", effect: "Pale — you turn white as a sheet: you and every player character within 10 m who can see you become Scared." },
+    { roll: 5, name: "Scream", effect: "Scream — every player character who hears you suffers the same fear attack (each makes only one WIL roll against it)." },
+    { roll: 6, name: "Rage", cond: "angry", effect: "Rage — on your next turn you must attack the source of your fear (in melee if you can), and you become Angry." },
+    { roll: 7, name: "Paralyzed", effect: "Paralyzed — no action or movement on your next turn; on each later turn roll WIL (not an action) to break free." },
+    { roll: 8, name: "Wild Panic", effect: "Wild Panic — on your next turn you must dash away from the source; on each later turn roll WIL (not an action) to stop and act normally." }
   ],
 
   /* Demon (natural 20) fumble on a melee attack (D6). */
@@ -834,15 +839,32 @@ const DRAGONBANE = {
     { d6: 5, effect: "You accidentally hit a random ally — roll damage as normal, including the damage bonus." },
     { d6: 6, effect: "You hit yourself — roll the weapon's damage, but with no damage bonus." }
   ],
-  /* Wilderness journey mishaps (D6) — rolled when a Bushcraft roll to make
-   * camp fails, or as a random travel complication during a shift. */
+  /* Journey mishaps (D12, Rulebook p.102). `skill` = the roll the entry calls for, `damage` /
+   * `cond` = what it does, `fail` = what a failed roll means. */
   journeyMishaps: [
-    { d6: 1, effect: "Sudden Downpour — a cold, soaking storm rolls in (Cold condition; roll CON or suffer)." },
-    { d6: 2, effect: "Spoiled Rations — a day's worth of the party's food has gone bad and must be discarded." },
-    { d6: 3, effect: "Wild Beast Attack — a hungry predator (or monster) stalks and attacks the camp." },
-    { d6: 4, effect: "Lost Way — you stray off course; the shift is wasted and you make no travel progress." },
-    { d6: 5, effect: "Broken Gear — a random piece of equipment breaks and needs repair before it works again." },
-    { d6: 6, effect: "Restless Spirits — an eerie presence haunts the night (Fear attack; roll WIL or gain Scared)." }
+    { roll: 1, name: "Fog", effect: "Fog — a thick fog catches the party unawares: the distance covered this shift is halved." },
+    { roll: 2, name: "Blocking Terrain", skill: "Acrobatics", fail: "no progress this shift", effect: "Blocking Terrain — rocks, fallen trees, thick shrubs or flooding: each player character rolls ACROBATICS to keep going (anyone who succeeds can help the others); a failure makes no progress this shift." },
+    { roll: 3, name: "Torn Clothes", effect: "Torn Clothes — the pathfinder leads the party through thorns, a rocky ravine or a marsh: a random player character's clothes count as rags from now on." },
+    { roll: 4, name: "Lost", skill: "Bushcraft", who: "the pathfinder (no help)", fail: "still lost", effect: "Lost — the party has walked in circles and makes no progress on the map this shift; the pathfinder must roll BUSHCRAFT (others can't help) to find the way again." },
+    { roll: 5, name: "Dropped Item", effect: "Dropped Item — a random player character drops or breaks an item of your choice." },
+    { roll: 6, name: "Mosquito Swarm", cond: "angry", who: "everyone without a cloak", effect: "Mosquito Swarm — biting, buzzing insects: every player character without a cloak becomes Angry." },
+    { roll: 7, name: "Sprained Ankle", damage: "D6", effect: "Sprained Ankle — a random player character falls or missteps and takes D6 damage (armor doesn't help; boots reduce it by 2)." },
+    { roll: 8, name: "Downpour", skill: "Bushcraft", who: "everyone without a cloak", fail: "lose D6 HP and D6 WP to the cold", effect: "Downpour — a huge rainfall or blizzard: every player character without a cloak must roll to withstand the cold (BUSHCRAFT), and the party must take shelter: no progress on the map this shift." },
+    { roll: 9, name: "Wasps", skill: "Evade", damage: "D6", fail: "D6 damage and a condition of your choice", effect: "Wasps — the pathfinder steps into a wasps' nest: every player character rolls EVADE; a failure takes D6 damage and a condition of their choice." },
+    { roll: 10, name: "Landslide", skill: "Evade", damage: "D10", fail: "D10 damage", effect: "Landslide — the ground gives way in rough terrain: everyone rolls EVADE; a failure takes D10 damage." },
+    { roll: 11, name: "Savage Animal", effect: "Savage Animal — a wolf, bear or other savage animal feels threatened and attacks (pick one from the animal table)." },
+    { roll: 12, name: "Quicksand", skill: "Bushcraft", fail: "gain a condition and roll again (with all six conditions, a failure means you are swallowed for good)", effect: "Quicksand — the ground collapses: each player character rolls BUSHCRAFT; a failure gains a condition and must roll again. A character who already has all six conditions and fails is swallowed and lost for good. Anyone free can help those stuck." }
+  ],
+
+  /* Hunting (D6) — after a successful HUNTING & FISHING roll to find a trail (Rulebook p.103).
+   * Killing the animal takes a second roll: a weapon skill, or HUNTING & FISHING for a trap. */
+  huntingTable: [
+    { roll: 1, animal: "Squirrel", how: "weapon or trap", rations: "1" },
+    { roll: 2, animal: "Crow", how: "weapon", rations: "1" },
+    { roll: 3, animal: "Rabbit", how: "weapon or trap", rations: "D3" },
+    { roll: 4, animal: "Fox", how: "weapon or trap", rations: "D4" },
+    { roll: 5, animal: "Boar", how: "weapon", rations: "2D6", note: "attacks if the hunt fails" },
+    { roll: 6, animal: "Deer", how: "weapon", rations: "2D8" }
   ],
 
   /* Consequence for leaving a cleared adventure site (D6) — GM aid. */
@@ -856,11 +878,11 @@ const DRAGONBANE = {
   ],
 
   advancementQuestions: [
-    "Did you take part in the game session?",
-    "Did you explore a new, dangerous location?",
-    "Did you defeat one or more dangerous opponents?",
-    "Did you overcome an obstacle or solve a problem without using force?",
-    "Did you do something heroic, foolhardy, or in line with your weakness?"
+    "Did you participate in the game session?",
+    "Did you explore a new location?",
+    "Did you defeat one or more dangerous adversaries?",
+    "Did you overcome an obstacle without using force?",
+    "Did you give in to your weakness?"
   ],
 
   /* Currency: 1 gold = 10 silver = 100 copper. Coins are tiny items;

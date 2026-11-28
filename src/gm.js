@@ -10,7 +10,7 @@ import { Store } from './store.js';
 import { Sync } from './sync.js';
 import { Settings } from './settings.js';
 import { modal, showToast, promptModal, confirmModal } from './ui.js';
-import { applyInvoluntaryConditionTo, damageHero, effHpMax, effWpMax } from './derived.js';
+import { applyFearResult, applyInvoluntaryConditionTo, damageHero, effHpMax, effWpMax } from './derived.js';
 import { Sheet } from './sheet.js';
 import { Combat } from './combat.js';
 import { Table, PHASES } from './table.js';
@@ -209,10 +209,10 @@ export const GM = {
         const rollBtn = el(`<button class="btn secondary" style="margin-bottom:6px">🎲 Roll</button>`);
         const out = el(`<div class="roll-result" role="status" aria-live="polite"></div>`);
         rollBtn.onclick = () => {
-          const r = Dice.d(6);
-          const row = (rows || []).find((x) => x.d6 === r) || {};
+          const die = (rows || []).length || 6, r = Dice.d(die);
+          const row = (rows || []).find((x) => (x.roll ?? x.d6) === r) || {};
           out.innerHTML = "";
-          out.appendChild(el(`<div class="outcome gm-roll-out"><b class="gro-die">D6: ${r}</b><span class="gro-text">${esc(row.effect || "")}</span></div>`));
+          out.appendChild(el(`<div class="outcome gm-roll-out"><b class="gro-die">D${die}: ${r}</b><span class="gro-text">${esc(row.effect || "")}</span></div>`));
           inner.querySelectorAll(".d6-row").forEach((p) => p.classList.toggle("hit", +p.dataset.d6 === r));
           if (Sync.isGm()) {
             const push = el(`<button class="btn ghost u-bd-accent">📢 Push to players</button>`);
@@ -222,13 +222,13 @@ export const GM = {
         };
         inner.append(rollBtn, out);
         const list = el(`<div class="d6-list"></div>`);
-        (rows || []).forEach((x) => list.appendChild(el(`<p class="stat-line d6-row" data-d6="${x.d6}"><b class="d6-face">${x.d6}</b><span>${esc(x.effect)}</span></p>`)));
+        (rows || []).forEach((x) => list.appendChild(el(`<p class="stat-line d6-row" data-d6="${x.roll ?? x.d6}"><b class="d6-face">${x.roll ?? x.d6}</b><span>${esc(x.effect)}</span></p>`)));
         inner.appendChild(list);
         d.appendChild(inner); return d;
       };
       ref.appendChild(d6Table("Demon fumble — melee (D6)", DB.demonMelee));
       ref.appendChild(d6Table("Demon fumble — ranged (D6)", DB.demonRanged));
-      ref.appendChild(d6Table("Fear table (D6)", DB.fearTable));
+      ref.appendChild(d6Table("Fear table (D8)", DB.fearTable));
       ref.appendChild(d6Table("Leaving the adventure site (D6)", DB.leavingSite));
       shelf.appendChild(ref);
       root.appendChild(shelf);
@@ -313,13 +313,12 @@ export const GM = {
         if (fearless) { out.innerHTML = `<p class="outcome ok">Fearless — automatically resists.</p>`; return; }
         const r = Dice.d(20); const ok = r <= c.attributes.WIL;
         if (ok) { out.innerHTML = `<p class="outcome ok">${r} vs WIL ${c.attributes.WIL} — resisted.</p>`; return; }
-        const fr = Dice.d(6); const row = (DB.fearTable || []).find((x) => x.d6 === fr) || {};
-        let label = "";
-        Store.update(id, (ch) => { label = applyInvoluntaryConditionTo(ch, "scared"); });
-        out.innerHTML = `<p class="outcome bad">${r} vs WIL ${c.attributes.WIL} — fails! ${esc(label)}.</p><p class="stat-line u-mt15"><b>Fear table (D6: ${fr})</b> — ${esc(row.effect || "")}</p>`;
+        let f = null;
+        Store.update(id, (ch) => { f = applyFearResult(ch); });
+        out.innerHTML = `<p class="outcome bad">${r} vs WIL ${c.attributes.WIL} — fails!</p><p class="stat-line u-mt15"><b>Fear table (D8: ${f.n})</b> — ${esc(f.row.effect)}${f.label ? ` <b>(${esc(f.label)})</b>` : ""}</p>`;
         this.refresh();
       };
-      m.body.append(el(`<p class="modal-msg">Force ${esc(c.identity.name)} to resist a fear attack (WIL roll). On a failure they gain Scared and a fear-table result.</p>`), b, out);
+      m.body.append(el(`<p class="modal-msg">Force ${esc(c.identity.name)} to resist a fear attack (WIL roll). On a failure they roll the D8 fear table.</p>`), b, out);
     },
 
     // Re-render the GM screen if it is the one currently mounted.

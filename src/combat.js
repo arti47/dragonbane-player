@@ -210,7 +210,10 @@ export const Combat = {
       if (!cb || cb.kind !== "hero" || !cb.charId) return;
       const ch = Store.get(cb.charId); if (!ch) return;
       let skillName = "Evade";
-      if (kind === "parry") { const w = resolveEquippedWeapons(ch.inventory && ch.inventory.items)[0]; skillName = (w && w.skill) || "Evade"; }
+      const items = (ch.inventory && ch.inventory.items) || [];
+      const pi = kind === "parry" ? [...items.keys()].sort((a, b) => (items[b].equipped ? 1 : 0) - (items[a].equipped ? 1 : 0)).find((k) => resolveEquippedWeapons([items[k]]).length) : -1;
+      const pw = pi != null && pi >= 0 ? resolveEquippedWeapons([items[pi]])[0] : null;
+      if (kind === "parry") skillName = (pw && pw.skill) || "Evade";
       const sk = ch.skills[skillName] || { level: 5 };
       const m = modal(`${cb.name}: ${kind === "parry" ? "Parry" : "Dodge"} (reaction)`);
       const out = el(`<div class="roll-result" role="status" aria-live="polite"></div>`);
@@ -220,6 +223,21 @@ export const Combat = {
         const r = Dice.d(20), ok = r <= sk.level;
         this.mutate((st) => { const ref = st.combatants.find((c) => c.id === combatantId); if (ref) { ref.acted = true; ref.done = true; } });
         out.innerHTML = `<p class="outcome ${ok ? "ok" : "bad"}">${r} vs ${sk.level} — ${ok ? "Success" : "Failure"}! (the reaction consumes your upcoming action)</p>`;
+        if (ok && kind === "parry" && pw && pw.durability != null) {
+          // Durability is a threshold (Rulebook p.46): a parried blow that deals more damage than it
+          // damages the weapon/shield until a Crafting repair. Piercing attacks never do.
+          const row = el(`<div class="u-row-wrap-mt"><span class="stat-line">Damage of the blow you parried:</span></div>`);
+          const dmg = el(`<input type="number" class="input" style="width:64px" min="0" value="0">`), pierce = el(`<label class="stat-line"><input type="checkbox"> piercing</label>`);
+          const chk = el(`<button class="btn secondary">Check ${esc(pw.name)} (durability ${pw.durability})</button>`);
+          const res = el(`<p class="stat-line"></p>`);
+          chk.onclick = () => {
+            const n = parseInt(dmg.value, 10) || 0, piercing = pierce.querySelector("input").checked;
+            if (!piercing && n > pw.durability) { Store.update(cb.charId, (c2) => { const x = c2.inventory.items[pi]; if (x) x.damaged = true; }); res.innerHTML = `<b class="u-bad">${n} > ${pw.durability}: ${esc(pw.name)} is damaged — it can't be used until repaired (Crafting).</b>`; }
+            else res.textContent = `${esc(pw.name)} holds${piercing ? " (piercing attacks never damage it)" : ""}.`;
+            chk.disabled = true;
+          };
+          row.append(dmg, pierce, chk); out.append(row, res);
+        }
         if (ok && kind === "dodge") {
           const mv = el(`<button class="btn secondary block u-mt2">+2 m free move (successful dodge)</button>`);
           mv.onclick = () => { Store.update(cb.charId, (c2) => { c2.state.moveSpent = Math.max(0, (c2.state.moveSpent || 0) - 2); }); mv.disabled = true; mv.textContent = "✓ +2 m granted"; };

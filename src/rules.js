@@ -44,11 +44,14 @@ export function heroicReqMet(c, req) {
   }
 
 
-export function resolveEquippedWeapons(invItems) {
+// A damaged weapon or shield can't be used until it is repaired (Rulebook p.46), so it is left
+// out unless includeDamaged (the item sheet still shows its facts).
+export function resolveEquippedWeapons(invItems, includeDamaged) {
     if (!invItems || !Array.isArray(invItems)) return [];
     const dbWpns = DB.weapons || [];
     const found = [];
     invItems.forEach((it) => {
+      if (it && typeof it === "object" && it.damaged && !includeDamaged) return;
       const rawName = typeof it === "string" ? it : (it && it.name) || "";
       String(rawName).split("/").forEach((part) => {
         let clean = part.toLowerCase().replace(/[\s\-_(),]/g, "");

@@ -8,7 +8,7 @@ import { $, DB, Dice, el, esc, helpBox, sectionTitle, uid } from './core.js';
 import { confirmModal, modal, showToast, showUndoToast } from './ui.js';
 import { Magic, Settings } from './settings.js';
 import { Store } from './store.js';
-import { applyInvoluntaryConditionTo, effHpMax, effWpMax, heroArmor } from './derived.js';
+import { applyInvoluntaryConditionTo, damageHero, effHpMax, effWpMax, heroArmor } from './derived.js';
 import { Roller } from './roller.js';
 import { Combat } from './combat.js';
 import { Sheet } from './sheet.js';
@@ -287,50 +287,45 @@ export const SoloMode = {
       const jm = (DB.journeyMishaps || []);
       const hero = linked; // the linked hero (or null) — journey rolls use their sheet
       const shifts = ["🌅 Morning", "☀️ Day", "🌆 Evening", "🌙 Night"];
-      // Roll on the D6 journey mishap table → { r, effect }.
-      const rollMishap = () => { const r = Dice.d(jm.length || 6); const row = jm.find((x) => x.d6 === r) || jm[r - 1] || { effect: "—" }; return { r, effect: row.effect }; };
+      // Roll on the D12 journey mishap table → { r, effect, row }.
+      const rollMishap = () => { const r = Dice.d(jm.length || 12); const row = jm.find((x) => x.roll === r) || jm[r - 1] || { effect: "—" }; return { r, effect: row.effect, row }; };
       const outBox = (color, html) => `<div style="padding:10px;background:var(--bg);border-radius:var(--r-sm);border-left:4px solid ${color};margin-top:8px">${html}</div>`;
-      // A follow-up attribute check for a mishap that calls for one, e.g.
-      // "roll WIL or gain Scared" / "roll CON or suffer". When a hero is linked
-      // it uses their real attribute and applies the governed condition on a
-      // failure (WIL→Scared, CON→Sickly, …); otherwise the player types a value.
-      const attrCheckRow = (attr, effectText) => {
-        const cm = /roll\s+\w+\s+or\s+([^.)]+)/i.exec(effectText);
-        const conseq = cm ? cm[1].trim() : "suffer the effect";
-        const condKey = ((DB.conditions || []).find((c) => c.attribute === attr) || {}).key;
-        const row = el(`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px;padding-top:8px;border-top:1px dashed var(--border)"></div>`);
-        const btn = el(`<button class="btn secondary">🎲 Roll ${attr}</button>`);
+      // A mishap's follow-up: the skill roll it calls for (the linked hero's real roll, with
+      // conditions, boons/banes and pushing), its damage on a failure, or its condition.
+      const mishapFollowUp = (row) => {
+        const wrap = el(`<div style="margin-top:10px;padding-top:8px;border-top:1px dashed var(--border)"></div>`);
         const out = el(`<div style="width:100%"></div>`);
-        let getLvl;
-        if (hero) {
-          row.append(el(`<span class="stat-line">${attr} ${hero.attributes[attr]} · <b>${esc(hero.identity.name)}</b></span>`), btn, out);
-          getLvl = () => (Store.get(hero.id) || hero).attributes[attr];
-        } else {
-          const input = el(`<input type="number" class="input" style="width:60px" value="10" min="1" max="18" title="your ${attr}">`);
-          row.append(el(`<span class="stat-line">${attr} ≤</span>`), input, btn, out);
-          getLvl = () => Math.max(1, Math.min(20, parseInt(input.value, 10) || 10));
-        }
-        btn.onclick = () => {
-          const lvl = getLvl();
-          const r = Dice.d(20), dragon = r === 1, demon = r === 20, ok = r <= lvl;
-          let msg;
-          if (ok) msg = `${r} vs ${attr} ${lvl} — resisted, no ill effect.`;
-          else if (hero && condKey) { let label = ""; Store.update(hero.id, (ch) => { label = applyInvoluntaryConditionTo(ch, condKey); }); if (Roller.refresh) Roller.refresh(hero.id); msg = `${r} vs ${attr} ${lvl} — failed — ${esc(label)}.`; }
-          else msg = `${r} vs ${attr} ${lvl} — failed — you ${esc(conseq)}.`;
-          out.innerHTML = `<p class="outcome ${ok ? "ok" : "bad"}" style="margin:6px 0 0 0">${dragon ? "🐉 Dragon — " : demon ? "👹 Demon — " : ""}${msg}</p>`;
-          btn.disabled = true; btn.style.opacity = "0.5"; btn.style.cursor = "not-allowed"; // one saving roll
-        };
-        return row;
+        if (row.who) wrap.appendChild(el(`<p class="stat-line u-m0">Who: ${esc(row.who)}</p>`));
+        const hurt = (why) => { if (!hero || !row.damage) return ""; const d = Dice.roll(row.damage); Store.update(hero.id, (ch) => damageHero(ch, d)); if (Roller.refresh) Roller.refresh(hero.id); return ` −${d} HP${why ? " " + why : ""}.`; };
+        if (row.skill) {
+          const btn = el(`<button class="btn secondary" data-bot="mishap-roll">🎲 Roll ${esc(row.skill)}</button>`);
+          if (hero) {
+            btn.onclick = () => Roller.skill(hero.id, row.skill, { onRoll: (ok) => { out.innerHTML = `<p class="outcome ${ok ? "ok" : "bad"}" style="margin:6px 0 0 0">${ok ? "Made it." : `Failed — ${esc(row.fail || "the mishap strikes")}.${row.damage ? esc(hurt()) : ""}`}</p>`; } });
+          } else {
+            const input = el(`<input type="number" class="input" style="width:60px" value="10" min="1" max="18" title="your ${esc(row.skill)} level">`);
+            wrap.append(el(`<span class="stat-line">${esc(row.skill)} ≤ </span>`), input);
+            btn.onclick = () => { const lvl = Math.max(1, Math.min(20, parseInt(input.value, 10) || 10)); const r = Dice.d(20), ok = r <= lvl; out.innerHTML = `<p class="outcome ${ok ? "ok" : "bad"}" style="margin:6px 0 0 0">${r === 1 ? "🐉 Dragon — " : r === 20 ? "👹 Demon — " : ""}${r} vs ${lvl} — ${ok ? "made it." : `failed — ${esc(row.fail || "the mishap strikes")}${row.damage ? ` (${esc(row.damage)})` : ""}.`}</p>`; btn.disabled = true; };
+          }
+          wrap.append(btn, out);
+        } else if (row.damage && hero) {
+          const btn = el(`<button class="btn secondary">It's ${esc(hero.identity.name)}: take ${esc(row.damage)}</button>`);
+          btn.onclick = () => { btn.disabled = true; out.innerHTML = `<p class="outcome bad" style="margin:6px 0 0 0">${esc(hurt())}</p>`; };
+          wrap.append(btn, out);
+        } else if (row.cond && hero) {
+          const btn = el(`<button class="btn secondary">${esc(hero.identity.name)} has no cloak</button>`);
+          btn.onclick = () => { btn.disabled = true; let label = ""; Store.update(hero.id, (ch) => { label = applyInvoluntaryConditionTo(ch, row.cond); }); if (Roller.refresh) Roller.refresh(hero.id); out.innerHTML = `<p class="outcome bad" style="margin:6px 0 0 0">${esc(label)}.</p>`; };
+          wrap.append(btn, out);
+        } else return null;
+        return wrap;
       };
-      // Render a rolled journey mishap as a DOM box, appending an inline
-      // attribute-check row when the effect text says "roll <ATTR>".
+      // Render a rolled journey mishap as a DOM box, with its follow-up roll when it calls for one.
       const mishapNode = (mp) => {
         const box = el(`<div style="padding:10px;background:var(--bg);border-radius:var(--r-sm);border-left:4px solid var(--bad);margin-top:8px"></div>`);
-        box.appendChild(el(`<p class="stat-line u-mb1only"><b>Journey Mishap</b> · Rolled ${mp.r}</p>`));
+        box.appendChild(el(`<p class="stat-line u-mb1only"><b>Journey Mishap</b> · D12: ${mp.r}</p>`));
         box.appendChild(el(`<p style="font-size:var(--fs-lg);font-weight:bold;margin:0;color:var(--bad)">${esc(mp.effect)}</p>`));
-        const am = /roll\s+(STR|CON|AGL|INT|WIL|CHA)\b/i.exec(mp.effect);
-        if (am) box.appendChild(attrCheckRow(am[1].toUpperCase(), mp.effect));
-        box.appendChild(resultBtns(`Journey Mishap (D6:${mp.r}): ${mp.effect}`, "mishap"));
+        const fu = mp.row ? mishapFollowUp(mp.row) : null;
+        if (fu) box.appendChild(fu);
+        box.appendChild(resultBtns(`Journey Mishap (D12:${mp.r}): ${mp.effect}`, "mishap"));
         return box;
       };
 
@@ -347,15 +342,15 @@ export const SoloMode = {
       jPanel.appendChild(el(`<span class="rose-art" aria-hidden="true">${compassRose()}</span>`));
       jPanel.appendChild(shiftSec);
 
-      // ⛺ Camp & Rest — Bushcraft roll; failure rolls the mishap table.
-      const campSec = el(`<div style="margin-bottom:10px;border-top:1px solid var(--border);padding-top:10px"><p class="stat-line u-m0"><b>⛺ Camp &amp; Rest:</b> Roll Bushcraft. Success lets the party rest (Shift rest = full HP/WP). Failure = Journey Mishap.</p></div>`);
+      // ⛺ Make camp — each character rolls Bushcraft; a failure means the shift is not sleep.
+      const campSec = el(`<div style="margin-bottom:10px;border-top:1px solid var(--border);padding-top:10px"><p class="stat-line u-m0"><b>⛺ Make camp:</b> each character rolls Bushcraft (a bane without a sleeping fur; a tent gives a boon). Success: the shift counts as sleep and can be a shift rest. Failure: no sleep and no shift rest this shift.</p></div>`);
       const campOut = el(`<div></div>`);
+      const CAMP_OK = "Camp made — this shift counts as sleep and can be a shift rest.", CAMP_FAIL = "A poor camp — this shift doesn't count as sleep and can't be a shift rest.";
       const renderCampResult = (ok) => {
         campOut.innerHTML = "";
         const box = el(`<div style="padding:10px;background:var(--bg);border-radius:var(--r-sm);border-left:4px solid ${ok ? "var(--ok)" : "var(--bad)"};margin-top:8px"></div>`);
-        box.appendChild(el(`<p class="outcome ${ok ? "ok" : "bad"} u-m0">${ok ? "Camp made! The party may take a Shift rest (full HP/WP)." : "Failed to make camp — Journey Mishap:"}</p>`));
-        if (!ok) box.appendChild(mishapNode(rollMishap()));
-        else box.appendChild(resultBtns("Camp made — party rests.", "camp"));
+        box.appendChild(el(`<p class="outcome ${ok ? "ok" : "bad"} u-m0">${ok ? CAMP_OK : CAMP_FAIL}</p>`));
+        box.appendChild(resultBtns(ok ? "Camp made — this shift counts as sleep." : "A poor camp — this shift is no sleep and no shift rest.", "camp"));
         campOut.appendChild(box);
       };
       if (hero) {
@@ -371,9 +366,8 @@ export const SoloMode = {
           const r = Dice.d(20), dragon = r === 1, demon = r === 20, ok = r <= lvl;
           campOut.innerHTML = "";
           const box = el(`<div style="padding:10px;background:var(--bg);border-radius:var(--r-sm);border-left:4px solid ${ok ? "var(--ok)" : "var(--bad)"};margin-top:8px"></div>`);
-          box.appendChild(el(`<p class="outcome ${ok ? "ok" : "bad"} u-m0">${dragon ? "🐉 Dragon — " : demon ? "👹 Demon — " : ""}${r} vs ${lvl} — ${ok ? "Camp made! The party may take a Shift rest (full HP/WP)." : "Failed to make camp — Journey Mishap:"}</p>`));
-          if (!ok) box.appendChild(mishapNode(rollMishap()));
-          else box.appendChild(resultBtns("Camp made — party rests.", "camp"));
+          box.appendChild(el(`<p class="outcome ${ok ? "ok" : "bad"} u-m0">${dragon ? "🐉 Dragon — " : demon ? "👹 Demon — " : ""}${r} vs ${lvl} — ${ok ? CAMP_OK : CAMP_FAIL}</p>`));
+          box.appendChild(resultBtns(ok ? "Camp made — this shift counts as sleep." : "A poor camp — this shift is no sleep and no shift rest.", "camp"));
           campOut.appendChild(box);
         };
         campRow.append(campSkill, campBtn);
@@ -382,39 +376,45 @@ export const SoloMode = {
       campSec.appendChild(campOut);
       jPanel.appendChild(campSec);
 
-      // 🍄 Foraging & Hunting — Bushcraft/Hunting roll; success gathers rations.
-      const forageSec = el(`<div style="margin-bottom:10px;border-top:1px solid var(--border);padding-top:10px"><p class="stat-line u-m0"><b>🍄 Foraging &amp; Hunting:</b> Spend a shift making a Bushcraft or Hunting check for rations.</p></div>`);
+      // 🍄 Foraging (Bushcraft → D3 rations) and 🏹 Hunting (Hunting & Fishing → the D6 hunting
+      // table, then a second roll to kill: a weapon skill, or Hunting & Fishing for a trap).
+      const forageSec = el(`<div style="margin-bottom:10px;border-top:1px solid var(--border);padding-top:10px"><p class="stat-line u-m0"><b>🍄 Foraging:</b> Bushcraft (a bane in winter, a boon in fall) finds D3 food rations. <b>🏹 Hunting:</b> Hunting &amp; Fishing finds a trail; then roll to kill it.</p></div>`);
       const forageOut = el(`<div></div>`);
-      const renderForageResult = (ok, dragon) => {
-        if (ok) { const rations = Dice.roll("D6") + (dragon ? Dice.roll("D6") : 0); forageOut.innerHTML = outBox("var(--ok)", `<p class="outcome ok u-m0">${dragon ? "🐉 Dragon — bumper haul! " : ""}Success — found <b>${rations}</b> ration${rations === 1 ? "" : "s"}.</p>`); forageOut.appendChild(resultBtns(`Foraged ${rations} ration${rations === 1 ? "" : "s"}.`, "travel")); }
-        else forageOut.innerHTML = outBox("var(--bad)", `<p class="outcome bad u-m0">No food found this shift.</p>`);
+      const ht = DB.huntingTable || [];
+      const renderForage = (ok) => {
+        if (ok) { const rations = Dice.roll("D3"); forageOut.innerHTML = outBox("var(--ok)", `<p class="outcome ok u-m0">Found <b>${rations}</b> food ration${rations === 1 ? "" : "s"} (mushrooms, roots, plants).</p>`); forageOut.appendChild(resultBtns(`Foraged ${rations} ration${rations === 1 ? "" : "s"}.`, "travel")); }
+        else forageOut.innerHTML = outBox("var(--bad)", `<p class="outcome bad u-m0">Nothing edible found.</p>`);
       };
+      const renderHunt = (ok) => {
+        if (!ok) { forageOut.innerHTML = outBox("var(--bad)", `<p class="outcome bad u-m0">No trail found.</p>`); return; }
+        const r = Dice.d(ht.length || 6), a = ht.find((x) => x.roll === r) || ht[0] || {};
+        forageOut.innerHTML = outBox("var(--ok)", `<p class="stat-line u-mb1only">Hunting · D6: ${r}</p><p class="outcome ok u-m0">A trail: <b>${esc(a.animal || "")}</b> (${esc(a.how || "")}${a.note ? "; " + esc(a.note) : ""}). Now roll to kill it — a weapon skill, or Hunting &amp; Fishing for a trap.</p>`);
+        const got = el(`<button class="btn secondary u-mt15">Killed it — roll ${esc(a.rations || "1")} rations</button>`);
+        got.onclick = () => { got.disabled = true; const n = Dice.roll(a.rations || "1"); forageOut.appendChild(el(`<p class="outcome ok">${n} ration${n === 1 ? "" : "s"} of ${esc(a.animal || "meat")}.</p>`)); forageOut.appendChild(resultBtns(`Hunted a ${a.animal}: ${n} ration${n === 1 ? "" : "s"}.`, "travel")); };
+        forageOut.appendChild(got);
+      };
+      const forageRow = el(`<div class="u-row-wrap-mt"></div>`);
       if (hero) {
-        const forageRow = el(`<div class="u-row-wrap-mt"></div>`);
-        const skillSel = el(`<select class="input" style="width:auto"></select>`);
-        ["Bushcraft", "Hunting & Fishing"].forEach((s) => { if ((Store.get(hero.id) || hero).skills[s]) skillSel.appendChild(el(`<option value="${esc(s)}">${esc(s)} (${(Store.get(hero.id) || hero).skills[s].level})</option>`)); });
-        const forageBtn = el(`<button class="btn">🎲 Forage / Hunt</button>`);
-        forageBtn.onclick = () => Roller.skill(hero.id, skillSel.value || "Bushcraft", { onRoll: (success, dragon) => renderForageResult(success, dragon) });
-        forageRow.append(skillSel, forageBtn);
-        forageSec.append(forageRow, forageOut);
+        const h = () => Store.get(hero.id) || hero;
+        const lv = (sk) => (h().skills[sk] ? h().skills[sk].level : "—");
+        const fb = el(`<button class="btn">🍄 Forage <span class="stat-line" style="color:inherit;opacity:.85">(Bushcraft ${lv("Bushcraft")})</span></button>`);
+        const hb = el(`<button class="btn">🏹 Hunt <span class="stat-line" style="color:inherit;opacity:.85">(Hunting &amp; Fishing ${lv("Hunting & Fishing")})</span></button>`);
+        fb.onclick = () => Roller.skill(hero.id, "Bushcraft", { onRoll: (ok) => renderForage(ok) });
+        hb.onclick = () => Roller.skill(hero.id, "Hunting & Fishing", { onRoll: (ok) => renderHunt(ok) });
+        forageRow.append(fb, hb);
       } else {
-        const forageRow = el(`<div class="u-row-wrap-mt"><span class="stat-line">Skill ≤</span></div>`);
-        const forageSkill = el(`<input type="number" class="input" style="width:64px" value="10" min="1" max="18" title="your Bushcraft / Hunting level">`);
-        const forageBtn = el(`<button class="btn">🎲 Forage / Hunt</button>`);
-        forageBtn.onclick = () => {
-          const lvl = Math.max(1, Math.min(20, parseInt(forageSkill.value, 10) || 10));
-          const r = Dice.d(20), dragon = r === 1, demon = r === 20, ok = r <= lvl;
-          if (ok) { const rations = Dice.roll("D6") + (dragon ? Dice.roll("D6") : 0); forageOut.innerHTML = outBox("var(--ok)", `<p class="outcome ok u-m0">${dragon ? "🐉 Dragon — bumper haul! " : ""}${r} vs ${lvl} — found <b>${rations}</b> ration${rations === 1 ? "" : "s"}.</p>`); forageOut.appendChild(resultBtns(`Foraged ${rations} ration${rations === 1 ? "" : "s"}.`, "travel")); }
-          else forageOut.innerHTML = outBox("var(--bad)", `<p class="outcome bad u-m0">${demon ? "👹 Demon — " : ""}${r} vs ${lvl} — no food found this shift.</p>`);
-        };
-        forageRow.append(forageSkill, forageBtn);
-        forageSec.append(forageRow, forageOut);
+        const lvl = el(`<input type="number" class="input" style="width:64px" value="10" min="1" max="18" title="your skill level">`);
+        const roll = (fn) => () => { const L = Math.max(1, Math.min(20, parseInt(lvl.value, 10) || 10)); fn(Dice.d(20) <= L); };
+        const fb = el(`<button class="btn">🍄 Forage</button>`), hb = el(`<button class="btn">🏹 Hunt</button>`);
+        fb.onclick = roll(renderForage); hb.onclick = roll(renderHunt);
+        forageRow.append(el(`<span class="stat-line">Skill ≤</span>`), lvl, fb, hb);
       }
+      forageSec.append(forageRow, forageOut);
       jPanel.appendChild(forageSec);
 
-      // 🌩️ Journey Mishap (D6) — roll & show the result
+      // 🌩️ Journey Mishap (D12) — roll & show the result
       const mishapSec = el(`<div style="border-top:1px solid var(--border);padding-top:10px"><p class="stat-line" style="margin:0 0 8px 0"><b>🌩️ Journey Mishap:</b> Bad luck befalls the party while travelling or resting.</p></div>`);
-      const mishapBtn = el(`<button class="btn" style="background:var(--bad-fill);color:var(--on-fill)">🎲 Roll Journey Mishap (D6)</button>`);
+      const mishapBtn = el(`<button class="btn" style="background:var(--bad-fill);color:var(--on-fill)">🎲 Roll Journey Mishap (D12)</button>`);
       const mishapOut = el(`<div></div>`);
       mishapBtn.onclick = () => { mishapOut.innerHTML = ""; mishapOut.appendChild(mishapNode(rollMishap())); };
       mishapSec.append(mishapBtn, mishapOut);

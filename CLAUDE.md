@@ -202,7 +202,7 @@ Built for a storytelling GM with beginner players, each on their own phone in a 
 | `firebase-config.js` | Firebase config & flags | ✅ done — configured for regional RTDB (`asia-southeast1.firebasedatabase.app`) + `FIREBASE_ENABLED` flag. |
 | `icon.svg`, `icon-maskable.svg`, `icons/` | PWA app icons (drake emblem): SVG any + maskable, PNG 192/512/maskable-512 + apple-touch 180 | ✅ done — cached by the SW |
 | `README.md` | GitHub readme + Firebase setup steps | ✅ done |
-| `tests/` + `package.json` | Dev-only headless regression harness (`npm test`) — Phase 20. `tests/{run,serve,browser}.js` + `tests/specs/*.js`. Not part of the shipped PWA; `node_modules` gitignored. | ✅ COMPLETE — 24 specs / 893 checks (smoke, spillage, derivation, cast, inventory, a11y, gm, rules7c, playtest, playfix, ui2, ui3, gfx, rules-lib, table, ui4, ui5, gfx2, links, redesign, adventure, botfix, fakefire, bots). `tests/serve.js` also routes the stand-in Firebase (`fakefire` spec). |
+| `tests/` + `package.json` | Dev-only headless regression harness (`npm test`) — Phase 20. `tests/{run,serve,browser}.js` + `tests/specs/*.js`. Not part of the shipped PWA; `node_modules` gitignored. | ✅ COMPLETE — 25 specs / 908 checks (smoke, spillage, derivation, cast, inventory, a11y, gm, rules7c, playtest, playfix, ui2, ui3, gfx, rules-lib, table, ui4, ui5, gfx2, links, rulesbook, redesign, adventure, botfix, fakefire, bots). `tests/serve.js` also routes the stand-in Firebase (`fakefire` spec). |
 | `bots/` | Dev-only **play bots** (Phase 25). The engine is the **play-bots** package (`github:arti47/play-bots`, following its `main` branch in `devDependencies` — `play-bots latest` (scripts `pretest` / `prebots` / `prebots:quick`, set up by `init --main`) takes the newest main before every `npm test` / `npm run bots` (no network → the installed copy; `PLAY_BOTS_LATEST=0` skips): core, stand-in Firebase `core/fakefire/`, CLI `play-bots run \| drive \| init \| doctor`, porting guide). This folder holds only the Dragonbane adapter `adapters/dragonbane/` (`index.js` modes / session script / invariants, `flows.js`, `referee.js`, `tabs.js` phone-each session, `drive.js` driver hooks). `npm run bots` (full campaigns) · `npm run bots:quick` (in `npm test`) · `npx play-bots run --tabs` · `npx play-bots drive …` (the AI player's driver). Reports in `bots/reports/` and driver state in `bots/.drive/` are gitignored. See `bots/README.md`. | ✅ COMPLETE |
 | `.claude/agents/solo-rpg-playtester.md` | Installed subagent (from play-bots `init`): plays a full session — solo, or a seated table (Mode TABLE: 2–4 players, GM or oracle) through `npx play-bots drive` — and reports where play stalls or confuses (not code correctness). Dev-only. `.playtest/` (its own driver + artifacts, when it builds one) is gitignored. | ✅ installed |
 | `.claude/skills/play-bots/SKILL.md` | Project skill (from play-bots `init`): tells Claude how the bots run here, how to read the report, extend the adapter and update play-bots. | ✅ installed |
@@ -308,7 +308,7 @@ state.afflictions      : { cold:false, disease:null } // Phase 18 cold/disease
 inventory.items[].equipped   : boolean = false    // Phase 13 — DONE. Implemented as a
                                                   // per-item flag (not a separate equipped{} object):
                                                   // 1 armor + 1 helmet + ≤3 weapons are slot-exempt.
-inventory.items[].durability : number             // Phase 13 durability — DONE
+inventory.items[].durability : number             // Phase 13 — REPLACED 2026-11-28 by items[].damaged (durability is a rating in DB.weapons, not a counter)
 inventory.items[].qty        : number = 1         // Phase 13 stackables (rations/ammo)
 inventory.items[].lit        : boolean            // Phase 18 light sources
 combatant.prevInit     : number | null = null     // Phase 11 Veteran retention
@@ -321,7 +321,11 @@ data.js: armor[].banes[], helmets[].banes[], armor/weapons[].metal (§7C F12 stu
          gear[].lightDie, advancementQuestions[], fearTable[], demonMelee[]/demonRanged[]/leavingSite[],
          core Elementalism "Firebird" rank 3 (§7C F14)
 data-monsters.js: every monster has ferocity (§7C F15 — attacks/turn)
-data-solo.js: failForward[] (an optional house aid, not an official table — §7C F16)
+data-solo.js: resolvingFailures {die, firstUpTo, text} (official solo procedure; replaced the house failForward[] table, 2026-11-28)
+data.js (2026-11-28): fearTable[] is D8 {roll, name, cond?, wpLoss?, effect}; journeyMishaps[] is D12 {roll, name, skill?, who?, fail?, damage?, cond?, effect}; huntingTable[] D6 {roll, animal, how, rations, note?}
+inventory.items[].damaged : boolean       // durability is a fixed rating; a parried blow above it damages the item (no use until a Crafting repair). Old durability 0 → damaged.
+state.afflictions.coldHurt : boolean      // failed a cold roll: no healing until warm (cold switched off)
+state.weaknessCooldown : false | true | "next"  // overcome this session → "next" (a full session without one) → false
 ```
 
 ---
@@ -825,6 +829,17 @@ stat blocks** (mov/armor/hp); **NPCs + 11 animals**; **all 5 pregens' attributes
 Inspiration table, NPC templates, NPC Attack Table, +5-marks advancement). Sleep (Animism) is correctly surfaced via
 the always-on revised-spell merge.
 
+### Re-check 2026-11-28 (rules the June audit did not cover) — fixed
+Asked the notebook for every rule the app hardcodes that June didn't check; fixed where the books disagree:
+- **Fear** — the table is **D8** (Enfeebled, Shaken, Panting, Pale, Scream, Rage, Paralyzed, Wild Panic), not D6; failing the WIL roll does **not** by itself make you Scared (only results 2 and 4 do; 1 = −2D6 WP + Disheartened, 3 = Exhausted, 6 = Angry). A failed fear roll ends concentration. One helper, `applyFearResult` (`derived.js`), used by the sheet, the GM and the NPC-attack fear roll.
+- **Journeys** — mishaps are **D12** (Fog … Quicksand) with their follow-up rolls (Acrobatics / Bushcraft / Evade, damage, Angry without a cloak), not an invented D6. A failed camp roll means the shift **isn't sleep or a shift rest** (it no longer rolls a mishap). Foraging finds **D3** rations (no Dragon bonus); hunting uses the **D6 hunting table** and a second roll to kill.
+- **Cold** — a **Bushcraft** roll (was CON); a failure costs **D6 HP and D6 WP** (was D6 HP + Sickly) and stops all healing except magic until warm. **Disease** — virulence set by its source (was always 3D6); an opposed CON vs virulence roll each day; catching it = Sickly + D6 HP; no healing while sick; winning cures it. When both sides succeed or both fail the app asks who won (opposed-roll rule still to confirm).
+- **Concentration** — taking damage ends it with **no roll** (the app used to offer a WIL roll).
+- **Durability** — a fixed rating, not a countdown: a parried blow dealing more damage damages the weapon/shield (never a piercing attack); it can't be used until a **Crafting** repair.
+- **Advancement** — the five questions now use the Rulebook's wording (Q5 = "Did you give in to your weakness?"); after overcoming a weakness you play **a full session** without one before choosing a new one (it used to clear at the end of the same session).
+- **Solo** — the house fail-forward table is gone; failed solo rolls offer the official **resolving failures** procedure (two costs, D6 picks: 1–3 / 4–6).
+- Confirmed, no change: Demon melee/ranged tables, leaving the site, sleep deprivation (a 0-WP collapse note added), light-source dice, teacher training, skill-18 ability, familiar WP, the official NPC attack table.
+
 ### Re-verifying against the notebook (method, not a fixed script)
 To re-check the rules (e.g. after an errata or before fixing a finding), query the project's
 **NotebookLM** notebook via the `notebooklm-mcp` tool (`notebook_query`, id
@@ -844,6 +859,7 @@ audit's prompts (illustrative only) is in [`docs/audit-2026-06-29-queries.md`](d
 
 | Date | Changes |
 |---|---|
+| 2026-11-28 | **Rules re-check against the books — 10 fixes.** Fear (D8 table, no automatic Scared, failed fear ends concentration), journeys (D12 mishaps with their rolls, failed camp = no sleep, foraging D3, hunting table), cold (Bushcraft; D6 HP + D6 WP; no healing until warm), disease (source-set virulence, opposed daily roll, no healing while sick), concentration (damage ends it, no roll), durability (fixed rating; damaged until a Crafting repair; parry check), advancement question wording, weakness waits a full session, solo resolving-failures procedure (house table removed). Data: `fearTable`, `journeyMishaps`, new `huntingTable`, `advancementQuestions` (`data.js`), `resolvingFailures` (`data-solo.js`). Code: `applyFearResult` (`derived.js`), `sheet.js` (fear, cold/disease, rests while ill, concentration, item sheet, weakness), `gm.js` / `roller.js` (fear, die-sized tables, resolving failures), `solo.js` (camp, forage / hunt, mishap follow-ups), `combat.js` (parry durability check), `rules.js` (damaged weapons left out), `library.js` (journey + GM tables). `normalizeInventory` now keeps `lit` / `qty` (they were dropped) and migrates durability 0 → damaged. New `tests/specs/rulesbook.js` (15). See §7C "Re-check 2026-11-28". SW cache v101. |
 | 2026-11-28 | **Firebase rules locked down to campaign members.** Choice: owner + campaign may change a hero (ally heals keep syncing), strangers may not. `database.rules.json`: heroes read by campaign query, members only; hero writes by owner / campaign members / GM, `owner` changed only by its owner or the GM; `combat`, `table`, `rolls`, `broadcast`, `members`, `adventure` read by members only, `combat` member-write. Also closed two holes found on the way: anyone signed in could overwrite a campaign's `meta` (and its join codes), and any player could make themselves GM by writing `role: "gm"` on their own member entry. No app code changed. play-bots' stand-in Firebase now understands query-based read rules; all six phone-each modes play clean with zero refused writes. `fakefire` spec +7 (27). Harness 893/893 (one run had a one-off `p4-co` "story lost lines" invariant on a single device, unrelated to Firebase; 3 replays of its seed and a rerun were clean — worth watching). SW cache unchanged (no shipped file). **Redeploy `database.rules.json` to Firebase.** |
 | 2026-11-28 | **Play bots: no trap after a pull without reinstall.** The pre-scripts are now `(play-bots latest \|\| npm install --no-save … github:arti47/play-bots#main \|\| echo …)`: an installed copy too old to know `latest` (an open thread that pulled `main` but did not run `npm install`) gets the newest main instead of failing `npm test`; offline it carries on. Lock moved to the newest main. Harness 886/886. No app change. SW cache unchanged. |
 | 2026-11-28 | **`init --main` sets this up for any project.** The newest-main step moved into play-bots as `play-bots latest`; `init --main` adds it to `pretest` / `prebots` / `prebots:quick` (an existing pre-script keeps running after it). This repo's own `bots/latest.js` is gone (it was engine code living in a project); its scripts now call `play-bots latest`. Harness 886/886. No app change. SW cache unchanged. |

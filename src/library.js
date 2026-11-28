@@ -32,7 +32,7 @@ function howToPlay() {
     ])) +
     block("KEEP PLAYING — repeat this each scene:", steps([
       ["④", `Decide what happens: the <b>GM</b> narrates, or (solo) tap <b>Ask</b> for the oracle's answer.`],
-      ["⑤", `<b>Act:</b> tap a <b>skill tile</b> (or the seal → <b>Roll</b>) to roll <b>D20 ≤ its level</b>. Miss? <b>Push</b> (take a Condition and re-roll) or (solo) <b>🎲 Fail forward</b>.`],
+      ["⑤", `<b>Act:</b> tap a <b>skill tile</b> (or the seal → <b>Roll</b>) to roll <b>D20 ≤ its level</b>. Miss? <b>Push</b> (take a Condition and re-roll) or (solo) <b>🎲 Resolve the failure</b>: think of two costs and a D6 picks one.`],
       ["⑥", `<b>Fights</b> run on <b>Fight</b>: add foes from the drawer, then on your card choose <b>Attack · Cast · Move · Other</b> and <b>End turn</b>.`],
       ["⑦", `<b>Recover</b> with the sheet's <b>Rest</b> button (Round / Stretch / Shift).`],
       ["⑧", `Keep notes on the sheet's <b>Story</b> tab, and track open questions as <b>Quests</b> on the Story tab.`],
@@ -124,9 +124,10 @@ function stages() {
 
 function journeys() {
   return entry("Time Measurement", "", ul([`In wilderness, time is measured in <b>Shifts</b> (Morning, Day, Evening, Night — ~6h each).`, `Travel speed: 1 node/hex per shift.`]), { open: true, cls: "rl-guide" }) +
-    entry("⛺ Camp &amp; Rest", "", ul([`Making camp requires a Bushcraft check.`, `Success lets party rest (Shift rest = restore full HP/WP).`, `Failure means no rest &amp; roll on Mishap Table.`]), { cls: "rl-guide" }) +
-    entry("🍄 Foraging &amp; Hunting", "", `<p>Spend a shift making Bushcraft/Hunting checks to gather rations.</p>`, { cls: "rl-guide" }) +
-    entry("🎲 Journey Mishaps (D6)", "", d6((DB.journeyMishaps || []).map((x) => [x.d6, esc(x.effect)])), { cls: "rl-guide" });
+    entry("⛺ Camp &amp; Rest", "", ul([`Making camp: each character rolls <b>Bushcraft</b> (a bane without a sleeping fur; a tent gives a boon and covers 2 or 6 sleepers with one roll).`, `Success: the shift counts as sleep and can be a shift rest.`, `Failure: the shift does not count as sleep and cannot be used as a shift rest.`]), { cls: "rl-guide" }) +
+    entry("🍄 Foraging &amp; Hunting", "", ul([`<b>Foraging:</b> a Bushcraft roll (bane in winter, boon in fall) finds <b>D3 food rations</b>.`, `<b>Hunting:</b> a Hunting &amp; Fishing roll finds a trail; roll D6 on the hunting table, then a second roll to kill it (a weapon skill, or Hunting &amp; Fishing for a trap).`]), { cls: "rl-guide" }) +
+    entry("🎲 Journey Mishaps (D12)", "", d6((DB.journeyMishaps || []).map((x) => [x.roll, esc(x.effect)])), { cls: "rl-guide" }) +
+    entry("🏹 Hunting (D6)", "", d6((DB.huntingTable || []).map((x) => [x.roll, `${esc(x.animal)} — ${esc(x.how)}, ${esc(x.rations)} ration${x.rations === "1" ? "" : "s"}${x.note ? ` (${esc(x.note)})` : ""}`])), { cls: "rl-guide" });
 }
 
 // ---- Reference -------------------------------------------------------------
@@ -252,7 +253,7 @@ export function ruleCard(key) {
 
 // GM reference tables (also on the GM screen): read-only D6 lists in the Book.
 function gmTables() {
-  const t = (title, rows) => entry(esc(title), tag("D6"), d6((rows || []).map((x) => [x.d6, esc(x.effect)])));
+  const t = (title, rows) => entry(esc(title), tag("D" + (rows || []).length), d6((rows || []).map((x) => [x.roll ?? x.d6, esc(x.effect)])));
   return t("Demon fumble — melee", DB.demonMelee) + t("Demon fumble — ranged", DB.demonRanged) + t("Fear table", DB.fearTable) + t("Leaving the adventure site", DB.leavingSite);
 }
 RENDER.gmtables = gmTables;

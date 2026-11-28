@@ -26,6 +26,23 @@ export function applyInvoluntaryConditionTo(ch, preferredKey) {
   return `gained ${name}`;
 }
 
+// A failed fear roll (Rulebook p.53): roll the D8 fear table and apply what the result does to
+// this hero (conditions through the involuntary-condition rule, WP lost). Failing the WIL roll
+// also ends any concentration spell. Returns { n, row, label } — the caller wraps it in a
+// Store.update and shows row.effect (results 4 and 5 also reach other heroes: the GM / players
+// apply those).
+export function applyFearResult(ch, n) {
+  const tbl = DB.fearTable || [];
+  if (!n) n = Dice.d(tbl.length || 8);
+  const row = tbl.find((x) => x.roll === n) || tbl[0] || { effect: "" };
+  const bits = [];
+  if (row.wpLoss) { const w = Dice.roll(row.wpLoss); ch.state.wp = Math.max(0, (ch.state.wp || 0) - w); bits.push(`−${w} WP`); }
+  if (row.cond) bits.push(applyInvoluntaryConditionTo(ch, row.cond));
+  const conc = (ch.effects || []).filter((fx) => fx.concentration);
+  if (conc.length) { ch.effects = ch.effects.filter((fx) => !fx.concentration); bits.push(`concentration broken (${conc.map((fx) => fx.name).join(", ")})`); }
+  return { n, row, label: bits.join("; ") };
+}
+
 export function normalizeInventory(c) {
     if (!c) return;
     if (!c.identity) c.identity = { name: "Unnamed Hero", kin: "Human", profession: "Fighter" };
@@ -40,7 +57,7 @@ export function normalizeInventory(c) {
     const inv = c.inventory || (c.inventory = {});
     inv.items = (inv.items || []).map((it) => typeof it === "string"
       ? { name: it, weight: 1, equipped: false }
-      : { name: it?.name || "Item", weight: it?.weight == null ? 1 : it.weight, equipped: !!it?.equipped, ...(it?.durability != null ? { durability: it.durability } : {}) });
+      : { name: it?.name || "Item", weight: it?.weight == null ? 1 : it.weight, equipped: !!it?.equipped, ...(it?.lit ? { lit: true } : {}), ...(it?.qty != null ? { qty: it.qty } : {}), ...(it?.damaged || it?.durability === 0 ? { damaged: true } : {}) }); // durability is a fixed rating (Rulebook p.46); an old 0 = damaged
     inv.tiny = (inv.tiny || []).map((it) => typeof it === "string" ? { name: it } : it || { name: "Tiny" });
     inv.mementos = (inv.mementos || []).map((m) => typeof m === "string" ? m : m?.name || "");
     inv.money = Object.assign({ gold: 0, silver: 0, copper: 0 }, inv.money || {});
@@ -49,7 +66,7 @@ export function normalizeInventory(c) {
     if (!Array.isArray(c.companions)) c.companions = [];
     if (!Array.isArray(c.effects)) c.effects = [];
     if (typeof c.state.wpPenalty !== "number") c.state.wpPenalty = 0;
-    if (typeof c.state.weaknessCooldown !== "boolean") c.state.weaknessCooldown = false;
+    if (typeof c.state.weaknessCooldown !== "boolean" && c.state.weaknessCooldown !== "next") c.state.weaknessCooldown = false;
     if (!c.state.teacherTrained || typeof c.state.teacherTrained !== "object") c.state.teacherTrained = {};
     if (c.state.familiar === undefined) c.state.familiar = null;
     if (typeof c.state.prone !== "boolean") c.state.prone = false;

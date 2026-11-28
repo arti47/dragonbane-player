@@ -5,7 +5,7 @@ import { $, CONDITION_BY_MISHAP, DB, Dice, MISHAPS, el, esc } from './core.js';
 import { modal, showToast } from './ui.js';
 import { d20Svg, dieFaces, emblem, momentArt } from './graphics.js';
 import { resolveCanonicalSpell, resolveEquippedWeapons } from './rules.js';
-import { applyInvoluntaryConditionTo, armorBanedSkills, damageHero, effWpMax, equippedArmor, equippedHelmet, normalizeInventory } from './derived.js';
+import { applyFearResult, applyInvoluntaryConditionTo, armorBanedSkills, damageHero, effWpMax, equippedArmor, equippedHelmet, normalizeInventory } from './derived.js';
 import { Magic, Settings } from './settings.js';
 import { Store } from './store.js';
 import { SpellAutomation } from './spell-automation.js';
@@ -136,13 +136,15 @@ export const Roller = {
           }
           pushWrap.appendChild(cw); result.appendChild(pushWrap);
         }
-        // Fail forward (solo): turn a failure into success-at-a-cost.
-        if (!success && !pushedCondition && Settings.soloMode() && typeof DRAGONBANE_SOLO !== "undefined" && (DRAGONBANE_SOLO.failForward || []).length) {
+        // Resolving failures (official solo procedure): two costs, a D6 picks one.
+        const rf = typeof DRAGONBANE_SOLO !== "undefined" && DRAGONBANE_SOLO.resolvingFailures;
+        if (!success && !pushedCondition && Settings.soloMode() && rf) {
           const ffWrap = el(`<div class="push-wrap" style="margin-top:8px;border-top:1px dashed var(--line);padding-top:8px"></div>`);
-          const ffBtn = el(`<button class="btn ghost u-bd-accent" title="Optional house aid — not an official table">🎲 Fail forward (succeed at a cost)</button>`);
+          const ffA = el(`<input class="input" placeholder="First cost (1–3)…" data-bot="fail-cost-a">`), ffB = el(`<input class="input" placeholder="Second cost (4–6)…" data-bot="fail-cost-b">`);
+          const ffBtn = el(`<button class="btn ghost u-bd-accent" data-bot="fail-forward">🎲 Resolve the failure (D6)</button>`);
           const ffOut = el(`<div class="u-mt15"></div>`);
-          ffBtn.onclick = () => { const t = DRAGONBANE_SOLO.failForward; const r = Dice.d(t.length); ffOut.innerHTML = `<p class="stat-line" style="border-left:3px solid var(--accent);padding-left:8px">D${t.length}=${r}: ${esc(t[r - 1])}</p>`; };
-          ffWrap.append(ffBtn, ffOut); result.appendChild(ffWrap);
+          ffBtn.onclick = () => { const r = Dice.d(rf.die); const first = r <= rf.firstUpTo; const txt = (first ? ffA : ffB).value.trim() || (first ? "the first cost" : "the second cost"); ffOut.innerHTML = `<p class="stat-line" style="border-left:3px solid var(--accent);padding-left:8px">D${rf.die}=${r}: ${esc(txt)}</p>`; };
+          ffWrap.append(el(`<p class="stat-line u-m0">${esc(rf.text)}</p>`), ffA, ffB, ffBtn, ffOut); result.appendChild(ffWrap);
         }
         if (typeof opts.onRoll === "function") opts.onRoll(success, dragon, demon);
         this.refresh(charId);
@@ -638,8 +640,8 @@ export const Roller = {
     },
     // An inline attribute check the app demands of the player (e.g. a fear roll
     // from the NPC AI table). Uses the hero combatant's real attribute when one
-    // is in the tracker; else an editable value. On a failed fear roll, applies
-    // Scared to the hero. Works in the default solo loop (no GM Automation needed).
+    // is in the tracker; else an editable value. On a failed fear roll, rolls the
+    // D8 fear table and applies its result to the hero. Works in the default solo loop (no GM Automation needed).
     playerAttrCheck(attr, isFear) {
       const wrap = el(`<div style="margin-top:10px;padding-top:8px;border-top:1px dashed var(--line)"></div>`);
       const hero = (Combat.load().combatants || []).find((c) => c.kind === "hero" && c.charId);
@@ -650,13 +652,13 @@ export const Roller = {
         const ch0 = Store.get(hero.charId);
         wrap.appendChild(el(`<p class="stat-line u-mb15only">${esc(ch0.identity.name)} · ${attr} ${ch0.attributes[attr]}</p>`));
         getLvl = () => (Store.get(hero.charId) || ch0).attributes[attr];
-        onFail = () => { if (!isFear) return ""; let lbl = ""; Store.update(hero.charId, (c2) => { lbl = applyInvoluntaryConditionTo(c2, "scared"); }); this.refresh(hero.charId); return " — " + lbl; };
+        onFail = () => { if (!isFear) return ""; let f = null; Store.update(hero.charId, (c2) => { f = applyFearResult(c2); }); this.refresh(hero.charId); return ` — fear table (D8=${f.n}): ${f.row.effect}${f.label ? ` (${f.label})` : ""}`; };
       } else {
         const inp = el(`<input type="number" class="input" style="width:64px" value="10" min="1" max="18" title="your ${attr}">`);
         const row = el(`<div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"></div>`);
         row.append(el(`<span class="stat-line">${attr} ≤</span>`), inp); wrap.appendChild(row);
         getLvl = () => Math.max(1, Math.min(20, parseInt(inp.value, 10) || 10));
-        onFail = () => (isFear ? " — gain Scared" : "");
+        onFail = () => { if (!isFear) return ""; const t = DB.fearTable || []; const n = Dice.d(t.length || 8); const row = t.find((x) => x.roll === n) || {}; return ` — fear table (D8=${n}): ${row.effect || ""}`; };
       }
       btn.onclick = () => {
         const lvl = getLvl(), r = Dice.d(20), ok = r <= lvl;

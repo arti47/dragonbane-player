@@ -6,7 +6,7 @@ import { DOLL, SHIELD_BG, abilityGlyph, coinStack, crest, emblem, footTrack, ill
 import { $, CORE_SCHOOLS, DB, Dice, MAGICX, el, esc, gloss, glossHtml, helpBox, uid } from './core.js';
 import { confirmModal, modal, promptModal, showToast, showUndoToast } from './ui.js';
 import { Calc, classifyItem, heroicReqMet, normName, resolveArmorItem, resolveEquippedWeapons, resolveHelmetItem } from './rules.js';
-import { applyInvoluntaryConditionTo, effHpMax, effWpMax, encLimit, encUsed, isConcentration, isSummonSpell, isTrackableSpell, lightDieFor, normalizeInventory } from './derived.js';
+import { applyFearResult, applyInvoluntaryConditionTo, damageHero, effHpMax, effWpMax, encLimit, encUsed, isConcentration, isSummonSpell, isTrackableSpell, lightDieFor, normalizeInventory } from './derived.js';
 import { Magic, Settings } from './settings.js';
 import { Store } from './store.js';
 import { Sync } from './sync.js';
@@ -81,6 +81,16 @@ export const Sheet = {
       const gm = Settings.gmAutomation();
       const cg = Store.get(this.id);
       const deprived = gm && (cg.state.awakeShifts || 0) >= 3; // sleep deprivation blocks WP/condition recovery
+      // Sick, or hurt by the cold: no HP, WP or conditions heal except by magic (Rulebook p.54).
+      const af = cg.state.afflictions || {};
+      const ill = af.disease ? "sick" : af.coldHurt ? "suffering from the cold" : "";
+      if (ill && kind !== "shift") { this.toast(`You are ${ill} — nothing heals except magic until it ends.`, "warn"); return; }
+      if (ill) {
+        this.mutate((ch) => { ch.state.roundRestUsed = false; ch.state.stretchRestUsed = false; if (gm) ch.state.awakeShifts = 0; });
+        this.toast(`You sleep, but you are ${ill}: no HP, WP or conditions heal except by magic.`, "warn");
+        this.restPosted(kind, "slept, but nothing healed");
+        return;
+      }
       if (kind === "round") {
         // Round rest is once per shift (core rule — not just GM automation).
         if (cg.state.roundRestUsed) { this.toast("Round rest already used this shift — take a stretch or shift rest."); return; }
@@ -172,7 +182,8 @@ export const Sheet = {
         ch.state.awakeShifts = (ch.state.awakeShifts || 0) + 1;
         if (ch.state.awakeShifts >= 3) { dep = true; drained = Dice.roll("D6"); ch.state.wp = Math.max(0, ch.state.wp - drained); }
       });
-      this.toast(dep ? `Shift +1 — sleep-deprived (${Store.get(this.id).state.awakeShifts} shifts): −${drained} WP.` : "Shift +1 (stayed awake — sleep with a shift rest).");
+      const wp0 = dep && (Store.get(this.id).state.wp || 0) <= 0;
+      this.toast(wp0 ? `Shift +1 — 0 WP while sleep-deprived: you collapse and sleep at least a shift, and can't be woken.` : dep ? `Shift +1 — sleep-deprived (${Store.get(this.id).state.awakeShifts} shifts): −${drained} WP.` : "Shift +1 (stayed awake — sleep with a shift rest).");
     },
     lightStretch() {
       const c = Store.get(this.id);
@@ -201,47 +212,68 @@ export const Sheet = {
         btn.disabled = true; btn.style.opacity = "0.4";
         const r = Dice.d(20), ok = r <= wil;
         if (ok) { out.innerHTML = `<p class="outcome ok">${r} vs WIL ${wil} — you resist the fear.</p>`; return; }
-        const tbl = DB.fearTable || []; const fr = Dice.d(6); const row = tbl.find((x) => x.d6 === fr) || tbl[0];
-        let label = "";
-        this.mutate((ch) => { label = applyInvoluntaryConditionTo(ch, "scared"); });
-        out.innerHTML = `<p class="outcome bad">${r} vs WIL ${wil} — fear takes hold! ${esc(label)}.</p><p class="notice u-bd-bad">Fear table (D6=${fr}): ${esc(row ? row.effect : "")}</p>`;
+        let f = null;
+        this.mutate((ch) => { f = applyFearResult(ch); });
+        out.innerHTML = `<p class="outcome bad">${r} vs WIL ${wil} — fear takes hold!</p><p class="notice u-bd-bad">Fear table (D8=${f.n}): ${esc(f.row.effect)}${f.label ? ` <b>(${esc(f.label)})</b>` : ""}</p>`;
       };
-      m.body.append(el(`<p class="stat-line">A fear attack forces a WIL roll; failure applies Scared and a fear-table result.</p>`), btn, out);
+      m.body.append(el(`<p class="stat-line">A fear attack forces a WIL roll (not an action). A failure rolls the D8 fear table; the result decides what happens.</p>`), btn, out);
     },
+    // Cold (Rulebook p.54): BUSHCRAFT, usually once a shift without shelter; a failure costs D6 HP
+    // and D6 WP, and no HP/WP/conditions heal except by magic until you get warm.
+    // Disease (p.54): an opposed roll, your CON against its virulence, each day. Catching it makes
+    // you Sickly and costs D6 HP; each failed daily roll costs D6 more; winning cures it.
     afflictionRoll(kind) {
       const c = Store.get(this.id);
-      const con = c.attributes.CON;
-      const m = modal(`${kind === "cold" ? "Cold" : "Disease"} — CON roll`);
       const out = el(`<div class="roll-result" role="status" aria-live="polite"></div>`);
-      const btn = el(`<button class="btn block">Roll d20 ≤ CON ${con}</button>`);
+      if (kind === "cold") {
+        const m = modal("Cold — BUSHCRAFT roll");
+        const lvl = (c.skills.Bushcraft || {}).level || 0;
+        const btn = el(`<button class="btn block">Roll d20 ≤ Bushcraft ${lvl}</button>`);
+        btn.onclick = () => {
+          btn.disabled = true; btn.style.opacity = "0.4";
+          const r = Dice.d(20), ok = r <= lvl;
+          if (ok) { out.innerHTML = `<p class="outcome ok">${r} vs Bushcraft ${lvl} — you keep the cold out.</p>`; return; }
+          const h = Dice.roll("D6"), w = Dice.roll("D6");
+          let dead = false;
+          this.mutate((ch) => { dead = (ch.state.hp || 0) <= 0; if (dead) ch.state.deathRolls = { successes: 0, failures: 3 }; else damageHero(ch, h); ch.state.wp = Math.max(0, (ch.state.wp || 0) - w); ch.state.afflictions.coldHurt = true; });
+          out.innerHTML = dead ? `<p class="outcome bad">${r} — the cold takes a hero already at 0 HP: they die.</p>` : `<p class="outcome bad">${r} vs Bushcraft ${lvl} — failed: −${h} HP, −${w} WP. No healing except magic until you get warm.</p>`;
+        };
+        m.body.append(el(`<p class="stat-line">In bitter cold without enough shelter, roll Bushcraft (usually once a shift; a blanket avoids a bane, a fur gives a boon).</p>`), btn, out);
+        return;
+      }
+      const dis = (c.state.afflictions || {}).disease;
+      const vir = (dis && dis.virulence) || 12;
+      const con = c.attributes.CON;
+      const m = modal(`Disease — CON ${con} against virulence ${vir}`);
+      const btn = el(`<button class="btn block">Roll the day's opposed roll</button>`);
+      const settle = (won) => {
+        if (won) { this.mutate((ch) => { ch.state.afflictions.disease = null; }); out.appendChild(el(`<p class="outcome ok">You beat the disease — cured. You heal normally again.</p>`)); return; }
+        const d = Dice.roll("D6"); let atZero = false;
+        this.mutate((ch) => { atZero = (ch.state.hp || 0) <= 0; damageHero(ch, d); });
+        out.appendChild(el(`<p class="outcome bad">The disease wins: −${d} HP.${atZero ? " At 0 HP while sick, you die a day later." : ""}</p>`));
+      };
       btn.onclick = () => {
         btn.disabled = true; btn.style.opacity = "0.4";
-        const r = Dice.d(20), ok = r <= con;
-        if (ok) { out.innerHTML = `<p class="outcome ok">${r} vs CON ${con} — you resist.</p>`; return; }
-        const dmg = Dice.roll("D6");
-        let label = "";
-        this.mutate((ch) => { ch.state.hp = Math.max(0, ch.state.hp - dmg); label = applyInvoluntaryConditionTo(ch, "sickly"); });
-        out.innerHTML = `<p class="outcome bad">${r} vs CON ${con} — failed! −${dmg} HP; ${esc(label)}.</p>`;
+        const you = Dice.d(20), it = Dice.d(20), yOk = you <= con, dOk = it <= vir;
+        out.innerHTML = `<p class="stat-line">You ${you} vs CON ${con} (${yOk ? "success" : "fail"}) · disease ${it} vs ${vir} (${dOk ? "success" : "fail"})</p>`;
+        if (yOk !== dOk) return settle(yOk);
+        out.appendChild(el(`<p class="stat-line">${yOk ? "Both succeeded" : "Both failed"} — settle it by the opposed-roll rule:</p>`));
+        const a = el(`<button class="btn secondary">I won</button>`), b = el(`<button class="btn secondary">The disease won</button>`);
+        a.onclick = () => { a.disabled = b.disabled = true; settle(true); }; b.onclick = () => { a.disabled = b.disabled = true; settle(false); };
+        out.append(a, b);
       };
-      m.body.append(el(`<p class="stat-line">While afflicted, roll CON each interval; failure deals D6 damage and applies Sickly.</p>`), btn, out);
+      m.body.append(el(`<p class="stat-line">Roll once a day: your CON against the virulence. While sick you can't heal HP, WP or conditions.</p>`), btn, out);
     },
-    // Concentration interruption: when a concentrating caster takes damage, a
-    // WIL roll is required to maintain each active concentration effect.
+    // Concentration (Rulebook p.61): taking damage, acting, or failing a WIL roll against fear ends a
+    // concentration spell, no roll allowed. (A sudden disturbance such as a noise calls for a WIL
+    // roll to keep it — the GM's call.)
     concentrationCheck() {
       const c = Store.get(this.id);
       if (!Settings.gmAutomation()) return;
       const conc = (c.effects || []).filter((fx) => fx.concentration);
       if (!conc.length) return;
-      const wil = c.attributes.WIL;
-      const m = modal("Concentration interrupted — WIL roll");
-      m.body.appendChild(el(`<p class="stat-line">You took damage while concentrating. Roll WIL (≤ ${wil}) to maintain each effect; failure ends it.</p>`));
-      conc.forEach((fx) => {
-        const row = el(`<div class="inv-row"><span class="inv-name">${esc(fx.name)}</span></div>`);
-        const out = el(`<span class="stat-line"></span>`);
-        const b = el(`<button class="step" style="width:auto;padding:0 8px">Roll WIL</button>`);
-        b.onclick = () => { b.disabled = true; const r = Dice.d(20), ok = r <= wil; if (ok) { out.innerHTML = `${r} — maintained`; } else { this.mutate((ch) => { const i = (ch.effects || []).findIndex((e) => e.id === fx.id); if (i >= 0) ch.effects.splice(i, 1); }); out.innerHTML = `<b class="u-bad">${r} — concentration broken</b>`; } };
-        row.append(b, out); m.body.appendChild(row);
-      });
+      this.mutate((ch) => { ch.effects = (ch.effects || []).filter((fx) => !fx.concentration); });
+      this.toast(`Damage breaks your concentration: ${conc.map((fx) => fx.name).join(", ")} ended.`, "warn");
     },
     deathRoll(targetId) { this.deathRollModal(targetId); },
     deathRollModal(targetId) {
@@ -601,7 +633,7 @@ export const Sheet = {
     rollAdvancement() {
       const c = Store.get(this.id);
       const marked = Object.keys(c.skills).filter((n) => c.skills[n].mark);
-      if (!marked.length) { this.toast("No advancement marks to roll."); this.mutate((ch) => { ch.state.weaknessCooldown = false; }); return; }
+      if (!marked.length) { this.toast("No advancement marks to roll."); this.mutate((ch) => { ch.state.weaknessCooldown = ch.state.weaknessCooldown === true ? "next" : false; }); return; }
       const results = [], reached18 = [];
       this.mutate((ch) => {
         marked.forEach((n) => {
@@ -612,7 +644,8 @@ export const Sheet = {
           if (before < 18 && sk.level === 18) reached18.push(n);
           results.push({ name: n, roll, before, level: sk.level, improved });
         });
-        ch.state.weaknessCooldown = false; // new session — a new weakness may be chosen
+        // Overcoming a weakness: play one full session without one, then choose a new one (Rulebook p.29).
+        ch.state.weaknessCooldown = ch.state.weaknessCooldown === true ? "next" : false;
       });
       if (this._soloMission && c.campaignId) {
         const ups = results.filter((r) => r.improved).map((r) => `${r.name} → ${r.level}`);
@@ -976,13 +1009,21 @@ export const Sheet = {
         // Cold & disease + fear
         const statusRow = el(`<div class="rest-row u-mt15"></div>`);
         const af = c.state.afflictions || { cold: false, disease: null };
-        const coldBtn = el(`<button class="btn ghost ${af.cold ? "" : ""}" title="toggle cold; roll CON when active">${af.cold ? "❄️ Cold ON" : "❄️ Cold"}</button>`);
-        coldBtn.onclick = () => this.mutate((ch) => { ch.state.afflictions.cold = !ch.state.afflictions.cold; });
-        const coldRoll = el(`<button class="btn ghost" title="CON roll vs cold">Cold CON roll</button>`);
+        const coldBtn = el(`<button class="btn ghost ${af.cold ? "" : ""}" title="toggle cold; roll Bushcraft when active">${af.cold ? "❄️ Cold ON" : "❄️ Cold"}</button>`);
+        coldBtn.onclick = () => this.mutate((ch) => { ch.state.afflictions.cold = !ch.state.afflictions.cold; if (!ch.state.afflictions.cold) ch.state.afflictions.coldHurt = false; }); // off = you got warm
+        const coldRoll = el(`<button class="btn ghost" title="Bushcraft roll vs cold">Cold: roll Bushcraft</button>`);
         coldRoll.onclick = () => this.afflictionRoll("cold");
         const disBtn = el(`<button class="btn ghost">${af.disease ? "🦠 Disease ON" : "🦠 Disease"}</button>`);
-        disBtn.onclick = () => this.mutate((ch) => { ch.state.afflictions.disease = ch.state.afflictions.disease ? null : { virulence: Dice.roll("3D6") }; });
-        const disRoll = el(`<button class="btn ghost" title="CON roll vs disease">Disease CON roll</button>`);
+        disBtn.onclick = async () => {
+          if (Store.get(this.id).state.afflictions.disease) { this.mutate((ch) => { ch.state.afflictions.disease = null; }); return; }
+          const v = await promptModal("Disease virulence (set by its source; mild 10–12, harsh 16, a magical mishap 3D6):", { type: "number", value: "12" });
+          if (v === null) return;
+          const vir = Math.max(1, Math.min(20, parseInt(v, 10) || 12)), d = Dice.roll("D6");
+          let label = "";
+          this.mutate((ch) => { ch.state.afflictions.disease = { virulence: vir }; damageHero(ch, d); label = applyInvoluntaryConditionTo(ch, "sickly"); });
+          this.toast(`Sick (virulence ${vir}): −${d} HP, ${label}. Roll each day to shake it off.`, "warn");
+        };
+        const disRoll = el(`<button class="btn ghost" title="opposed CON roll vs virulence">Disease: daily roll</button>`);
         disRoll.onclick = () => this.afflictionRoll("disease");
         const fearBtn = el(`<button class="btn ghost u-bd-bad">😱 Fear attack</button>`);
         fearBtn.onclick = () => this.fearAttack();
@@ -1243,7 +1284,7 @@ export const Sheet = {
       // Item sheet (play layer): everything you can do with one item, in one place.
       const openItem = (i) => {
         const cur = Store.get(this.id); const it = cur && cur.inventory.items[i]; if (!it) return;
-        const slot = classifyItem(it.name), wpns = resolveEquippedWeapons([it]);
+        const slot = classifyItem(it.name), wpns = resolveEquippedWeapons([it], true);
         const g = (DB.gear || []).find((x) => normName(x.name) === normName(it.name));
         const arm = slot === "armor" ? resolveArmorItem(it.name) : slot === "helmet" ? resolveHelmetItem(it.name) : null;
         const facts = [];
@@ -1254,16 +1295,16 @@ export const Sheet = {
         m.body.appendChild(el(`<div class="item-sheet"><span class="is-glyph" aria-hidden="true">${itemGlyph(it.name, "emb is-emb")}</span><p class="ss-tags">${slot ? `<span class="tag">${slot}</span>` : ""}<span class="tag">${it.equipped ? "worn / at hand" : `weight ${it.weight}`}</span></p>${facts.map((f) => `<p class="stat-line is-fact">${f}</p>`).join("")}</div>`));
         const acts = el(`<div class="is-acts"></div>`);
         const act = (label, fn, cls = "btn") => { const b = el(`<button type="button" class="${cls}">${label}</button>`); b.onclick = () => { if (fn() !== false) m.close(); }; acts.appendChild(b); };
-        wpns.forEach((w) => act(`⚔ Attack — ${esc(w.name)}`, () => { m.close(); Roller.damage(this.id, w); }));
+        if (!it.damaged) wpns.forEach((w) => act(`⚔ Attack — ${esc(w.name)}`, () => { m.close(); Roller.damage(this.id, w); }));
         if (isPotion(it.name)) act("🧪 Use", () => { m.close(); SpellAutomation.usePotion(this.id, it, i); });
         if (slot) it.equipped ? act("Unequip", () => this.mutate((ch) => { ch.inventory.items[i].equipped = false; }), "btn ghost") : act(slot === "weapon" ? "Take in hand" : "Wear", () => equipItem(i, slot), "btn secondary");
-        if (it.equipped && slot === "weapon" && wpns[0] && wpns[0].durability != null) {
-          const max = wpns[0].durability, curD = it.durability == null ? max : it.durability;
-          const d = el(`<div class="stepper is-dur"><span class="stat-line">Durability</span></div>`);
-          const dm = el(`<button class="step" aria-label="Lower durability">−</button>`), dv = el(`<span class="vital-val">${curD}/${max}${curD <= 0 ? " 💥" : ""}</span>`), dp = el(`<button class="step" aria-label="Raise durability">+</button>`);
-          const setD = (n) => { this.mutate((ch) => { ch.inventory.items[i].durability = Math.max(0, Math.min(max, n)); }); const nv = Store.get(this.id).inventory.items[i].durability; dv.textContent = `${nv}/${max}${nv <= 0 ? " 💥" : ""}`; };
-          dm.onclick = () => setD((Store.get(this.id).inventory.items[i].durability ?? max) - 1); dp.onclick = () => setD((Store.get(this.id).inventory.items[i].durability ?? max) + 1);
-          d.append(dm, dv, dp); m.body.appendChild(d);
+        if (slot === "weapon" && wpns[0] && wpns[0].durability != null) {
+          // Durability is a fixed rating (Rulebook p.46): a parried blow that deals more damage
+          // damages it, and it can't be used until a Crafting repair.
+          if (it.damaged) {
+            m.body.appendChild(el(`<p class="notice u-bd-bad">💥 Damaged — can't be used until repaired.</p>`));
+            act("🔧 Repair (Crafting roll)", () => { m.close(); Roller.skill(this.id, "Crafting", { onRoll: (ok) => { if (ok) this.mutate((ch) => { const x = ch.inventory.items[i]; if (x) delete x.damaged; }); } }); }, "btn secondary");
+          } else act("Mark damaged", () => this.mutate((ch) => { ch.inventory.items[i].damaged = true; }), "btn ghost");
         }
         act("Remove", () => { let gone; this.mutate((ch) => { gone = ch.inventory.items.splice(i, 1)[0]; }); if (gone) showUndoToast(`Removed ${gone.name}`, () => this.mutate((ch) => { ch.inventory.items.splice(i, 0, gone); })); }, "btn danger-ghost");
         m.body.appendChild(acts);
@@ -1272,23 +1313,13 @@ export const Sheet = {
         const line = el(`<div class="inv-row${(classifyItem(it.name) || resolveEquippedWeapons([it]).length || /\(dose\)|elixir|oil|draught|potion|poison|acid|brew/i.test(it.name)) ? " multi" : ""}"><span class="inv-name">${itemGlyph(it.name, "emb inv-glyph")}${esc(it.name)}</span><span class="inv-ctrl"></span></div>`);
         const row = line.querySelector(".inv-ctrl"); // controls cluster (wraps as one unit)
         const slot = classifyItem(it.name);
-        const wpns = resolveEquippedWeapons([it]);
-        wpns.forEach((wpn) => {
+        const wpns = resolveEquippedWeapons([it], true);
+        if (!it.damaged) wpns.forEach((wpn) => {
           const dmg = el(`<button class="step dmg" title="roll attack / damage (${esc(wpn.name)})" aria-label="Roll attack or damage with ${esc(wpn.name)}">⚔ ${wpns.length > 1 ? esc(wpn.name) : ""}</button>`);
           dmg.onclick = () => Roller.damage(this.id, wpn);
           row.appendChild(dmg);
         });
-        // Durability for equipped weapons/shields that have a rating.
-        if (isEquipped && slot === "weapon" && wpns[0] && wpns[0].durability != null) {
-          const max = wpns[0].durability;
-          const cur = it.durability == null ? max : it.durability;
-          const broken = cur <= 0;
-          const dctrl = el(`<span class="stepper" title="durability"></span>`);
-          const dm = el(`<button class="step">−</button>`), dv = el(`<span class="vital-val" style="min-width:52px;${broken?"color:var(--bad)":""}">${cur}/${max}${broken?" 💥":""}</span>`), dp = el(`<button class="step">+</button>`);
-          dm.onclick = () => this.mutate((ch) => { const x = ch.inventory.items[i]; x.durability = Math.max(0, (x.durability == null ? max : x.durability) - 1); });
-          dp.onclick = () => this.mutate((ch) => { const x = ch.inventory.items[i]; x.durability = Math.min(max, (x.durability == null ? max : x.durability) + 1); });
-          dctrl.append(dm, dv, dp); row.append(el(`<span class="stat-line">dur</span>`), dctrl);
-        }
+        if (it.damaged) row.appendChild(el(`<span class="tag u-bad" title="can't be used until repaired (Crafting)">💥 damaged</span>`));
         // Equip / unequip control (only for equippable items).
         if (slot) {
           if (isEquipped) {
@@ -1412,7 +1443,7 @@ export const Sheet = {
         owBtn.onclick = () => this.overcomeWeakness();
         flav.appendChild(owBtn);
       } else if (c.state.weaknessCooldown) {
-        flav.appendChild(el(`<p class="stat-line"><i>Weakness overcome — a new weakness can be chosen next session.</i></p>`));
+        flav.appendChild(el(`<p class="stat-line"><i>Weakness overcome — play ${c.state.weaknessCooldown === "next" ? "this" : "the next"} full session without one, then choose a new one.</i></p>`));
       } else if (edit) {
         const wkRow = el(`<div class="inv-add"></div>`);
         const wkIn = el(`<input type="text" placeholder="Choose a new weakness…">`);

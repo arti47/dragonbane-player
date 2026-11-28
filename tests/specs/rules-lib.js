@@ -29,14 +29,14 @@ module.exports = {
         collapsed: cat("gear").querySelector(".rl-entry").open === false,
       };
     });
-    const D = await page.evaluate(() => ({ h: window.DRAGONBANE.heroicAbilities.length, w: window.DRAGONBANE.weapons.length + window.DRAGONBANE.armor.length + window.DRAGONBANE.helmets.length, m: window.DRAGONBANE.journeyMishaps.length }));
+    const D = await page.evaluate(() => ({ h: window.DRAGONBANE.heroicAbilities.length, w: window.DRAGONBANE.weapons.length + window.DRAGONBANE.armor.length + window.DRAGONBANE.helmets.length, m: window.DRAGONBANE.journeyMishaps.length + window.DRAGONBANE.huntingTable.length }));
     t.ok(`groups: Guides + Reference (${s.groups.join(", ")})`, s.groups.join("|") === "Guides|Reference");
     t.eq("groups: guides are How to Play / Core Loop / Journeys", s.guides.join(","), "howtoplay,stages,journeys");
     t.eq("counts: heroic abilities count on the header", s.heroicCount, String(D.h));
     t.ok("no repeated 'How to Play' title inside the category", !s.dupTitle);
     t.eq("first session: 12 numbered steps", s.steps, 12);
     t.eq("glossary: 16 term rows", s.gloss, 16);
-    t.eq("journeys: mishaps as D6 rows", s.mishaps, D.m);
+    t.eq("journeys: D12 mishaps + D6 hunting as die rows", s.mishaps, D.m);
     t.ok("core loop: no 'Battered'; lists the real six", !/Battered/.test(s.stagesText) && /Exhausted, Sickly, Dazed, Angry, Scared, Disheartened/.test(s.stagesText));
     t.eq("heroic abilities: one row each", s.heroicRows, D.h);
     t.eq("equipment: one table row per weapon/armor/helmet", s.weaponRows, D.w);

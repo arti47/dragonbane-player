@@ -130,19 +130,12 @@ const DRAGONBANE_SOLO = {
   },
 
   /* ----------------------------------------------------------------
-   * FAIL FORWARD — an OPTIONAL HOUSE AID (not an official Dragonbane table).
-   * The official solo rules describe the "fail forward" *playstyle* (turn a
-   * failed roll into success-at-a-cost) but provide no table; this D6 list is an
-   * app-provided suggestion box, surfaced only in Solo mode. Treat as a GM aid.
+   * RESOLVING FAILURES (Solo Adventure p.2) — the official solo procedure: a
+   * failed roll becomes a complication, not a dead end. Think of two costs that
+   * fit the scene, then roll D6: 1–3 the first, 4–6 the second.
+   * (Replaces the app's old fail-forward table, which was not official.)
    * ---------------------------------------------------------------- */
-  failForward: [
-    "You succeed, but a piece of equipment is lost or damaged in the process.",
-    "You succeed, but it takes far longer than planned (lose a stretch or shift).",
-    "You succeed, but draw unwanted attention or noise.",
-    "You succeed, but suffer a condition of your choice.",
-    "You succeed only partially — the goal is met, but a new problem arises.",
-    "You succeed, but lose your advantage or position for the next action."
-  ],
+  resolvingFailures: { die: 6, firstUpTo: 3, text: "A failure is a complication, not a dead end. Think of two costs that fit the scene, then roll D6: 1–3 the first happens, 4–6 the second." },
 
   /* ----------------------------------------------------------------
    * SOLO ADVANCEMENT — replaces the group end-of-session system.
