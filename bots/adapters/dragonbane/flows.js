@@ -144,7 +144,12 @@ async function rollDialog(ctx, bot, { pushable = true, label = "roll" } = {}) {
   const before = await lastEntry(ctx);
   await S.tap("roll-go"); await wait(ctx, 120);
   let res = await S.read("roll-result");
-  if (!res) { await ctx.find("stall", `Pressed Roll in the ${label} dialog but no result appeared`, "", bot); return null; }
+  if (!res) {
+    // A refusal the app explains (e.g. not enough WP to cast) is the rules, not a stall.
+    const why = await S.read("roll-refused");
+    if (why) { ctx.log(bot, `refused: ${why.text}`); return null; }
+    await ctx.find("stall", `Pressed Roll in the ${label} dialog but no result appeared`, "", bot); return null;
+  }
   await report(ctx, bot, ref.roll(res));
   stat(ctx, "rolls");
   if (res.outcome === "dragon") stat(ctx, "Dragons"); if (res.outcome === "demon") stat(ctx, "Demons");

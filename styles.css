@@ -3036,3 +3036,7 @@ details.rule-accordion > summary.school-summary { flex-wrap: wrap; }
 .npc-face { width: 32px; height: 38px; flex: none; display: grid; place-items: center; }
 .npc-face svg { width: 100%; height: 100%; }
 .adv-continue .rc-play { background: var(--accent); color: var(--on-accent); }
+
+/* Power from the Body die chips: the label stays on one line (D10–D20 wrapped digit by digit). */
+.pfb-die { white-space: nowrap; min-width: 0; padding-left: 4px; padding-right: 4px; gap: 2px; }
+.pfb-die .die-shape { width: 16px; height: 16px; flex: none; }

@@ -773,7 +773,7 @@ export const Roller = {
           </div>`);
           const btnsWrap = pWrap.querySelector("div:nth-child(2)");
           [4, 6, 8, 10, 12, 20].forEach(d => {
-            const db = el(`<button class="skill-chip quick-chip" style="flex:1;border-color:var(--bad);color:var(--bad)">${emblem("dice", "d" + d, "emb die-shape")}D${d}</button>`);
+            const db = el(`<button class="skill-chip quick-chip pfb-die" style="flex:1;border-color:var(--bad);color:var(--bad)">${emblem("dice", "d" + d, "emb die-shape")}D${d}</button>`);
             db.onclick = () => {
               const roll = Dice.d(d);
               // You gain the FULL die (even above your max WP) but must spend it on
@@ -798,7 +798,7 @@ export const Roller = {
         if (hasMetal) { btn.disabled = true; btn.style.opacity = "0.4"; btn.style.cursor = "not-allowed"; btn.title = "Remove metal armor/weapon to cast"; }
         btn.onclick = () => {
           if (hasMetal) return;
-          if (c.state.wp < 1) { out.innerHTML = `<p class="outcome bad">Not enough WP.</p>`; return; }
+          if (c.state.wp < 1) { out.innerHTML = `<p class="outcome bad" data-bot="roll-refused">Not enough WP.</p>`; return; }
           Store.update(charId, (ch) => { ch.state.wp = Math.max(0, ch.state.wp - 1); }); this.refresh(charId);
           out.innerHTML = `<p class="outcome ok">Cast! −1 WP.</p>`;
           SpellAutomation.renderCard(charId, spell, 1, true, false, 1, out);
@@ -843,7 +843,7 @@ export const Roller = {
 
         const cost = pl * perLevel;
         const cur = Store.get(charId);
-        if (cur.state.wp < cost && !pushedCondition) { out.innerHTML = `<p class="outcome bad">Not enough WP (need ${cost}, have ${cur.state.wp}).</p>`; return; }
+        if (cur.state.wp < cost && !pushedCondition) { out.innerHTML = `<p class="outcome bad" data-bot="roll-refused">Not enough WP (need ${cost}, have ${cur.state.wp}).</p>`; return; }
         // Deduct the cost; clamp back to max so any temporary Power-from-the-Body
         // excess WP is lost after this cast (per the rule).
         if (!pushedCondition) Store.update(charId, (ch) => { ch.state.wp = Math.min(effWpMax(ch), Math.max(0, ch.state.wp - cost)); });

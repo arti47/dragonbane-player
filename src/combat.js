@@ -168,10 +168,10 @@ export const Combat = {
       const held = resolveEquippedWeapons((h.inventory && h.inventory.items || []).filter((i) => i && i.equipped));
       const atkList = held.length ? held : hWeapons;
       act("swords", "Attack", () => {
-        if (!atkList.length) { showToast("No weapon — add one on the Gear tab."); return; }
         if (atkList.length === 1) Roller.heroWeaponAttack(cb.charId, atkList[0], cb.id);
         else this.pick("Attack with…", atkList.map((w) => [w.name, `${w.skill} · ${w.damage}`, () => Roller.heroWeaponAttack(cb.charId, w, cb.id)]));
-      });
+      }, !atkList.length);
+      if (!atkList.length) acts.lastChild.title = "No weapon — add one on the Gear tab";
       act("sparkle", "Cast", () => this.pick("Cast…", allSp.map(([sp, isT]) => [sp.name, isT ? "Trick · 1 WP" : `Rank ${sp.rank || 1}`, () => Roller.cast(cb.charId, sp, isT)])), !allSp.length);
       act("run", "Move", () => Sheet.movementModal(cb.charId));
       act("hand", "Other", () => this.otherMenu(cb, h));
