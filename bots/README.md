@@ -9,7 +9,8 @@ sits on one device and passes it round.
 npm run bots                          full campaigns (3 sessions), every mode, fresh seeds
 npm run bots -- --quick               one short session per mode, fixed seeds (part of npm test)
 npm run bots -- --modes solo,p3-gm    only these modes
-npm run bots -- --seed 1234           replay a run exactly (the report prints each mode's seed)
+npm run bots -- --seed 1234           replay one mode exactly (the report prints each mode's seed)
+npm run bots -- --base 757277571      replay a whole run (the terminal prints the base)
 npm run bots -- --sessions 5          a longer campaign
 npm run bots -- --parallel 2          modes played at once
 ```

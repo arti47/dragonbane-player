@@ -225,9 +225,7 @@ export const Adventure = {
     if (this.synced() && !Table.myHeroes().some((c) => c.owner === Sync.uid)) return;
     // Everyone at this device who played this session: the active hero, the co-op party,
     // and any hero the story mentions — each gets their own advancement (one device, many players).
-    const names = new Set(st.entries.filter((e) => ses && e.ts >= ses.startedAt && e.hero).map((e) => e.hero));
-    const mine = Table.myHeroes();
-    const cast = mine.filter((c) => (h && c.id === h.id) || st.party.includes(c.id) || names.has(c.identity.name));
+    const cast = this.cast(st);
     const solo = Settings.soloMode();
     const advance = (c) => { Sheet.use(c.id); if (solo) Sheet.soloMissionMarks(); else Sheet.endSession(); };
     if (!solo && cast.length <= 1) { const c = cast[0] || h; if (c) advance(c); return; }
@@ -255,10 +253,15 @@ export const Adventure = {
   async setHero(id) {
     try { if (id) localStorage.setItem("dragonbane.lastHero", id); } catch (_) {}
     if (!Settings.soloMode()) return;
-    const setScope = (v) => { try { if (v) localStorage.setItem(this.SCOPE_KEY, v); else localStorage.removeItem(this.SCOPE_KEY); } catch (_) {} };
+    const HOME = "dragonbane.advHome";
+    const homes = () => { try { return JSON.parse(localStorage.getItem(HOME)) || {}; } catch (_) { return {}; } };
+    const setScope = (v) => { try { if (v) localStorage.setItem(this.SCOPE_KEY, v); else localStorage.removeItem(this.SCOPE_KEY); if (v && id) { const h = homes(); h[id] = v; localStorage.setItem(HOME, JSON.stringify(h)); } } catch (_) {} };
     const st = this.load(), cur = this.scope();
     const prevHero = SoloMode.heroId();
     if (!id) { SoloMode.setHero(null); setScope(null); return; }
+    // A hero who already has a story (their own, or a party's they joined) goes back to it.
+    const home = homes()[id];
+    if (home && home !== cur) { SoloMode.setHero(id); setScope(home); return; }
     if (!st.party.length && prevHero) st.party.push(prevHero);
     const inStory = st.party.includes(id) || cur === "hero:" + id;
     const busy = st.entries.length > 0 && cur.startsWith("hero:") && cur !== "hero:" + id;
@@ -461,12 +464,21 @@ export const Adventure = {
     const st = this.load(); st.entries = st.entries.filter((e) => e.id !== id); this.write(st, [], true);
   },
 
+  // Heroes on this device taking part in the story: the active hero, the co-op party,
+  // and anyone this session's story names (a pass-and-play table).
+  cast(st) {
+    const ses = this.session(st), h = this.hero();
+    const names = new Set(st.entries.filter((e) => ses && e.ts >= ses.startedAt && e.hero).map((e) => e.hero));
+    return Table.myHeroes().filter((c) => (h && c.id === h.id) || st.party.includes(c.id) || names.has(c.identity.name));
+  },
   // ---- Fights from the feed ----------------------------------------------
   // Drop a foe (and this device's hero, or the GM's party) into the shared tracker;
   // the fight then runs on the feed's fight card. The Fight tab stays the full tracker.
   startFight(foe) {
     const h = this.hero();
-    const heroes = this.synced() && Table.isGm() ? Store.list().filter((c) => c.campaignId === Sync.campaign.id) : h ? [h] : [];
+    // Synced GM: the campaign party. One device: everyone in the story (a dead hero sits out).
+    const alive = (c) => ((c.state.deathRolls || {}).failures || 0) < 3;
+    const heroes = (this.synced() && Table.isGm() ? Store.list().filter((c) => c.campaignId === Sync.campaign.id) : [...new Set([...(h ? [h] : []), ...this.cast(this.load())])]).filter(alive);
     Combat.mutate((st) => {
       st.combatants.push(foe);
       heroes.forEach((c) => {
@@ -748,7 +760,9 @@ export const Adventure = {
   fightCard(cs) {
     const card = el(`<div class="adv-fight" data-bot="fight-card" data-bot-round="${cs.round}" role="region" aria-label="The fight"></div>`);
     const ord = Combat.ordered(cs).filter((c) => c.init != null);
-    const cur = ord.find((c) => !c.done);
+    // A dead hero (three failed death rolls) takes no more turns.
+    const dead = (c) => c.kind === "hero" && c.charId && (((Store.get(c.charId) || {}).state || {}).deathRolls || {}).failures >= 3;
+    const cur = ord.find((c) => !c.done && !dead(c));
     const top = el(`<div class="af-top"><b>${icon("swords", "ic")} Round ${cs.round}</b></div>`);
     const full = el(`<button type="button" class="link-btn af-full">Full tracker →</button>`); full.onclick = () => Router.go("party");
     top.appendChild(full); card.appendChild(top);

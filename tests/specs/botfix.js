@@ -120,5 +120,41 @@ module.exports = {
     page._errors.slice(0, 5).forEach((e) => t.ok("  error: " + e, false));
     t.eq("no JS errors", page._errors.length, 0);
     await page.close();
+
+    // 9–11 (full campaign run): story homes, the whole table fights, dead heroes sit out.
+    const p2 = await newPage({ soloMode: true }, { width: 390, height: 844 });
+    await p2.goto(baseURL + "/index.html", { waitUntil: "networkidle" }); await p2.waitForTimeout(250);
+    const r2 = await p2.evaluate(async () => {
+      const { Wizard } = await import("/src/wizard.js"); const { Adventure } = await import("/src/adventure.js");
+      const { Combat } = await import("/src/combat.js"); const { Store } = await import("/src/store.js"); const { SoloMode } = await import("/src/solo.js");
+      const ui = await import("/src/ui.js");
+      const a = Wizard.quick(), b = Wizard.quick(), c = Wizard.quick();
+      const answer = async (yes) => { await new Promise((r) => setTimeout(r, 60)); const btn = document.querySelector(yes ? "[data-bot=confirm-ok]" : "[data-bot=confirm-cancel]"); if (btn) btn.click(); };
+      await Adventure.setHero(a.id); Adventure.startScene({ place: "Party camp" });
+      let pr = Adventure.setHero(b.id); await answer(true); await pr;            // B joins A's story
+      pr = Adventure.setHero(c.id); await answer(false); await pr;               // C opens their own story
+      Adventure.post({ kind: "note", text: "C alone" });
+      const cScope = Adventure.scope();
+      await Adventure.setHero(a.id);                                             // A goes home, no question asked
+      const asked = !!document.querySelector("[data-bot=confirm-ok]");
+      const out = { home: Adventure.scope() !== cScope && Adventure.load().scenes.some((x) => x.place === "Party camp"), asked };
+      // The fight brings in the story's party (A and B), not C; a dead hero sits out.
+      Store.update(b.id, (ch) => { ch.state.deathRolls = { successes: 0, failures: 0 }; });
+      Combat.save({ round: 0, combatants: [] });
+      Adventure.startFight(Adventure.foeFromData("npc", DRAGONBANE_NPCS[0].id));
+      const st = Combat.load();
+      out.fighters = st.combatants.filter((x) => x.kind === "hero" && !x.isArmyOfOneSecondary).map((x) => x.charId).sort().join() === [a.id, b.id].sort().join();
+      Store.update(b.id, (ch) => { ch.state.hp = 0; ch.state.deathRolls = { successes: 0, failures: 3 }; });
+      Combat.mutate((s) => { const bc = s.combatants.find((x) => x.charId === b.id); s.combatants.forEach((x) => { x.done = x.charId === b.id ? false : true; }); bc.init = 1; });
+      window.__go("story"); await new Promise((r) => setTimeout(r, 300));
+      const nowName = document.querySelector("[data-bot=fighter][data-bot-now='1']")?.dataset.botName || "";
+      out.deadSkipped = nowName !== b.identity.name && !!document.querySelector("[data-bot=next-round]");
+      return out;
+    });
+    t.ok("co-op: a hero goes back to their own story without being asked to join another", r2.home && !r2.asked);
+    t.ok("one device: a fight brings in the story's party, not heroes from other stories", r2.fighters);
+    t.ok("a dead hero takes no more turns (the card offers Next round instead)", r2.deadSkipped);
+    p2._errors.slice(0, 5).forEach((e) => t.ok("  error (2): " + e, false));
+    await p2.close();
   },
 };

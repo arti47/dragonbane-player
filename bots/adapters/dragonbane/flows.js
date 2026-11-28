@@ -74,6 +74,7 @@ async function makeHero(ctx, bot, how) {
   const after = await heroNames(ctx);
   const fresh = after.filter((n) => !before.has(n));
   if (!fresh.length) { await ctx.find("stall", `Making a hero (${how}) did not add one to the Heroes list`, "", bot); return false; }
+  bot.mem.rested = {}; // a new hero has used no rests
   bot.mem.heroName = fresh[fresh.length - 1]; bot.mem.madeBy = { quick: "Quick hero", pregen: "Pre-made", build: "Wizard" }[how];
   ctx.log(bot, `made ${bot.mem.heroName} (${bot.mem.madeBy})`);
   stat(ctx, "heroes made");
@@ -239,13 +240,14 @@ async function rest(ctx, bot, kind) {
   const S = ctx.screen, r = ctx.rng;
   if (!(await ctx.need(bot, "act-rest", null, "Rest:"))) return;
   const clock = await S.read("clock"); const idx = +clock.day * 4 + +clock.shift;
+  const who = ((await S.read("hero-vitals")) || {}).name || "?";
   const used = bot.mem.rested || (bot.mem.rested = {});
   for (const k of ["round", "stretch"]) {
     const b = await S.read(`rest-${k}`);
     if (!b) { await ctx.find("stall", `No ${k} rest in the rest picker`, "", bot); continue; }
     const shouldBeUsed = used[k] === idx;
-    if (shouldBeUsed && !b.disabled) await ctx.find("rules", `${k} rest offered twice in the same shift`, `day ${clock.day} shift ${clock.shift}`, bot);
-    if (!shouldBeUsed && b.disabled) await ctx.find("rules", `${k} rest greyed out though not used this shift`, `day ${clock.day} shift ${clock.shift}`, bot);
+    if (shouldBeUsed && !b.disabled) await ctx.find("rules", `${k} rest offered twice in the same shift`, `${who} · day ${clock.day} shift ${clock.shift}`, bot);
+    if (!shouldBeUsed && b.disabled) await ctx.find("rules", `${k} rest greyed out though not used this shift`, `${who} · day ${clock.day} shift ${clock.shift}`, bot);
   }
   let pickK = kind;
   if (!pickK) { const free = []; for (const k of ["round", "stretch"]) { const b = await S.read(`rest-${k}`); if (b && !b.disabled) free.push(k); } pickK = r.pick(free) || "shift"; }
@@ -399,7 +401,7 @@ async function foeTurn(ctx, leader, cur) {
 async function deathRoll(ctx, bot) {
   const S = ctx.screen;
   await ctx.act(bot, "death roll", async () => {
-    if (!(await S.has("death-roll"))) { await ctx.find("stall", "A dying hero's turn offers no death roll", "", bot); return; }
+    if (!(await S.waitFor("death-roll", null, 1000))) { await ctx.find("stall", "A dying hero's turn offers no death roll", "", bot); return; }
     await S.tap("death-roll"); await wait(ctx, 150);
     const tally = await S.read("death-tally");
     await rollDialog(ctx, bot, { pushable: false, label: "death roll" });
@@ -417,8 +419,14 @@ async function runFight(ctx, leader, maxTurns) {
   const S = ctx.screen;
   let sig = "", still = 0;
   for (let k = 0; k < maxTurns; k++) {
-    const card = await S.read("fight-card");
-    if (!card) return true;
+    await wait(ctx, 60); // let the card settle after the last change
+    let card = await S.read("fight-card");
+    if (!card) {
+      // Not on screen right now: make sure we are on the feed before calling the fight over.
+      const where = await route(ctx);
+      if (where !== "adventure") { ctx.log(leader, `fight card not visible (on ${where}) — back to the story`); await go(ctx, "adventure"); }
+      if (await S.waitFor("fight-card", null, 700)) card = await S.read("fight-card"); else return true;
+    }
     const fs = await fighters(ctx);
     const cur = fs.find((f) => f.now);
     const s2 = JSON.stringify([card.round, cur && cur.id, fs.map((f) => [f.hp, f.done])]);
@@ -427,7 +435,7 @@ async function runFight(ctx, leader, maxTurns) {
     if (!cur) { await ctx.act(leader, "fight: everyone has acted", async () => { if (await S.has("next-round")) await S.tap("next-round"); else if (await S.has("next-turn")) await S.tap("next-turn"); await wait(ctx, 150); }); continue; }
     if (cur.kind === "hero") await heroTurn(ctx, cur); else await foeTurn(ctx, leader, cur);
   }
-  if (await S.has("fight-card")) {
+  if (await S.waitFor("fight-card", null, 500)) {
     await ctx.act(leader, "end fight", async () => { await S.tap("end-fight"); if (await S.waitFor("confirm-ok", null, 800)) await S.tap("confirm-ok"); await wait(ctx, 300); });
   }
   await wait(ctx, 900);

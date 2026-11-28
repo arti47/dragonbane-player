@@ -4,6 +4,7 @@
      npm run bots -- --quick              one short session per mode, fixed seeds (what npm test runs)
      npm run bots -- --modes solo,p3-gm   only these modes
      npm run bots -- --seed 1234          replay: the same seed gives the same game
+     npm run bots -- --base 757277571     replay a whole run (every mode's seed derives from the base the report prints)
      npm run bots -- --sessions 5         campaign length (sessions in a row, heroes carried over)
      npm run bots -- --game dragonbane    which adapter (bots/adapters/<game>)
      npm run bots -- --parallel 4         modes played at once (default 4 quick, 2 full)
@@ -15,7 +16,7 @@ const { runAll } = require("./core/runner");
 const report = require("./core/report");
 
 function args(argv) {
-  const a = { quick: false, modes: null, seed: null, sessions: null, game: "dragonbane", out: null, quiet: false, parallel: null };
+  const a = { quick: false, modes: null, seed: null, sessions: null, game: "dragonbane", out: null, quiet: false, parallel: null, base: null };
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i], v = argv[i + 1];
     if (k === "--quick") a.quick = true;
@@ -26,6 +27,7 @@ function args(argv) {
     else if (k === "--game") { a.game = v; i++; }
     else if (k === "--out") { a.out = v; i++; }
     else if (k === "--parallel") { a.parallel = parseInt(v, 10); i++; }
+    else if (k === "--base") { a.base = parseInt(v, 10); i++; }
   }
   return a;
 }
@@ -37,7 +39,7 @@ async function main(argv = process.argv.slice(2)) {
   const bad = modes.filter((m) => !adapter.modes.includes(m));
   if (bad.length) { console.error(`Unknown mode(s): ${bad.join(", ")}. Modes: ${adapter.modes.join(", ")}`); process.exit(2); }
   // Fixed seeds in quick runs (stable gate); fresh seeds otherwise. --seed pins every mode.
-  const base = a.seed ?? (a.quick ? 1000 : Math.floor(Math.random() * 1e9));
+  const base = a.seed ?? a.base ?? (a.quick ? 1000 : Math.floor(Math.random() * 1e9));
   const seedFor = (m) => (a.seed != null ? a.seed : base + adapter.modes.indexOf(m) * 7919);
   const opts = { quick: a.quick, ...(a.quick ? adapter.quick : adapter.full) };
   if (a.sessions) opts.sessions = a.sessions;
@@ -50,7 +52,7 @@ async function main(argv = process.argv.slice(2)) {
   } finally { server.close(); }
   const file = report.write(results, outDir, { game: adapter.name, title: `${adapter.name} bot run`, cmd: "npm run bots --" });
   if (!a.quiet) {
-    console.log(report.terminal(results, { game: adapter.name, seedNote: a.seed != null ? `seed ${a.seed}` : a.quick ? "fixed seeds" : `seeds from ${base}` }));
+    console.log(report.terminal(results, { game: adapter.name, seedNote: a.seed != null ? `seed ${a.seed}` : a.quick ? "fixed seeds" : `seeds from base ${base} (replay: --base ${base})` }));
     console.log(`Report: ${path.relative(process.cwd(), file)}`);
   }
   return { results, file };
