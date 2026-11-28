@@ -8,9 +8,9 @@
     "bots": "play-bots run",
     "bots:quick": "play-bots run --quick",
     "bots:update": "npm install --save-dev --no-audit --no-fund github:arti47/play-bots#main",
-    "pretest": "play-bots latest",
-    "prebots": "play-bots latest",
-    "prebots:quick": "play-bots latest"
+    "pretest": "(play-bots latest || npm install --no-save --no-audit --no-fund github:arti47/play-bots#main || echo \"[play-bots] using the installed copy\")",
+    "prebots": "(play-bots latest || npm install --no-save --no-audit --no-fund github:arti47/play-bots#main || echo \"[play-bots] using the installed copy\")",
+    "prebots:quick": "(play-bots latest || npm install --no-save --no-audit --no-fund github:arti47/play-bots#main || echo \"[play-bots] using the installed copy\")"
   },
   "devDependencies": {
     "play-bots": "github:arti47/play-bots#main",
