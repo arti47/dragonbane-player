@@ -4,8 +4,11 @@
   "description": "Player-facing character app for the Dragonbane TTRPG. The app itself ships as a dependency-free static PWA (src/*.js ES modules); this package.json only declares the dev-only headless test harness.",
   "private": true,
   "scripts": {
+    "pretest": "node bots/latest.js",
     "test": "node tests/run.js",
+    "prebots": "node bots/latest.js",
     "bots": "play-bots run",
+    "prebots:quick": "node bots/latest.js",
     "bots:quick": "play-bots run --quick",
     "bots:update": "npm install --save-dev --no-audit --no-fund github:arti47/play-bots#main"
   },
