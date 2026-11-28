@@ -45,7 +45,7 @@ The shared-party features (real-time sync, campaign join codes, combat-round hel
 3. In **Authentication**, enable **Anonymous** sign-in (and optionally **Google**).
 4. Create a **Realtime Database** (or Firestore) and **Storage** (for portraits).
 5. Paste your config into [`firebase-config.js`](firebase-config.js) and set `FIREBASE_ENABLED = true`.
-6. Lock down your database security rules before sharing.
+6. Publish [`database.rules.json`](database.rules.json) as the database's rules (Realtime Database → **Rules** → paste → **Publish**). They let only a campaign's members see and change its heroes and fights.
 
 The Firebase web config keys are not secret (they ship in client code), but your **security rules** are what protect data — keep them strict. Never commit a service-account key.
 

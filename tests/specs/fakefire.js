@@ -33,6 +33,17 @@ module.exports = {
     t.ok("rules: the GM can", R.canWrite(camp, after(w1), w1.path, { uid: "gm1" }));
     t.ok("rules: a stranger cannot read the party's story", !R.canRead(camp, "campaigns/x/adventure/meta", { uid: "zz" }));
     t.ok("rules: a member can", R.canRead(camp, "campaigns/x/adventure/meta", { uid: "p1" }));
+    // Locked down (2026-11-28): heroes, fights and the campaign itself belong to its members.
+    const party = T.store({ campaigns: { x: { meta: { ownerUid: "gm1" }, members: { gm1: { role: "gm" }, p1: { role: "player" }, p2: { role: "player" } } } }, characters: { h1: { owner: "p1", campaignId: "x", state: { hp: 9 } } } });
+    const can = (uid, path, value) => { const x = { op: "set", path, value }; return R.canWrite(party, T.apply(T.clone(party), x), path, { uid }); };
+    const hero = (o) => ({ owner: "p1", campaignId: "x", state: { hp: 4 }, ...o });
+    t.ok("rules: a hero's owner, an ally and the GM can change it", can("p1", "characters/h1", hero()) && can("p2", "characters/h1", hero()) && can("gm1", "characters/h1", hero()));
+    t.ok("rules: a stranger cannot change or delete a hero", !can("zz", "characters/h1", hero()) && !can("zz", "characters/h1", null));
+    t.ok("rules: an ally cannot take a hero over (owner), the GM can (pre-gen hand-out)", !can("p2", "characters/h1", hero({ owner: "p2" })) && can("gm1", "characters/h2", hero({ owner: "p2" })));
+    t.ok("rules: heroes are read by campaign query, members only", R.canRead(party, "characters", { uid: "p2" }, { orderBy: "child", child: "campaignId", equalTo: "x" }) && !R.canRead(party, "characters", { uid: "zz" }, { orderBy: "child", child: "campaignId", equalTo: "x" }) && !R.canRead(party, "characters", { uid: "p2" }));
+    t.ok("rules: a stranger cannot read or write the fight", !R.canRead(party, "campaigns/x/combat", { uid: "zz" }) && !can("zz", "campaigns/x/combat", { round: 1 }) && can("p1", "campaigns/x/combat", { round: 1 }));
+    t.ok("rules: a player cannot make themselves GM; the owner's GM entry is allowed", !can("p1", "campaigns/x/members/p1", { role: "gm" }) && !can("zz", "campaigns/x/members/zz", { role: "gm" }) && can("zz", "campaigns/x/members/zz", { role: "player" }) && can("gm1", "campaigns/x/members/gm1", { role: "gm" }));
+    t.ok("rules: a stranger cannot overwrite the campaign or steal its join code", !can("zz", "campaigns/x/meta", { ownerUid: "zz" }) && !can("zz", "joinCodes/red-dragon-sword", "x"));
 
     // ---- two devices on one hub ----
     const hub = ff.createHub({ rules: { rules: { ".read": true, open: { ".write": true }, locked: { ".write": false } } }, latency: [10, 30] });

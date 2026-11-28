@@ -3,35 +3,35 @@
     "joinCodes": {
       ".read": true,
       "$code": {
-        ".write": "!data.exists() || auth !== null"
+        ".write": "auth !== null && !data.exists() && root.child('campaigns/' + newData.val() + '/meta/ownerUid').val() === auth.uid"
       }
     },
     "campaigns": {
       "$campaignId": {
         "meta": {
           ".read": true,
-          ".write": "!data.exists() || data.child('ownerUid').val() === auth.uid || auth !== null"
+          ".write": "auth !== null && ((!data.exists() && newData.child('ownerUid').val() === auth.uid) || root.child('campaigns/' + $campaignId + '/members/' + auth.uid + '/role').val() === 'gm')"
         },
         "members": {
-          ".read": true,
+          ".read": "auth !== null && root.child('campaigns/' + $campaignId + '/members/' + auth.uid).exists()",
           "$uid": {
-            ".write": "auth !== null && (auth.uid === $uid || root.child('campaigns/' + $campaignId + '/members/' + auth.uid + '/role').val() === 'gm')"
+            ".write": "auth !== null && (root.child('campaigns/' + $campaignId + '/members/' + auth.uid + '/role').val() === 'gm' || (auth.uid === $uid && (!newData.exists() || newData.child('role').val() === 'player' || newData.child('role').val() === data.child('role').val() || (newData.child('role').val() === 'gm' && root.child('campaigns/' + $campaignId + '/meta/ownerUid').val() === auth.uid))))"
           }
         },
         "combat": {
-          ".read": true,
-          ".write": true
+          ".read": "auth !== null && root.child('campaigns/' + $campaignId + '/members/' + auth.uid).exists()",
+          ".write": "auth !== null && root.child('campaigns/' + $campaignId + '/members/' + auth.uid).exists()"
         },
         "broadcast": {
-          ".read": true,
+          ".read": "auth !== null && root.child('campaigns/' + $campaignId + '/members/' + auth.uid).exists()",
           ".write": "auth !== null && root.child('campaigns/' + $campaignId + '/members/' + auth.uid + '/role').val() === 'gm'"
         },
         "table": {
-          ".read": true,
+          ".read": "auth !== null && root.child('campaigns/' + $campaignId + '/members/' + auth.uid).exists()",
           ".write": "auth !== null && root.child('campaigns/' + $campaignId + '/members/' + auth.uid + '/role').val() === 'gm'"
         },
         "rolls": {
-          ".read": true,
+          ".read": "auth !== null && root.child('campaigns/' + $campaignId + '/members/' + auth.uid).exists()",
           "$rollId": {
             ".write": "auth !== null && root.child('campaigns/' + $campaignId + '/members/' + auth.uid).exists() && !data.exists()"
           },
@@ -60,8 +60,10 @@
         "campaignId",
         "owner"
       ],
-      ".read": true,
-      ".write": true
+      ".read": "auth !== null && query.orderByChild === 'campaignId' && query.equalTo !== null && root.child('campaigns/' + query.equalTo + '/members/' + auth.uid).exists()",
+      "$charId": {
+        ".write": "auth !== null && ((!newData.exists() && (data.child('owner').val() === auth.uid || root.child('campaigns/' + data.child('campaignId').val() + '/members/' + auth.uid).exists())) || (newData.exists() && !data.exists() && root.child('campaigns/' + newData.child('campaignId').val() + '/members/' + auth.uid).exists() && (newData.child('owner').val() === auth.uid || root.child('campaigns/' + newData.child('campaignId').val() + '/members/' + auth.uid + '/role').val() === 'gm')) || (newData.exists() && data.exists() && root.child('campaigns/' + newData.child('campaignId').val() + '/members/' + auth.uid).exists() && (data.child('owner').val() === auth.uid || root.child('campaigns/' + data.child('campaignId').val() + '/members/' + auth.uid).exists()) && (newData.child('owner').val() === data.child('owner').val() || root.child('campaigns/' + newData.child('campaignId').val() + '/members/' + auth.uid + '/role').val() === 'gm')))"
+      }
     }
   }
 }
