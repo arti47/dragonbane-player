@@ -92,16 +92,18 @@ node tests/run.js spillage   # run only matching spec(s)
 
 ```bash
 npm run bots              # bots play full campaigns in every mode: solo, 2–4 players with a GM bot, 2–4 GM-less (oracle)
-npm run bots -- --quick   # one short session per mode with fixed seeds (also part of npm test)
-npm run bots -- --tabs    # a phone each: one browser tab per seat, synced through a stand-in Firebase
+npm run bots:quick        # one short session per quick mode with fixed seeds (also part of npm test)
+npx play-bots run --tabs  # a phone each: one browser tab per seat, synced through a stand-in Firebase
 ```
 
 The bots play through the real screens and report JS errors, stalls, rules mismatches (worked out
 from the rules by a referee), broken invariants and screens that disagree. In the `-tabs` modes each
 seat plays on its own phone, synced through a local stand-in for Firebase that enforces
 `database.rules.json`; the phones are compared after every scene. The report is written to
-`bots/reports/latest/index.html`, and any run replays with `--seed`. To port the bots to another
-game system, see [`bots/README.md`](bots/README.md).
+`bots/reports/latest/index.html`, and any run replays with `--seed`. The bots come from the
+[play-bots](https://github.com/arti47/play-bots) package; this repo holds only the Dragonbane
+adapter ([`bots/README.md`](bots/README.md)). To use them in another project:
+`npx --yes github:arti47/play-bots init`.
 
 The suite (`tests/specs/`) covers: app boot + ES-module wiring (`smoke`),
 mobile text-overflow at 360/390/430px (`spillage`), rules-accurate derived stats

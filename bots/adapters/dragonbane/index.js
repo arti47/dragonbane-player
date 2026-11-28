@@ -4,6 +4,7 @@
 const F = require("./flows");
 const ref = require("./referee");
 const NET = require("./tabs");
+const DRIVE = require("./drive");
 
 // One device passed round the table · or "-tabs": a phone (browser tab) per seat, synced online.
 const MODES = ["solo", "p2-gm", "p2-co", "p3-gm", "p3-co", "p4-gm", "p4-co", "p2-gm-tabs", "p2-co-tabs", "p3-gm-tabs", "p3-co-tabs", "p4-gm-tabs", "p4-co-tabs"];
@@ -11,7 +12,7 @@ const parse = (m) => (m === "solo" ? { players: 1, gm: false, solo: true, tabs: 
 
 module.exports = {
   name: "Dragonbane Player",
-  appRoot: "..",                         // relative to bots/
+  appRoot: ".",                          // relative to the project root
   entry: "/index.html",
   viewport: { width: 390, height: 844 },
   blockRoutes: ["**/firebasejs/**"],     // pass-and-play on one device: no Firebase
@@ -30,7 +31,7 @@ module.exports = {
   network(m) {
     const p = parse(m);
     if (!p.tabs) return null;
-    return { devices: [...(p.gm ? ["GM's phone"] : []), ...Array.from({ length: p.players }, (_, i) => `P${i + 1}'s phone`)], rulesFile: "../database.rules.json", sdk: "**/firebasejs/**", latency: [30, 90] };
+    return { devices: [...(p.gm ? ["GM's phone"] : []), ...Array.from({ length: p.players }, (_, i) => `P${i + 1}'s phone`)], rulesFile: "database.rules.json", sdk: "**/firebasejs/**", latency: [30, 90] };
   },
 
   // Device storage before the app boots (first load only): settings for the mode, no first-run tour.
@@ -175,6 +176,9 @@ module.exports = {
   },
 
   async finish(ctx) { await F.go(ctx, "adventure"); },
+
+  // The AI player's driver (npx play-bots drive …).
+  drive: DRIVE,
 
   async story(ctx) { await F.go(ctx, "adventure"); return (await ctx.screen.all("feed-entry")).map((e) => ({ kind: e.kind, text: e.text })); },
 

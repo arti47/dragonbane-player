@@ -15,7 +15,7 @@ const TYPES = {
 };
 
 function createServer(root) {
-  const fakefire = require("../bots/core/fakefire/hub"); // the bots' stand-in Firebase (fakefire spec)
+  const fakefire = require("play-bots/core/fakefire/hub"); // the bots' stand-in Firebase (fakefire spec)
   return http.createServer((req, res) => {
     if (fakefire.handle(req, res)) return;
     let p = decodeURIComponent(req.url.split("?")[0]);

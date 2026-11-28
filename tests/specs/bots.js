@@ -1,8 +1,8 @@
 /* bots.js — the quick bot set: every play mode (solo; 2–4 players with a GM bot and
    GM-less with the oracle) plays one short session with fixed seeds through the real UI.
    Any JS error, stall, rules mismatch, broken invariant or disagreeing view fails here.
-   Full campaigns + fresh seeds: npm run bots. Report: bots/reports/latest/index.html. */
-const { main } = require("../../bots/run.js");
+   Full campaigns + fresh seeds: npm run bots (the play-bots package). Report: bots/reports/latest/index.html. */
+const { main } = require("play-bots/lib/run");
 module.exports = {
   name: "bots",
   async run({ t }) {

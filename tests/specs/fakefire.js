@@ -1,4 +1,4 @@
-/* fakefire.js — the bots' stand-in Firebase (bots/core/fakefire) behaves like the real one where
+/* fakefire.js — the bots' stand-in Firebase (the play-bots package, core/fakefire) behaves like the real one where
    apps trip up, and the app's sync fixes it found stay fixed:
    - empty objects / lists are not stored; dense arrays come back as arrays;
    - the app's own database.rules.json: a player cannot write the GM's table, a GM can;
@@ -6,9 +6,9 @@
    - bad values throw like the SDK; an offline device queues writes and sends them on reconnect;
    - app: a synced hero without conditions does not crash; a fight on another phone updates the feed. */
 const path = require("path");
-const T = require("../../bots/core/fakefire/tree");
-const { makeRules } = require("../../bots/core/fakefire/rules");
-const ff = require("../../bots/core/fakefire");
+const T = require("play-bots/core/fakefire/tree");
+const { makeRules } = require("play-bots/core/fakefire/rules");
+const ff = require("play-bots/core/fakefire");
 
 module.exports = {
   name: "fakefire",

@@ -67,8 +67,9 @@ trial is the app.
 You need to press real controls in the real app. Look for a driver that already satisfies the
 contract below and reuse it. If there is none, build one. **Never rewrite a driver that works.**
 
-**Check for a bot framework first** (e.g. `bots/drive.js` + `bots/adapters/<game>/`). If one exists
-it already meets this contract for every mode its adapter lists: `new <mode> [seed]` seats the table
+**Check for a bot framework first** — the play-bots driver (`npx play-bots drive …`, with an adapter
+in `bots/adapters/<game>/`). If one exists it already meets this contract for every mode its
+adapter lists: `new <mode> [seed]` seats the table
 and makes the heroes the way the app's own creation paths do, `as "<hero>"` changes seat, `screen
 <name>` navigates, and `state` prints what a player sees. Its scripted cousin (`npm run bots`) plays
 every mode mechanically and owns rules checks, stalls and crashes; **you own what a person would
