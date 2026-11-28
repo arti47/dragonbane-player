@@ -48,7 +48,7 @@ npx play-bots drive journal
 ```
 
 **Updating play-bots: automatic.** This project follows play-bots' `main`. Before `npm test`,
-`npm run bots` and `npm run bots:quick`, `bots/latest.js` takes the newest main into `node_modules`
+`npm run bots` and `npm run bots:quick`, `play-bots latest` (the `pretest` / `prebots` / `prebots:quick` scripts) takes the newest main into `node_modules`
 (package.json and the lock file are not touched). No network → it keeps the installed copy.
 `PLAY_BOTS_LATEST=0` skips it. `npm run bots:update` also moves the lock file's commit (the
 fallback for `npm ci`); commit `package-lock.json` after it.
