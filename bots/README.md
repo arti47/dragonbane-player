@@ -1,6 +1,6 @@
 # Play bots — Dragonbane
 
-The bots come from the **play-bots** package (`github:arti47/play-bots`, pinned in `package.json`).
+The bots come from the **play-bots** package (`github:arti47/play-bots`, following its `main` branch in `package.json`).
 This folder holds only the Dragonbane adapter: `adapters/dragonbane/`. The engine, the stand-in
 Firebase, the CLI, the porting guide and the AI player's driver all live in the package; see its
 README (`node_modules/play-bots/README.md`).
@@ -47,5 +47,5 @@ npx play-bots drive as "Orla Moonsilver"
 npx play-bots drive journal
 ```
 
-**Updating play-bots:** run `npx --yes github:arti47/play-bots init --update`, then `npm install`,
-then `npm run bots:quick`.
+**Updating play-bots:** this project follows play-bots' `main`. The lock file records one commit;
+`npm run bots:update` takes the newest, then run `npm test` and commit `package-lock.json`.
