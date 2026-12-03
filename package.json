@@ -10,6 +10,7 @@
     "bots:update": "npm install --save-dev --no-audit --no-fund github:arti47/play-bots#main",
     "walkthrough": "node bots/adapters/dragonbane/walkthrough/run.js && node bots/adapters/dragonbane/walkthrough/build.js",
     "walkthrough:build": "node bots/adapters/dragonbane/walkthrough/build.js",
+    "walkthrough:pdf": "node bots/adapters/dragonbane/walkthrough/pdf.js",
     "pretest": "(play-bots latest || npm install --no-save --no-audit --no-fund github:arti47/play-bots#main || echo \"[play-bots] using the installed copy\")",
     "prebots": "(play-bots latest || npm install --no-save --no-audit --no-fund github:arti47/play-bots#main || echo \"[play-bots] using the installed copy\")",
     "prebots:quick": "(play-bots latest || npm install --no-save --no-audit --no-fund github:arti47/play-bots#main || echo \"[play-bots] using the installed copy\")"

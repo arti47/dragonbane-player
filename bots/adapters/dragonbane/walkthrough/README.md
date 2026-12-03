@@ -10,6 +10,7 @@ plain-words caption at each step, then builds a web page from them.
 npm run walkthrough              # play every chapter, then build the page
 node bots/adapters/dragonbane/walkthrough/run.js 06 07   # replay chapters 6 and 7 only
 npm run walkthrough:build        # rebuild the page from the last recording
+npm run walkthrough:pdf          # the built page as one A4 PDF (bots/walkthrough-out/Dragonbane-Solo-Walkthrough.pdf)
 ```
 
 - Output goes to `bots/walkthrough-out/` (gitignored): `chapters/*.json` (steps), `shots/*.png`,
