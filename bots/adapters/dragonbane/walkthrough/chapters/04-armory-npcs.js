@@ -98,7 +98,7 @@ module.exports = async (rec, sh) => {
     await rec.closeDialogs();
     for (const sp of npc.spells || []) {
       await rec.step(`${npc.name} casts ${sp.name || sp}`, `NPC casters have their spells on the combat card. Tap one: the NPC rolls its magic skill and the spell is resolved like a hero's.`, {
-        dice: [[20, 3]], do: async () => { const cbid = await rec.ev(() => import("/src/combat.js").then(({ Combat }) => (Combat.load().combatants.find((c) => c.kind === "npc") || {}).id)); await rec.ev(({ name, sp, cbid }) => import("/src/roller.js").then(({ Roller }) => Roller.npcCast(name, sp, cbid)), { name: npc.name, sp, cbid }); await rec.click(".modal-back .roll-go, .modal-back [data-bot=roll-go]", { soft: true }); },
+        dice: [[20, 3]], do: async () => { const cbid = await rec.ev(() => import("/src/combat.js").then(({ Combat }) => (Combat.load().combatants.find((c) => c.kind === "npc") || {}).id)); await rec.ev(({ name, sp, cbid }) => import("/src/roller.js").then(({ Roller }) => Roller.npcCast(name, sp, cbid)), { name: npc.name, sp, cbid }); await rec.tap("Magic Check", { sel: ".modal-back button", soft: true }); },
         settle: 700, focus: ".modal-back .roll-result", cover: [`npc-spell:${npc.name}:${sp.name || sp}`] });
       await rec.closeDialogs();
     }
