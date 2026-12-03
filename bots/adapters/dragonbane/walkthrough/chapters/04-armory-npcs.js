@@ -67,7 +67,7 @@ module.exports = async (rec, sh) => {
   // ---- armor and helmets ----
   for (const a of [...D.armor.map((x) => ["armor", x]), ...D.helmets.map((x) => ["helmet", x])]) {
     const [kind, x] = a;
-    await upd(rec, id, `c.inventory.items = c.inventory.items.filter(i => !i.__wt); c.inventory.items.forEach(i => { if (i.equipped && /armor|leather|mail|plate|helm/i.test(i.name)) i.equipped = false; }); c.inventory.items.push({ name: ${JSON.stringify(x.name)}, weight: ${kind === "armor" ? 1 : 1}, equipped: true, __wt: 1 });`);
+    await upd(rec, id, `const AH = ${JSON.stringify([...D.armor, ...D.helmets].map((x) => x.name))}; c.inventory.items = c.inventory.items.filter(i => !AH.includes(i.name)); c.inventory.items.forEach(i => { if (i.equipped && /armor|leather|mail|plate|helm/i.test(i.name)) i.equipped = false; }); c.inventory.items.push({ name: ${JSON.stringify(x.name)}, weight: ${kind === "armor" ? 1 : 1}, equipped: true });`);
     await sheet(rec, id, "gear");
     await rec.step(`${kind === "armor" ? "Armor" : "Helmet"}: ${x.name}`, `Armor rating **${x.rating}**${kind === "helmet" ? " (adds to body armor)" : ""} — subtracted from every hit. ${x.banes && x.banes.length ? `Bane on **${x.banes.join(", ")}**.` : "No banes."}${x.rangedBane ? " Also a bane on **all ranged attacks**." : ""} ${x.metal ? "Metal: a mage can't cast in it." : ""} Cost ${x.cost}.`, {
       cover: [`${kind}:${x.name}`] });
@@ -78,7 +78,7 @@ module.exports = async (rec, sh) => {
       await rec.closeDialogs();
     }
   }
-  await upd(rec, id, `c.inventory.items = c.inventory.items.filter(i => !i.__wt);`);
+  await upd(rec, id, `const AH = ${JSON.stringify([...D.armor, ...D.helmets].map((x) => x.name))}; c.inventory.items = c.inventory.items.filter(i => !AH.includes(i.name));`);
 
   // ---- every NPC ----
   await clearFight(rec);

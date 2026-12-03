@@ -12,8 +12,9 @@ module.exports = async (rec, sh) => {
     appearance: "Leather apron, burn-scarred hands", weakness: "Can't resist taking things apart", memento: "Her master's tiny hammer" });
   sh.mem.artisan = id;
 
+  const SHOWN_JS = JSON.stringify([...D.gear, ...D.instruments].map((g) => g.name));
   const show = async (item, kind) => {
-    await upd(rec, id, `c.inventory.items = c.inventory.items.filter(i => !i.__wt); c.inventory.items.push({ name: ${JSON.stringify(item.name)}, weight: ${item.weight ?? 1}, __wt: 1 });`);
+    await upd(rec, id, `const SHOWN = ${SHOWN_JS}; c.inventory.items = c.inventory.items.filter(i => !SHOWN.includes(i.name)); c.inventory.items.push({ name: ${JSON.stringify(item.name)}, weight: ${item.weight ?? 1} });`);
     await sheet(rec, id, "gear");
     await rec.step(`${kind}: ${item.name}`, `${item.effect || "—"} *Cost ${item.cost || "—"}, weight ${item.weight ?? 1}${item.weight === 0 ? " (tiny: doesn't take a slot)" : ""}.*`, {
       do: async () => { await rec.ev((n) => { const t = [...document.querySelectorAll(".bp-tile")].find((x) => (x.getAttribute("aria-label") || "").startsWith(n + ",") || x.querySelector(".bp-name")?.textContent === n); if (t) { t.scrollIntoView({ block: "center" }); t.click(); } }, item.name); },
@@ -22,7 +23,7 @@ module.exports = async (rec, sh) => {
   };
   for (const g of D.gear) await show(g, g.category ? g.category[0].toUpperCase() + g.category.slice(1) : "Gear");
   for (const g of D.instruments) await show(g, "Instrument");
-  await upd(rec, id, `c.inventory.items = c.inventory.items.filter(i => !i.__wt);`);
+  await upd(rec, id, `const SHOWN = ${SHOWN_JS}; c.inventory.items = c.inventory.items.filter(i => !SHOWN.includes(i.name));`);
 
   // A damaged weapon and its repair.
   await upd(rec, id, `c.inventory.items.push({ name: "Hammer", weight: 1, equipped: true, damaged: true }); c.skills.Crafting = { ...(c.skills.Crafting || {}), level: Math.max(14, (c.skills.Crafting || {}).level || 0) };`);
