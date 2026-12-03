@@ -668,3 +668,5 @@ const DRAGONBANE_MONSTERS = [
 if (typeof module !== "undefined" && module.exports) {
   module.exports = { DRAGONBANE_MONSTERS };
 }
+
+if (typeof window !== "undefined") { window.DRAGONBANE_MONSTERS = DRAGONBANE_MONSTERS; }

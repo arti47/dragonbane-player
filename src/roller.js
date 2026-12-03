@@ -733,8 +733,15 @@ export const Roller = {
       spell = resolveCanonicalSpell(spell, c.identity?.mageSchool);
       if (!spell) return;
       if (isTrick == null) isTrick = spell.rank === 0;
-      let schoolEntry = Object.entries(c.skills || {}).find(([, v]) => v && v.kind === "magic");
-      if (!schoolEntry && c.spells && c.spells.castSkill && c.skills && c.skills[c.spells.castSkill]) schoolEntry = [c.spells.castSkill, c.skills[c.spells.castSkill]];
+      // Each school's spells are cast with that school's skill; General Magic with any school
+      // skill the caster has (the best is used); a bard's Harmonism with their cast skill (Performance).
+      const sk = c.skills || {};
+      const spellSchool = String(spell.school || "").toLowerCase();
+      const magicSkills = Object.entries(sk).filter(([, v]) => v && v.kind === "magic");
+      let schoolEntry = null;
+      if (c.spells && c.spells.castSkill && sk[c.spells.castSkill] && (!spellSchool || spellSchool === "harmonism" || spellSchool === "general")) schoolEntry = [c.spells.castSkill, sk[c.spells.castSkill]];
+      if (!schoolEntry && spellSchool && spellSchool !== "general" && sk[Magic.cap(spellSchool)]) schoolEntry = [Magic.cap(spellSchool), sk[Magic.cap(spellSchool)]];
+      if (!schoolEntry && magicSkills.length) schoolEntry = magicSkills.slice().sort((a, b) => (b[1].level || 0) - (a[1].level || 0))[0];
       const level = schoolEntry ? schoolEntry[1].level : 0;
       const schoolName = schoolEntry ? schoolEntry[0] : "(no school)";
       const castAttr = schoolEntry ? schoolEntry[1].attribute : "INT";

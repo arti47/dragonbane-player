@@ -90,8 +90,10 @@ export const effWpMax = (c) => Math.max(0, (c.derived.wpMax || 0) + 2 * abilityC
   // Does a spell summon/raise a creature (gets its own roster entry)?
 
 export function isSummonSpell(sp) {
-    const t = ((sp.name || "") + " " + (sp.text || "")).toLowerCase();
-    return /\bsummon|\braise |\banimate |counts as a monster|familiar|homunculus|golem|earth elemental|fire elemental|wind elemental|water elemental|skeletal horde|guardian demon|bestial helper|companion/.test(t);
+    // Spells that call up a creature (it gets its own HP on the roster) — judged by the spell's
+    // name, since many other spells mention summoning, raising or companions in their text.
+    const n = String(sp.name || "").toLowerCase().trim();
+    return /^(summon |raise (skeleton|wight|mummy|skeletal horde)|animate (carcass|object)|bestial helper$|golem$|homunculus$|(greater )?familiar$|gnome$|salamander$|sylph$|undine$|beetle swarm$)/.test(n);
   }
   // A spell worth tracking as an ongoing effect (lasting, non-instant duration).
 
@@ -99,7 +101,8 @@ export function isTrackableSpell(sp) { return sp.duration && !/instant/i.test(sp
 
 export function isConcentration(sp) { return sp.duration && /concentration/i.test(sp.duration); }
 
-export const encLimit = (c) => Math.ceil((c.attributes.STR || 0) / 2);
+// Carrying capacity: STR ÷ 2 rounded up; a backpack adds 2 (only one counts) — DB.gear "Backpack".
+export const encLimit = (c) => Math.ceil((c.attributes.STR || 0) / 2) + ((((c.inventory || {}).items) || []).some((i) => /^backpack\b/i.test(String(i.name || "").trim())) ? 2 : 0);
   // Read a quantity from an item ("Field Ration (×6)" → 6, or it.qty, else 1).
 
 export const itemQty = (it) => { const m = /\(×?\s*(\d+)\)/.exec(it.name || ""); return m ? parseInt(m[1], 10) : (Number(it.qty) || 1); };

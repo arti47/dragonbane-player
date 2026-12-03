@@ -1,0 +1,14 @@
+[
+  { "title": "The tour's practice fight did nothing",
+    "text": "Tapping Practice fight in the beginner tour added no goblin and dealt no cards: the rulebook's NPC and monster lists weren't reachable from the tour (and the in-story foe picker). Both lists are now shared with the whole app.",
+    "rule": "" },
+  { "title": "Spells were rolled with the wrong skill",
+    "text": "A mage who knew more than one school rolled every spell with the first magic skill on the sheet, so a Dracomancy spell was rolled with Elementalism. Each school's spells now use that school's skill; General Magic uses the best school skill the caster has; a bard still uses Performance.",
+    "rule": "Rulebook: a spell is cast with the skill of its school; General Magic with any school skill." },
+  { "title": "+ Summon on spells that summon nothing",
+    "text": "Gust of Wind, Dispel, Resurrection, Meteor Swarm and ten other spells offered + Summon because their text mentions summoning, raising or companions. Only spells that call up a creature (elementals, familiars, the raised dead, golems, champions…) offer it now.",
+    "rule": "" },
+  { "title": "The backpack didn't add carrying room",
+    "text": "Carrying a backpack now raises the limit by 2 (only one counts), as its gear entry says.",
+    "rule": "Rulebook gear table: Backpack — increases carrying capacity by 2; only one at a time." }
+]

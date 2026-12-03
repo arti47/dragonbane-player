@@ -174,3 +174,5 @@ const DRAGONBANE_NPCS = [
 if (typeof module !== "undefined" && module.exports) {
   module.exports = { DRAGONBANE_NPCS };
 }
+
+if (typeof window !== "undefined") { window.DRAGONBANE_NPCS = DRAGONBANE_NPCS; }

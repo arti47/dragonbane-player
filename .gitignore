@@ -8,3 +8,4 @@ node_modules/
 # bot run reports (not committed)
 bots/reports/
 bots/.drive/
+bots/walkthrough-out/

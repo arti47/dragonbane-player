@@ -1,0 +1,194 @@
+<title>Dragonbane Solo Walkthrough</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&display=swap">
+<style>
+/* Layout: a bound field manual — a chapter rail beside folios; each folio pairs a phone page
+   with its caption. Dark vellum first (the pictures are dark), light parchment mirrored. */
+:root {
+  --bg: #15110d; --leaf: #1e1812; --leaf-2: #271f17; --fg: #ece2cd; --muted: #ab9b80;
+  --gilt: #d1a952; --gilt-ink: #e0bc6a; --ox: #c4614a; --ok: #8fb27a; --rule: #3b3126;
+  --display: "IM Fell English", "Iowan Old Style", Georgia, serif;
+  --caps: "IM Fell English SC", "IM Fell English", Georgia, serif;
+  --body: "EB Garamond", "Iowan Old Style", Georgia, serif;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) {
+  --bg: #f1e8d5; --leaf: #faf4e6; --leaf-2: #efe4cc; --fg: #2a2017; --muted: #6c5c45;
+  --gilt: #9a7424; --gilt-ink: #7d5c14; --ox: #973a26; --ok: #4f7a3a; --rule: #d6c6a3; color-scheme: light; } }
+:root[data-theme="light"] {
+  --bg: #f1e8d5; --leaf: #faf4e6; --leaf-2: #efe4cc; --fg: #2a2017; --muted: #6c5c45;
+  --gilt: #9a7424; --gilt-ink: #7d5c14; --ox: #973a26; --ok: #4f7a3a; --rule: #d6c6a3; color-scheme: light; }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font: 18px/1.55 var(--body); font-variant-numeric: lining-nums; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+a { color: var(--gilt-ink); }
+:focus-visible { outline: 2px solid var(--gilt); outline-offset: 2px; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+
+header.top { padding-block: 40px 24px; border-bottom: 1px solid var(--rule); }
+.eyebrow { font: 15px var(--caps); letter-spacing: .12em; color: var(--gilt-ink); }
+h1 { font: 400 clamp(36px, 6vw, 60px)/1.05 var(--display); margin: 6px 0 14px; text-wrap: balance; }
+.lede { max-width: 64ch; color: var(--fg); margin: 0 0 10px; }
+.lede.small { color: var(--muted); font-size: 16px; }
+.stats { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 16px; font: 15px var(--caps); letter-spacing: .06em; color: var(--muted); }
+.stats b { font: 500 22px var(--body); color: var(--fg); letter-spacing: 0; margin-right: 4px; }
+
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); border-bottom: 1px solid var(--rule); }
+.bar .wrap { display: flex; gap: 10px; align-items: center; padding-block: 10px; }
+.bar input { flex: 1; min-width: 0; font: 17px var(--body); padding: 9px 12px; background: var(--leaf); color: var(--fg); border: 1px solid var(--rule); border-radius: 6px; }
+.bar select { max-width: 46%; font: 16px var(--body); padding: 9px 8px; background: var(--leaf); color: var(--fg); border: 1px solid var(--rule); border-radius: 6px; }
+#results { display: none; }
+#results.on { display: block; padding-block: 12px 4px; }
+#results p { margin: 0 0 8px; color: var(--muted); font-size: 16px; }
+#results ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 50vh; overflow: auto; }
+#results a { display: block; padding: 6px 10px; background: var(--leaf); border-radius: 4px; text-decoration: none; color: var(--fg); }
+#results a small { color: var(--muted); }
+
+.layout { display: grid; grid-template-columns: 1fr; gap: 32px; padding-block: 24px 60px; }
+@media (min-width: 1000px) { .layout { grid-template-columns: 250px minmax(0, 1fr); } }
+nav.toc { display: none; }
+@media (min-width: 1000px) { nav.toc { display: block; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 72px); align-self: start; max-height: calc(100vh - 90px); overflow: auto; } }
+nav.toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav.toc a { display: flex; justify-content: space-between; gap: 8px; padding: 6px 8px; border-radius: 4px; text-decoration: none; color: var(--fg); font-size: 16px; line-height: 1.3; }
+nav.toc a:hover, nav.toc a.on { background: var(--leaf); }
+nav.toc a small { color: var(--muted); font-variant-numeric: tabular-nums; }
+
+main { min-width: 0; }
+section.chapter { margin-bottom: 56px; }
+.ch-head { border-bottom: 1px solid var(--gilt); padding-bottom: 12px; margin-bottom: 20px; }
+.ch-head h2 { font: 400 clamp(28px, 4vw, 38px)/1.12 var(--display); margin: 0 0 8px; text-wrap: balance; }
+.ch-head p { margin: 0; max-width: 68ch; color: var(--muted); }
+
+.step { display: grid; grid-template-columns: 1fr; gap: 14px; padding: 18px 0; border-bottom: 1px solid var(--rule); scroll-margin-top: 80px; }
+@media (min-width: 720px) { .step { grid-template-columns: 250px minmax(0, 1fr); gap: 26px; } }
+.shot { width: 100%; max-width: 250px; aspect-ratio: 390 / 844; border-radius: 18px; border: 6px solid var(--leaf-2); background: var(--leaf); overflow: hidden; }
+.shot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.shot.none { display: none; }
+.cap { min-width: 0; }
+.num { font: 14px var(--caps); letter-spacing: .1em; color: var(--gilt-ink); }
+.cap h3 { font: 500 23px/1.25 var(--body); margin: 2px 0 8px; text-wrap: balance; }
+.cap p { margin: 0 0 8px; max-width: 64ch; text-wrap: pretty; }
+.rule { font-size: 15.5px; color: var(--muted); border-left: 2px solid var(--gilt); padding-left: 10px; }
+.dice { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 15px; color: var(--muted); margin-top: 4px; }
+.die { font: 600 14px var(--body); padding: 1px 8px; border-radius: 999px; border: 1px solid var(--ox); color: var(--ox); font-variant-numeric: tabular-nums; }
+
+.appendix h2 { font: 400 34px var(--display); margin: 0 0 8px; }
+.cov { display: grid; gap: 14px; }
+.cov details { background: var(--leaf); border-radius: 6px; padding: 10px 14px; }
+.cov summary { cursor: pointer; display: flex; justify-content: space-between; gap: 10px; font-size: 18px; }
+.cov summary span { color: var(--muted); font-variant-numeric: tabular-nums; }
+.cov summary .full { color: var(--ok); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.chips a, .chips s { font-size: 15px; padding: 2px 9px; border-radius: 4px; text-decoration: none; }
+.chips a { background: var(--leaf-2); color: var(--fg); }
+.chips s { color: var(--ox); border: 1px dashed var(--ox); }
+.fixes { display: grid; gap: 12px; padding: 0; list-style: none; }
+.fixes li { background: var(--leaf); padding: 12px 14px; border-radius: 6px; }
+.fixes b { display: block; font-weight: 600; }
+.fixes small { color: var(--muted); }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+</style>
+
+<header class="top"><div class="wrap">
+  <div class="eyebrow">Dragonbane Player · the whole app, played solo</div>
+  <h1>A solo walkthrough, step by step</h1>
+  <p class="lede">A bot opened the app on a phone for the first time and played every part of it: ten heroes, one for each profession, each in their own solo story. Every kin, age, skill, heroic ability, spell, weapon, item, monster and table entry appears at least once, with a picture of the screen at each step.</p>
+  <p class="lede small">Written for new players. Rolls are real dice unless a step shows <span class="die">set</span> dice — those were set so the walkthrough could show a particular result (a Dragon, a fumble, a mishap). The checklist and the list of app fixes are at the end.</p>
+  <div class="stats" id="stats"></div>
+</div></header>
+
+<div class="bar"><div class="wrap">
+  <label for="q" hidden>Search the walkthrough</label>
+  <input id="q" type="search" placeholder="Search: fireball, push, quicksand, Ferocity…" autocomplete="off">
+  <label for="jump" hidden>Jump to a chapter</label>
+  <select id="jump"><option value="">Chapters…</option></select>
+</div>
+<div class="wrap" id="results"><p></p><ul></ul></div></div>
+
+<div class="wrap layout">
+  <nav class="toc" aria-label="Chapters"><ol id="toc"></ol></nav>
+  <main id="main"><p class="lede small" id="loading">Loading the walkthrough…</p></main>
+</div>
+
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const md = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\*(.+?)\*/g, "<i>$1</i>");
+  const anchor = (id) => "s" + String(id).replace(/[^A-Za-z0-9-]/g, "-");
+  let IDX = null; const loaded = {};
+
+  function stepHtml(ch, s, i) {
+    const dice = s.dice && s.dice.length ? `<div class="dice"><span class="die">set</span>${s.dice.map(([n, v]) => `D${n} → ${v}`).join(" · ")}</div>` : "";
+    return `<article class="step" id="${anchor(s.id)}">
+      <div class="shot${s.img ? "" : " none"}" data-id="${esc(s.id)}">${s.img ? `<img alt="${esc(s.title)} — the app's screen" loading="lazy" decoding="async">` : ""}</div>
+      <div class="cap"><div class="num">Step ${i + 1}</div><h3>${md(s.title)}</h3><p>${md(s.text)}</p>${s.rule ? `<p class="rule">${md(s.rule)}</p>` : ""}${dice}</div>
+    </article>`;
+  }
+
+  async function loadImages(key) {
+    if (loaded[key]) return loaded[key];
+    loaded[key] = fetch(`data/ch${key}.json`).then((r) => r.json()).then((imgs) => {
+      document.querySelectorAll(`#ch-${key} .shot[data-id]`).forEach((d) => { const b = imgs[d.dataset.id]; const img = d.querySelector("img"); if (b && img) img.src = "data:image/webp;base64," + b; });
+    }).catch(() => { loaded[key] = null; });
+    return loaded[key];
+  }
+
+  function coverage() {
+    const first = (k) => (IDX.covered[k] || [])[0];
+    let shown = 0, all = 0;
+    const groups = IDX.expected.map((g) => {
+      const got = g.keys.filter((k) => first(k)); shown += got.length; all += g.keys.length;
+      const label = (k) => k.split(":").slice(1).join(" · ");
+      return `<details><summary>${esc(g.name)} <span class="${got.length === g.keys.length ? "full" : ""}">${got.length} / ${g.keys.length}</span></summary><div class="chips">${g.keys.map((k) => first(k) ? `<a href="#${anchor(first(k))}">${esc(label(k))}</a>` : `<s title="not shown">${esc(label(k))}</s>`).join("")}</div></details>`;
+    }).join("");
+    const feats = Object.keys(IDX.covered).filter((k) => /^(rule|ui|screen|story|solo|journey|fight|setting|level|book|gm|data|coach|onboard|hero|preset|rulecard)/.test(k)).sort();
+    const fgroup = `<details><summary>App features and rules <span>${feats.length}</span></summary><div class="chips">${feats.map((k) => `<a href="#${anchor(IDX.covered[k][0])}">${esc(k.replace(/^[^:]+:/, ""))}</a>`).join("")}</div></details>`;
+    return { html: groups + fgroup, shown, all };
+  }
+
+  function render() {
+    const main = $("#main"); const toc = $("#toc"); const jump = $("#jump");
+    const steps = IDX.chapters.reduce((n, c) => n + c.steps.length, 0);
+    const cov = coverage();
+    $("#stats").innerHTML = `<span><b>${IDX.chapters.length}</b>chapters</span><span><b>${steps}</b>steps</span><span><b>${cov.shown}</b>of ${cov.all} rulebook items shown</span><span><b>${IDX.fixes.length}</b>app fixes</span>`;
+    main.innerHTML = IDX.chapters.map((c) => `<section class="chapter" id="ch-${c.key}" data-key="${c.key}"><div class="ch-head"><h2>${md(c.title)}</h2><p>${md(c.intro || "")}</p></div>${c.steps.map((s, i) => stepHtml(c, s, i)).join("")}</section>`).join("")
+      + `<section class="appendix chapter" id="checklist"><div class="ch-head"><h2>Checklist</h2><p>Everything in the rulebook data the app carries, and where the walkthrough shows it. Tap an item to go to its step.</p></div><div class="cov">${cov.html}</div></section>`
+      + `<section class="appendix chapter" id="fixes"><div class="ch-head"><h2>What the walkthrough fixed</h2><p>Bugs found while recording, fixed in the app (checked against the rules) before these pictures were taken.</p></div><ol class="fixes">${IDX.fixes.map((f) => `<li><b>${md(f.title)}</b>${md(f.text)}${f.rule ? ` <small>${md(f.rule)}</small>` : ""}</li>`).join("")}</ol></section>`;
+    toc.innerHTML = IDX.chapters.map((c) => `<li><a href="#ch-${c.key}" data-key="${c.key}">${md(c.title.replace(/^\d+\.\s*/, ""))}<small>${c.steps.length}</small></a></li>`).join("") + `<li><a href="#checklist">Checklist</a></li><li><a href="#fixes">Fixes</a></li>`;
+    jump.innerHTML = `<option value="">Chapters…</option>` + IDX.chapters.map((c) => `<option value="ch-${c.key}">${esc(c.title)}</option>`).join("") + `<option value="checklist">Checklist</option><option value="fixes">Fixes</option>`;
+    jump.onchange = () => { if (jump.value) location.hash = jump.value; };
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { loadImages(e.target.dataset.key); const a = toc.querySelectorAll("a"); a.forEach((x) => x.classList.toggle("on", x.dataset.key === e.target.dataset.key)); } }), { rootMargin: "1200px 0px" });
+    document.querySelectorAll("section.chapter[data-key]").forEach((s) => io.observe(s));
+    go();
+  }
+
+  function go() {
+    const h = location.hash.slice(1); if (!h) return;
+    const el = document.getElementById(h); if (!el) return;
+    const sec = el.closest("section.chapter[data-key]");
+    const p = sec ? loadImages(sec.dataset.key) : Promise.resolve();
+    el.scrollIntoView(); if (p) p.then(() => el.scrollIntoView());
+  }
+  addEventListener("hashchange", go);
+
+  const all = () => IDX.chapters.flatMap((c) => c.steps.map((s, i) => ({ c, s, i, t: (s.title + " " + s.text + " " + (s.rule || "")).toLowerCase() })));
+  let flat = null;
+  $("#q").addEventListener("input", (e) => {
+    const q = e.target.value.trim().toLowerCase(); const box = $("#results");
+    if (q.length < 2 || !IDX) { box.classList.remove("on"); return; }
+    flat = flat || all();
+    const hits = flat.filter((x) => x.t.includes(q));
+    box.classList.add("on");
+    box.querySelector("p").textContent = hits.length ? `${hits.length} step${hits.length === 1 ? "" : "s"} mention “${q}”` : `No step mentions “${q}”.`;
+    box.querySelector("ul").innerHTML = hits.slice(0, 80).map((x) => `<li><a href="#${anchor(x.s.id)}">${md(x.s.title)} <small>· ${esc(x.c.title.replace(/^\d+\.\s*/, "").split(":")[0])}, step ${x.i + 1}</small></a></li>`).join("");
+  });
+  $("#results").addEventListener("click", (e) => { if (e.target.closest("a")) { $("#results").classList.remove("on"); } });
+
+  fetch("data/index.json").then((r) => r.json()).then((j) => { IDX = j; render(); })
+    .catch(() => { $("#loading").textContent = "The walkthrough data didn't load. Reload the page to try again."; });
+})();
+</script>
