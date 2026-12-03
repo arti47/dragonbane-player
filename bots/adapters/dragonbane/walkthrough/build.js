@@ -67,7 +67,7 @@ function expected(data) {
       const steps = ch.steps.map((s) => {
         const o = { id: s.id, title: s.title, text: s.text, rule: s.rule || null, dice: s.dice || null, cover: s.cover || [] };
         if (s.img) {
-          const src = path.join(OUT, "shots", path.basename(s.img));
+          const src = path.join(OUT, "shots", path.basename(s.img).replace(/\.png$/, "") + ".png");
           if (fs.existsSync(src)) {
             const tmp = path.join(require("os").tmpdir(), "wt-" + s.id + ".webp");
             execFileSync("convert", [src, "-resize", "390x", "-quality", "62", tmp]);

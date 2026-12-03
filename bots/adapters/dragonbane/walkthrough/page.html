@@ -122,7 +122,8 @@ section.chapter { margin-bottom: 56px; }
   let IDX = null; const loaded = {};
 
   function stepHtml(ch, s, i) {
-    const dice = s.dice && s.dice.length ? `<div class="dice"><span class="die">set</span>${s.dice.map(([n, v]) => `D${n} → ${v}`).join(" · ")}</div>` : "";
+    const dtxt = Array.isArray(s.dice) ? s.dice.map(([n, v]) => `D${n} → ${v}`).join(" · ") : String(s.dice || "").replace(/=/g, "→");
+    const dice = dtxt ? `<div class="dice"><span class="die">set</span>${esc(dtxt)}</div>` : "";
     return `<article class="step" id="${anchor(s.id)}">
       <div class="shot${s.img ? "" : " none"}" data-id="${esc(s.id)}">${s.img ? `<img alt="${esc(s.title)} — the app's screen" loading="lazy" decoding="async">` : ""}</div>
       <div class="cap"><div class="num">Step ${i + 1}</div><h3>${md(s.title)}</h3><p>${md(s.text)}</p>${s.rule ? `<p class="rule">${md(s.rule)}</p>` : ""}${dice}</div>
