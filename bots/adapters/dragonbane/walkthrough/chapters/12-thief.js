@@ -62,7 +62,7 @@ module.exports = async (rec, sh) => {
   await clearFight(rec); await refill(rec, id);
   await fightScreen(rec);
   await rec.step("Army of One", "Fighting alone, **Army of One** deals Quill **two** initiative cards — two turns each round.", {
-    do: async () => { await addViaSelect(rec, "Add a hero", id); await addViaSelect(rec, "Add Rulebook NPC", "goblin"); }, settle: 500, cover: ["rule:army-of-one"] }).catch(() => {});
+    do: async () => { await addViaSelect(rec, "Add a hero", id); await addViaSelect(rec, "Add Rulebook NPC", "goblin_scout"); }, settle: 500, cover: ["rule:army-of-one"] }).catch(() => {});
   await rec.step("Veteran and Lightning Fast", "In **Other**: **♻ Veteran** (1 WP) keeps last round's card instead of drawing; **⚡ Lightning Fast** (2 WP) draws a second card and you keep the one you like. Both once a round.", {
     do: async () => { await rec.tap("Other", { soft: true }); }, cover: ["rule:veteran", "rule:lightning-fast"] });
   await rec.step("Lightning Fast: pick a card", "Tap **Lightning Fast**: two cards, keep one.", { dice: [[10, 2]], do: () => rec.tap("Lightning Fast", { soft: true }), settle: 400, cover: ["rule:lightning-fast-used"] });
