@@ -40,7 +40,7 @@ async function buildHero(rec, data, spec, opts = {}) {
   // Profession
   await rec.step(`Choose your profession: ${prof.name}`, `Pick **${prof.name}**. Key attribute ${prof.keyAttribute}. Its eight profession skills: ${prof.skills ? prof.skills.join(", ") : "(by magic school)"}.${prof.heroicAbilities && prof.heroicAbilities.length ? ` Starting heroic ability: ${prof.heroicAbilities.join(" or ")}.` : ""}`, {
     rule: "Profession: key attribute, 8 profession skills, a starting heroic ability (mages get magic instead).",
-    do: async () => { await rec.bot("wiz-card", { group: "profession", key: prof.key }); if (spec.school) await rec.bot("wiz-card", { group: "school", key: spec.school }); if (spec.harmonism) await rec.click(".toggle", { soft: true }); }, cover: [`profession:${prof.name}`, ...(spec.school ? [`school-start:${spec.school}`] : [])] });
+    do: async () => { await rec.bot("wiz-card", { group: "profession", key: prof.key }); if (spec.school) await rec.bot("wiz-card", { group: "school", key: spec.school }); if (spec.harmonism) await rec.ev(() => { const t = [...document.querySelectorAll("button.toggle")].find((b) => /Harmonism/.test(b.closest(".panel")?.textContent || "")); if (t) t.click(); }); }, cover: [`profession:${prof.name}`, ...(spec.school ? [`school-start:${spec.school}`] : [])] });
   await rec.bot("wiz-next");
   // Age
   const mods = Object.entries(age.mods || {}).map(([k, v]) => `${k} ${v > 0 ? "+" : ""}${v}`).join(", ") || "no changes";
@@ -86,6 +86,13 @@ async function buildHero(rec, data, spec, opts = {}) {
         const want = (spec.heroic || []).filter((n) => cards.some((c) => c.key === n));
         for (const c of cards) if (c.sel && !want.includes(c.key) && want.length) await rec.bot("wiz-card", { group: "heroic", key: c.key }, { wait: 40 });
         for (const n of want) { const c = cards.find((x) => x.key === n); if (c && !c.sel) await rec.bot("wiz-card", { group: "heroic", key: n }, { wait: 40 }); }
+        // Fill any picks still open (Solo: two) with the first unpicked abilities.
+        for (let k = 0; k < 3; k++) {
+          const st = await rec.ev(() => { const m = (document.querySelector("#wiz-body")?.textContent || "").match(/\((\d+)\s*\/\s*(\d+)\)/); return m ? { n: +m[1], cap: +m[2] } : null; });
+          if (!st || st.n >= st.cap) break;
+          const next = (await rec.ev(() => [...document.querySelectorAll("[data-bot=wiz-card][data-bot-group=heroic]")].filter((n) => n.dataset.botSel !== "1").map((n) => n.dataset.botKey)))[0];
+          if (!next) break; await rec.bot("wiz-card", { group: "heroic", key: next }, { wait: 40 });
+        }
       }, cover: (spec.heroic || []).map((h) => `heroic-pick:${h}`).concat(solo ? ["rule:solo-extra-heroic"] : []) });
     await rec.bot("wiz-next");
   }
