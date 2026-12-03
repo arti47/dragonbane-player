@@ -97,7 +97,21 @@ class Recorder {
     return ok;
   }
   async click(sel, opts = {}) { const n = await this.page.$(sel); if (!n) { if (opts.soft) return false; throw new Error(`no element ${sel}`); } await n.scrollIntoViewIfNeeded({ timeout: 3000 }).catch(() => {}); await n.click({ timeout: 4000 }).catch(async () => { await n.evaluate((x) => x.click()); }); await this.page.waitForTimeout(opts.wait ?? 150); return true; }
-  async fill(sel, value) { const n = await this.page.$(sel); if (!n) throw new Error(`no field ${sel}`); await n.fill(String(value)); await n.dispatchEvent("input"); await n.dispatchEvent("change"); }
+  // Fill the first visible match (top dialog first), quickly; fall back to setting the value.
+  async fill(sel, value) {
+    const ok = await this.page.evaluate(({ sel, value }) => {
+      const scope = [...document.querySelectorAll(".modal-back")].pop();
+      const vis = (root) => [...root.querySelectorAll(sel)].filter((n) => n.offsetParent !== null);
+      const n = (scope && vis(scope)[0]) || vis(document)[0];
+      if (!n) return false;
+      n.scrollIntoView({ block: "center" }); n.focus();
+      const proto = n.tagName === "TEXTAREA" ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+      Object.getOwnPropertyDescriptor(proto, "value").set.call(n, String(value));
+      n.dispatchEvent(new Event("input", { bubbles: true })); n.dispatchEvent(new Event("change", { bubbles: true }));
+      return true;
+    }, { sel, value });
+    if (!ok) throw new Error(`no field ${sel}`);
+  }
   has(sel) { return this.page.$(sel).then(Boolean); }
   text(sel) { return this.page.evaluate((s) => { const n = [...document.querySelectorAll(s)].pop(); return n ? n.textContent.replace(/\s+/g, " ").trim() : ""; }, sel); }
 
