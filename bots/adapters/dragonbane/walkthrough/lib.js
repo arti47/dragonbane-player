@@ -120,7 +120,7 @@ async function buildHero(rec, data, spec, opts = {}) {
 }
 
 // Open a hero's sheet on a tab.
-async function sheet(rec, id, tab) {
+async function sheet(rec, id, tab = "overview") {
   await rec.ev(async (id) => { const { Sheet } = await import("/src/sheet.js"); await rec_noop(); Sheet.open(id); function rec_noop() {} }, id);
   await rec.page.waitForTimeout(350);
   if (tab) await rec.bot("sheet-tab", { tab }, { soft: true });
