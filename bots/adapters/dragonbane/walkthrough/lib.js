@@ -65,7 +65,7 @@ async function buildHero(rec, data, spec, opts = {}) {
   await rec.bot("wiz-next");
   // Magic or heroic
   const st = () => rec.ev(() => (document.querySelector("[data-bot=wizard]") || {}).dataset?.botStep);
-  if ((await st()) === "magic") {
+  const doMagic = async () => {
     await rec.step(`Choose your magic`, `A mage starts with **3 magic tricks** and **3 rank-1 spells** from their school or General Magic, written in their grimoire.`, {
       rule: "Mage start: 3 tricks + 3 rank-1 spells.", do: async () => {
         for (const b of ["tricks", "known"]) {
@@ -76,8 +76,8 @@ async function buildHero(rec, data, spec, opts = {}) {
         }
       }, cover: ["rule:mage-start"] });
     await rec.bot("wiz-next");
-  }
-  if ((await st()) === "heroic") {
+  };
+  const doHeroic = async () => {
     const solo = await rec.ev(() => JSON.parse(localStorage.getItem("dragonbane.settings") || "{}").soloMode);
     await rec.step(`Choose a heroic ability`, `Your profession gives one heroic ability.${solo ? " In **Solo** play you also get **one extra** free heroic ability (including the solo-only ones, Army of One and Sole Survivor)." : ""}`, {
       rule: solo ? "Solo: one extra heroic ability at creation." : "One starting heroic ability from the profession.",
@@ -95,7 +95,8 @@ async function buildHero(rec, data, spec, opts = {}) {
         }
       }, cover: (spec.heroic || []).map((h) => `heroic-pick:${h}`).concat(solo ? ["rule:solo-extra-heroic"] : []) });
     await rec.bot("wiz-next");
-  }
+  };
+  for (let k = 0; k < 3; k++) { const x = await st(); if (x === "magic") await doMagic(); else if (x === "heroic") await doHeroic(); else break; }
   // Gear
   await rec.step(`Starting gear`, `Pick one of the ${prof.name}'s gear packages, or tap **Roll a random package** (D6). Dice in the list (D8 food rations, D8 silver…) are rolled for you.`, {
     rule: "Starting gear: one D6 package from the profession table.",
