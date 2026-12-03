@@ -28,6 +28,7 @@ class Recorder {
   // One walkthrough step: `do` performs the action(s), then a screenshot is taken.
   async step(title, text, opts = {}) {
     const { rule, cover, dice, do: act, focus, settle = 260, shot = true } = opts;
+    await this.clearDice().catch(() => {});
     if (dice) await this.dice(dice);
     this._errs = [];
     let failed = null;
@@ -61,7 +62,7 @@ class Recorder {
     await this.page.evaluate(async (q) => {
       const { Dice } = await import("/src/core.js");
       if (!Dice.__orig) Dice.__orig = Dice.d;
-      Dice.__q = (Dice.__q || []).concat(q);
+      Dice.__q = q.slice();
       Dice.d = function (n) { const i = (Dice.__q || []).findIndex((x) => x[0] === n); if (i >= 0) { const v = Dice.__q.splice(i, 1)[0][1]; if (this._log) this._log.push([n, v]); return v; } return Dice.__orig.call(Dice, n); };
     }, list);
   }
