@@ -109,7 +109,16 @@ module.exports = {
   help: ".help-btn",
   dialog: ".modal-card, .onboard, .coach-bubble",
   screen: "#screen",
-  route: "() => (document.querySelector('#app-nav .active, #app-nav [aria-current=page]') || {}).textContent?.trim() || 'start'",
+  // Screen name: the nav tab, plus the sheet tab on the hero sheet (Overview / Skills / …).
+  route: "() => { const n = (document.querySelector('#app-nav .active, #app-nav [aria-current=page]') || {}).textContent?.trim() || 'start'; const t = document.querySelector('#screen .sheet-tabs [aria-selected=true], #screen [role=tab][aria-selected=true]'); return t ? n + ' · ' + t.textContent.trim() : n; }",
+  // Accepted with the owner's reasons (kept short; each is a deliberate design choice):
+  accept: [
+    // Choosing a skill is the game: the board / picker lists your skills. New players see trained skills first, the rest folded.
+    { kind: "choice-overload", screen: "Skills|Which skill" },
+    { kind: "no-primary", screen: "Skills" },
+    // The hero card sits at the top of the sheet; the sheet's thumb action is the docked seal (bottom centre).
+    { kind: "out-of-thumb", screen: "Hero" },
+  ],
   // The persona's level → the app's own experience level (New / Some / Veteran).
   level: (lvl) => `(() => { try { localStorage.setItem("dragonbane.settings", JSON.stringify(Object.assign(JSON.parse(localStorage.getItem("dragonbane.settings") || "{}"), { level: ${JSON.stringify({ new: "beginner", some: "standard", veteran: "expert" }[lvl] || "beginner")} }))); } catch (_) {} })();`,
   undo: [{ id: "remove-item", what: "Remove an item from the backpack by mistake",

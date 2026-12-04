@@ -89,8 +89,8 @@ export const Dice = {
 export const GLOSSARY = {
     hp: "Hit Points — the damage you can take before dropping (0 = dying).",
     wp: "Willpower Points — the fuel for spells and heroic abilities.",
-    boon: "Roll 2D20 and keep the lower (better) die.",
-    bane: "Roll 2D20 and keep the higher (worse) die.",
+    boon: "An easier roll: roll one extra D20 and keep the lowest.",
+    bane: "A harder roll: roll one extra D20 and keep the highest.",
     push: "Re-roll a failed check by taking a Condition.",
     dragon: "A natural 1 on the D20 — a critical success.",
     demon: "A natural 20 on the D20 — a fumble.",
@@ -100,8 +100,19 @@ export const GLOSSARY = {
     movement: "How many metres you can move on your turn.",
     round: "About 10 seconds — one combat turn each.",
     stretch: "A short rest of a few minutes.",
-    shift: "About 6 hours (Morning, Day, Evening, or Night)."
+    shift: "About 6 hours (Morning, Day, Evening, or Night).",
+    d20: "A twenty-sided die. Roll your skill level or lower to succeed.",
+    d6: "A six-sided die.",
+    initiative: "Turn order — the lowest card acts first.",
+    pl: "Power level — how strong you cast a spell (2 WP per level).",
+    ferocity: "How many attacks a monster makes each turn."
   };
+// Plain words for New players: one line naming each game word on screen, each tappable for more.
+// Hidden unless the device's level is New (body.lvl-beginner). Shown once per dialog.
+const PLAIN = { hp: ["HP", "health"], wp: ["WP", "willpower, spent on magic and abilities"], d20: ["d20", "a twenty-sided die"], d6: ["D6", "a six-sided die"],
+  bane: ["Bane", "a harder roll"], boon: ["Boon", "an easier roll"], push: ["Push", "try again at a cost"], shift: ["shift", "a quarter of a day"],
+  stretch: ["stretch", "about fifteen minutes"], initiative: ["initiative", "turn order"], pl: ["PL", "power level"], ferocity: ["Ferocity", "attacks each turn"] };
+export const glossLine = (keys) => `<p class="plain-words">${keys.filter((k) => PLAIN[k]).map((k) => `${gloss(k, PLAIN[k][0])} = ${PLAIN[k][1]}`).join(" · ")}</p>`;
 
 export const gloss = (term, label) => `<span class="gloss" data-gloss="${esc(term)}" title="${esc(GLOSSARY[term] || "")}" role="button" tabindex="0">${esc(label != null ? label : term)}</span>`;
 // Same, with trusted markup inside (e.g. an icon + a number).

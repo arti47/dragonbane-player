@@ -15,7 +15,7 @@ import { Wizard, Pregens } from './wizard.js';
 import { Router } from './router.js';
 import { effHpMax, effWpMax, heroArmor } from './derived.js';
 
-const card = (key, ic, title, line) => `<button type="button" class="ob-card" data-k="${key}"><span class="ob-ic" aria-hidden="true">${icon(ic, "ic")}</span><b>${title}</b><small>${line}</small></button>`;
+const card = (key, ic, title, line, rec) => `<button type="button" class="ob-card${rec ? " rec" : ""}" data-k="${key}"><span class="ob-ic" aria-hidden="true">${icon(ic, "ic")}</span><b>${title}</b><small>${line}</small>${rec ? `<em class="ob-rec">Best to start</em>` : ""}</button>`;
 
 export const Onboard = {
   KEY: "dragonbane.welcomed",
@@ -34,8 +34,8 @@ export const Onboard = {
       inner.querySelector(".ob-skip").onclick = () => { done(); Router.go("home"); };
       const first = inner.querySelector(".ob-card"); if (first) first.focus();
     };
-    const s3 = () => step(2, illo("campfire"), "Get a hero",
-      card("quick", "dice", "Quick hero", "Ready in one tap") + card("pregen", "person", "Pre-made", "A Core Set hero") + card("build", "wand", "Build my own", "Step by step"),
+    const s3 = () => step(2, illo("campfire"), "How would you like your hero?",
+      card("quick", "dice", "Quick hero", "Ready in one tap", Settings.level() === "beginner") + card("pregen", "person", "Pre-made", "A Core Set hero") + card("build", "wand", "Build my own", "Step by step"),
       (k) => { done(); if (k === "quick") Wizard.quick(); else if (k === "pregen") Pregens.open(); else Wizard.start(); }, "Later");
     const s2 = () => step(1, illo("swords"), "How will you play?",
       card("solo", "compass", "Solo", "The app is the world") + card("group", "people", "With a GM", "Friends at a table") + card("gm", "dice", "I'm the GM", "Run the game"),

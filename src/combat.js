@@ -87,7 +87,7 @@ export const Combat = {
           this.draw(st);
           st.round = (st.round || 1) + 1;
           st.combatants.forEach(c => { c.done = false; c.acted = false; });
-          setTimeout(() => showToast("⚔️ Round " + st.round + "! Initiative redrawn."), 50);
+          setTimeout(() => showToast("⚔️ Round " + st.round + "! New turn order drawn."), 50);
         }
       });
     },
@@ -169,10 +169,10 @@ export const Combat = {
       const atkList = held.length ? held : hWeapons;
       act("swords", "Attack", () => {
         if (atkList.length === 1) Roller.heroWeaponAttack(cb.charId, atkList[0], cb.id);
-        else this.pick("Attack with…", atkList.map((w) => [w.name, `${w.skill} · ${w.damage}`, () => Roller.heroWeaponAttack(cb.charId, w, cb.id)]));
+        else this.pick("Attack with which weapon?", atkList.map((w) => [w.name, `${w.skill} · ${w.damage}`, () => Roller.heroWeaponAttack(cb.charId, w, cb.id)]));
       }, !atkList.length);
       if (!atkList.length) acts.lastChild.title = "No weapon — add one on the Gear tab";
-      act("sparkle", "Cast", () => this.pick("Cast…", allSp.map(([sp, isT]) => [sp.name, isT ? "Trick · 1 WP" : `Rank ${sp.rank || 1}`, () => Roller.cast(cb.charId, sp, isT)])), !allSp.length);
+      act("sparkle", "Cast", () => this.pick("Cast which spell?", allSp.map(([sp, isT]) => [sp.name, isT ? "Trick · 1 WP" : `Rank ${sp.rank || 1}`, () => Roller.cast(cb.charId, sp, isT)])), !allSp.length);
       act("run", "Move", () => Sheet.movementModal(cb.charId));
       act("hand", "Other", () => this.otherMenu(cb, h));
       return acts;

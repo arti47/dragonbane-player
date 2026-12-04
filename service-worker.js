@@ -9,7 +9,7 @@
  * own offline persistence handles party sync when reconnecting.
  */
 
-const CACHE_VERSION = "dragonbane-v104";
+const CACHE_VERSION = "dragonbane-v105";
 const APP_SHELL = [
   "./",
   "./index.html",

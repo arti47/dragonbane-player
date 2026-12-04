@@ -8,6 +8,9 @@
       New players get one plain hint line.
    5. The docked "Your turn" card hides on the Story feed (its fight card already shows the turn).
    6. A double tap's second half doesn't press what just appeared under the finger (ghostTap).
+   8. Start a new story deletes the current story (confirm + Undo), heroes untouched.
+   7. The UX-bot warnings: one main button on the sheet, finger-sized controls, trained skills first,
+      plain words for game words at New level.
    Rules are unchanged: the same roll, push and damage code runs underneath. */
 module.exports = {
   name: "uxfix",
@@ -21,6 +24,19 @@ module.exports = {
 
     const id = await ev(async () => { const { Wizard } = await import("/src/wizard.js"); const c = Wizard.quick(); window.activeCharacterId = c.id; return c.id; });
     await ev(async (cid) => { const { Sheet } = await import("/src/sheet.js"); Sheet.open(cid); }, id); await wait(300);
+
+    // 7. Warning fixes (2026-12-04): one main button on the sheet, finger-sized steppers and marks,
+    //    trained skills first in the picker, plain words for the dice words (New level only).
+    const sh = await ev(() => { const p = document.querySelector("#screen [data-bot=sheet-play]"); const st = document.querySelector("#screen .hero-top .step"); const r = st && st.getBoundingClientRect(); return { play: !!p && p.classList.contains("btn") && !p.classList.contains("ghost"), step: r ? Math.round(Math.min(r.width, r.height)) : 0 }; });
+    t.ok("sheet: a main 'Play — go to the story' button", sh.play, JSON.stringify(sh));
+    t.ok("sheet: HP/WP −/+ are at least 40 px", sh.step >= 40, JSON.stringify(sh));
+    await ev(async (cid) => { const { Action } = await import("/src/action.js"); const { Store } = await import("/src/store.js"); Action.rollPicker(Store.get(cid)); }, id); await wait(150);
+    const pk = await ev(() => { const c = [...document.querySelectorAll(".modal-card")].pop(); return { q: /\?$/.test(c.querySelector("h3").textContent.trim()), firstAllTrained: [...c.querySelectorAll(":scope .modal-body > .dice-board > .db-tile")].every((b) => b.classList.contains("trained")), more: !!c.querySelector(".db-more") }; });
+    t.ok("roll picker asks a question, trained skills up front, the rest folded (New)", pk.q && pk.firstAllTrained && pk.more, JSON.stringify(pk));
+    await ev(() => [...document.querySelectorAll(".modal-card")].pop().querySelector(".db-tile").click()); await wait(150);
+    const pw = await ev(() => { const l = document.querySelector(".modal-card .plain-words"); return l ? [...l.querySelectorAll(".gloss")].map((g) => g.textContent) : []; });
+    t.ok("roll dialog: plain words for d20 / Bane / Boon (New)", ["d20", "Bane", "Boon"].every((w) => pw.includes(w)), JSON.stringify(pw));
+    await ev(() => document.querySelectorAll(".modal-x").forEach((x) => x.click())); await wait(120);
 
     // 1. A skill roll from the sheet.
     await ev(async (cid) => { const { Roller } = await import("/src/roller.js"); const { Store } = await import("/src/store.js"); const c = Store.get(cid); const sk = Object.keys(c.skills).find((k) => c.skills[k].kind !== "magic") || Object.keys(c.skills)[0]; Roller.skill(cid, sk); }, id);
@@ -94,6 +110,18 @@ module.exports = {
     await wait(500); await page.mouse.click(140, 330); await wait(100);
     t.eq("…a real tap a moment later works", await ev(() => window.__gt), 1);
     await ev(() => { document.querySelectorAll(".modal-x").forEach((x) => x.click()); document.getElementById("gt-open").remove(); }); await wait(120);
+
+    // 8. Start a new story: deletes this story (after a confirm), keeps the heroes, offers Undo.
+    await go("story");
+    const before = await ev(async () => { const { Adventure } = await import("/src/adventure.js"); return Adventure.load().entries.length; });
+    t.ok("a story exists before clearing", before > 0, String(before));
+    t.ok("More holds 'Start a new story'", await ev(() => !!document.querySelector(".adv-bar [data-bot=act-newstory]")));
+    await ev(() => document.querySelector(".adv-bar [data-bot=act-newstory]").click()); await wait(150);
+    await ev(() => document.querySelector(".modal-card [data-bot=confirm-ok]").click()); await wait(250);
+    const after = await ev(async (cid) => { const { Adventure } = await import("/src/adventure.js"); const { Store } = await import("/src/store.js"); const st = Adventure.load(); return { n: st.entries.length + st.scenes.length + st.sessions.length, hero: !!Store.get(cid), undo: !!document.querySelector(".undo-btn") }; }, id);
+    t.ok("…the story is empty, the hero kept, Undo offered", after.n === 0 && after.hero && after.undo, JSON.stringify(after));
+    await ev(() => document.querySelector(".undo-btn").click()); await wait(200);
+    t.eq("Undo brings the story back", await ev(async () => { const { Adventure } = await import("/src/adventure.js"); return Adventure.load().entries.length; }), before);
 
     // 5. The turn dock hides on the Story feed.
     await ev(async (cid) => { const { Combat } = await import("/src/combat.js"); const { Store } = await import("/src/store.js"); const h = Store.get(cid);

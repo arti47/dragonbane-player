@@ -1,7 +1,7 @@
 /* roller.js — Dragonbane Player (ES module split of the former app.js IIFE).
    See CLAUDE.md §5 for the module map. */
 import { Table } from './table.js';
-import { $, CONDITION_BY_MISHAP, DB, Dice, MISHAPS, el, esc } from './core.js';
+import { $, CONDITION_BY_MISHAP, DB, Dice, MISHAPS, el, esc, gloss, glossLine } from './core.js';
 import { ghostTap, modal, showToast } from './ui.js';
 import { d20Svg, dieFaces, emblem, momentArt } from './graphics.js';
 import { icon } from './icons.js';
@@ -39,6 +39,7 @@ export const Roller = {
       if (why) st.after(el(`<p class="roll-why">${why}</p>`));
       try { if (navigator.vibrate) navigator.vibrate(dragon ? [30, 40, 70] : demon ? [90, 50, 90] : success ? 18 : [12, 40, 12]); } catch (_) {}
       if (opts.next !== false) this.nextStep(out);
+      this.plainWords(out.closest(".modal-card"));
     },
     // After a result: one clear way on. The roll is already written into the story; say so, and
     // offer Continue (closes the dialog) — from outside the story, "Continue the story →" goes there.
@@ -58,7 +59,7 @@ export const Roller = {
       };
       (card.querySelector(".modal-body") || card).appendChild(wrap);
     },
-    netLabel(net) { return net > 0 ? `Boon ×${net}` : net < 0 ? `Bane ×${-net}` : "Even (1d20)"; },
+    netLabel(net) { return net > 0 ? `Boon ×${net}` : net < 0 ? `Bane ×${-net}` : "Even"; },
     // ---- Dice table (presentation only) ----
     // The dice you will throw: 1 + |net| d20s (boons keep the lowest, banes the highest).
     tray(net) {
@@ -85,6 +86,21 @@ export const Roller = {
       const card = m.body.parentElement; if (card) card.classList.add("dice-modal");
       if (goBtn) goBtn.dataset.bot = "roll-go";
       if (goBtn && !goBtn.querySelector(".rg-die")) goBtn.insertAdjacentHTML("afterbegin", `<span class="rg-die" aria-hidden="true">${d20Svg()}</span>`);
+      // New players: the game words on this dialog in plain language (kept up to date as results appear).
+      setTimeout(() => this.plainWords(card), 0);
+      if (card && !card._plainObs) { let t = 0; card._plainObs = new MutationObserver((ms) => { if (ms.every((m) => [...m.addedNodes, ...m.removedNodes].every((n) => n.classList && n.classList.contains("plain-words")))) return; clearTimeout(t); t = setTimeout(() => this.plainWords(card), 60); }); card._plainObs.observe(card, { childList: true, subtree: true }); }
+    },
+    // One "plain words" line per roll dialog for New players, naming only the game words on it now.
+    plainWords(card) {
+      if (!card) return;
+      const old = card.querySelector(".plain-words");
+      const text = " " + (card.innerText || "").replace(old ? old.innerText : "", "") + " ";
+      const keys = ["d20", "bane", "boon", "push", "wp", "hp", "d6", "pl"].filter((k) => new RegExp(`(^|[^a-z])${k}([^a-z]|$)`, "i").test(text));
+      if (old && old.dataset.k === keys.join()) return;
+      if (old) old.remove();
+      if (!keys.length) return;
+      const row = (card.querySelector(".dt-net") || {}).parentElement || card.querySelector(".roll-go") || card.querySelector(".modal-body > *");
+      if (row && row.parentElement) { row.insertAdjacentHTML("afterend", glossLine(keys)); const n = card.querySelector(".plain-words"); if (n) n.dataset.k = keys.join(); }
     },
     refresh(charId) {
       // Only re-render the character sheet when it is actually the mounted
@@ -138,7 +154,7 @@ export const Roller = {
         const remaining = (DB.conditions || []).filter((cn) => !curConds[cn.key]);
         const hasSS = curChar?.abilities?.some((a) => a.name === "Sole Survivor") && (curChar?.state?.wp || 0) >= 3;
         if (!success && !demon && !pushedCondition) {
-          const pushWrap = el(`<div class="push-wrap"><p class="stat-line">Push the roll? Choose a condition to suffer, then re-roll:</p></div>`);
+          const pushWrap = el(`<div class="push-wrap"><p class="stat-line">${gloss("push", "Push")} the roll? Choose a condition to suffer, then re-roll:</p></div>`);
           const cw = el(`<div class="chip-wrap"></div>`);
           remaining.forEach((cn) => {
             const chip = el(`<button class="skill-chip push-cond" data-bot="push" data-bot-cond="${cn.key}">${emblem("cond", cn.key, "emb push-emb")}${esc(cn.name)} <span class="stat-line">${cn.attribute}</span></button>`);
@@ -165,7 +181,7 @@ export const Roller = {
           const ffBtn = el(`<button class="btn ghost u-bd-accent" data-bot="fail-forward">🎲 Resolve the failure (D6)</button>`);
           const ffOut = el(`<div class="u-mt15"></div>`);
           ffBtn.onclick = () => { const r = Dice.d(rf.die); const first = r <= rf.firstUpTo; const txt = (first ? ffA : ffB).value.trim() || (first ? "the first cost" : "the second cost"); ffOut.innerHTML = `<p class="stat-line" style="border-left:3px solid var(--accent);padding-left:8px">D${rf.die}=${r}: ${esc(txt)}</p>`; };
-          ffWrap.append(el(`<p class="stat-line u-m0">${esc(rf.text)}</p>`), ffA, ffB, ffBtn, ffOut); result.appendChild(ffWrap);
+          ffWrap.append(el(`<p class="stat-line u-m0">${esc(rf.text)}</p>`), el(glossLine(["d6"])), ffA, ffB, ffBtn, ffOut); result.appendChild(ffWrap);
         }
         if (typeof opts.onRoll === "function") opts.onRoll(success, dragon, demon);
         this.refresh(charId);
@@ -406,8 +422,8 @@ export const Roller = {
           const hasSS = curChar?.abilities?.some(a => a.name === "Sole Survivor") && (curChar?.state?.wp || 0) >= 3;
           // Append real DOM nodes (not outerHTML) so the push handlers survive.
           const pushWrap = el(`<div style="margin-top:10px;padding:8px;background:var(--bg);border-radius:var(--r-sm)"></div>`);
-          const pushHdr = el(`<p class="stat-line u-mb15only"><b>Push roll</b> (mark a condition & re-roll):</p>`);
-          if (!unchosen.length) pushHdr.innerHTML = hasSS ? "<b>Push roll</b> — all six conditions held; only Sole Survivor lets you push:" : "<b>Push roll</b> — all six conditions held; you cannot push.";
+          const pushHdr = el(`<p class="stat-line u-mb15only"><b>${gloss("push", "Push")} roll</b> (mark a condition & re-roll):</p>`);
+          if (!unchosen.length) pushHdr.innerHTML = hasSS ? `<b>${gloss("push", "Push")} roll</b> — all six conditions held; only Sole Survivor lets you push:` : `<b>${gloss("push", "Push")} roll</b> — all six conditions held; you cannot push.`;
           pushWrap.appendChild(pushHdr);
           const cw = el(`<div class="push-conditions" style="display:flex;flex-wrap:wrap;gap:4px"></div>`);
           unchosen.forEach(cn => {
@@ -915,7 +931,7 @@ export const Roller = {
         const hasSS2 = cur2?.abilities?.some(a => a.name === "Sole Survivor") && (cur2?.state?.wp || 0) >= 3;
         if (!success && !demon && !pushedCondition) {
           const pushIntro = remaining.length
-            ? "Push? Choose a condition, then re-roll (WP already spent):"
+            ? `${gloss("push", "Push")}? Choose a condition, then re-roll (WP already spent):`
             : (hasSS2 ? "All six conditions held — only Sole Survivor lets you push (WP already spent):" : "All six conditions held — you cannot push this cast.");
           const pushWrap = el(`<div class="push-wrap"><p class="stat-line">${pushIntro}</p></div>`);
           const cw = el(`<div class="chip-wrap"></div>`);

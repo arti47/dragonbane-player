@@ -914,7 +914,12 @@ export const Sheet = {
       const restBtn = el(`<button class="btn ghost rest-btn rest-one" type="button">${icon("tent", "ic")} Rest${c.state.roundRestUsed || c.state.stretchRestUsed ? ` <span class="rest-used">${[c.state.roundRestUsed ? "round" : "", c.state.stretchRestUsed ? "stretch" : ""].filter(Boolean).join(" · ")} used</span>` : ""}</button>`);
       restBtn.onclick = () => Action.restPicker(c);
       restRow.appendChild(restBtn);
-      top.appendChild(restRow);
+      // The sheet's way back into play: one clear main button (the story is where the game happens).
+      const playBtn = el(`<button class="btn play-btn" type="button" data-bot="sheet-play">${icon("scroll", "ic")} Play — go to the story</button>`);
+      playBtn.onclick = () => Router.go("adventure");
+      restRow.appendChild(playBtn);
+      const vit = top.querySelector(":scope > .hc-core");   // right under HP · crest · WP
+      if (vit && vit.parentElement === top) vit.after(restRow); else top.appendChild(restRow);
       root.appendChild(top);
 
       // Movement — folded away out of combat; opens by itself while a fight is running.
@@ -1087,7 +1092,7 @@ export const Sheet = {
       advMoreRow.append(teachBtn, studyBtn, gainBtn, catchupBtn); advMore.appendChild(advMoreRow);
       skPanel.appendChild(advRow);
       // Filter: all skills / trained only (remembered).
-      let trainedOnly = false; try { trainedOnly = localStorage.getItem("dragonbane.skillFilter") === "trained"; } catch (_) {}
+      let trainedOnly = Settings.level() === "beginner"; try { const f = localStorage.getItem("dragonbane.skillFilter"); if (f) trainedOnly = f === "trained"; } catch (_) {}
       const seg = el(`<div class="seg" role="group" aria-label="Skill filter"><button type="button" data-f="all">All</button><button type="button" data-f="trained">Trained</button></div>`);
       skPanel.appendChild(seg);
       // The dice board: a tile per skill, grouped under the attribute it grows from.

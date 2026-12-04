@@ -4,8 +4,9 @@
    Fight / Next turn · GM calls a rest or session end → Rest / Advance · otherwise
    the screen's main action (New hero, Play, Roll, Ask, Add …). Every action calls
    an existing function — this module adds no rules of its own. */
-import { $, el, esc } from './core.js';
+import { $, el, esc, glossLine } from './core.js';
 import { modal } from './ui.js';
+import { Settings } from './settings.js';
 import { icon } from './icons.js';
 import { emblem } from './graphics.js';
 import { Store } from './store.js';
@@ -79,19 +80,21 @@ export const Action = {
   },
   // "Roll": every skill as a tile, trained first; tap one to roll it.
   rollPicker(h) {
-    const m = modal(`Roll — ${h.identity.name}`);
+    const m = modal(`Which skill does ${h.identity.name} try?`);
     const conds = h.state.conditions || {};
     const baned = new Set((window.DRAGONBANE.conditions || []).filter((cn) => conds[cn.key]).map((cn) => cn.attribute));
-    const grid = el(`<div class="dice-board"></div>`);
+    const grid = el(`<div class="dice-board"></div>`), rest = el(`<div class="dice-board"></div>`);
+    const fold = Settings.level() === "beginner" && Object.values(h.skills).some((v) => v.trained);   // New players: their trained skills first
     Object.entries(h.skills).sort((a, b) => (b[1].trained - a[1].trained) || a[0].localeCompare(b[0])).forEach(([n, v]) => {
       const t = el(`<button type="button" class="db-tile${v.trained ? " trained" : ""}${baned.has(v.attribute) ? " baned" : ""}" data-bot="skill-tile" data-bot-name="${esc(n)}" data-bot-level="${v.level}" data-bot-attr="${v.attribute}" data-bot-baned="${baned.has(v.attribute) ? "1" : ""}" aria-label="Roll ${esc(n)}, ${v.level}">${emblem("attr", v.attribute, "emb db-emb")}<b class="db-lvl">${v.level}</b><span class="db-name">${esc(n)}</span></button>`);
       t.onclick = () => { m.close(); Roller.skill(h.id, n); };
-      grid.appendChild(t);
+      (v.trained || !fold ? grid : rest).appendChild(t);
     });
     m.body.appendChild(grid);
+    if (rest.children.length) { const d = el(`<details class="db-more"><summary>Other skills (${rest.children.length}) — harder, not trained</summary></details>`); d.appendChild(rest); m.body.appendChild(d); }
   },
   restPicker(h) {
-    const m = modal(`Rest — ${h.identity.name}`);
+    const m = modal(`How long does ${h.identity.name} rest?`);
     const row = el(`<div class="rest-pick"></div>`);
     [["round", "Round", "+D6 WP"], ["stretch", "Stretch", "HP · WP · 1 condition"], ["shift", "Shift", "Everything"]].forEach(([k, l, s]) => {
       const b = el(`<button type="button" class="rp-btn">${icon(k === "shift" ? "bed" : "tent", "ic rp-ic")}<b>${l}</b><small>${s}</small></button>`);
@@ -99,6 +102,7 @@ export const Action = {
       row.appendChild(b);
     });
     m.body.appendChild(row);
+    m.body.insertAdjacentHTML("beforeend", glossLine(["wp", "hp", "d6", "stretch", "shift"]));
   },
   init() {
     const b = this.btn(); if (!b) return;
