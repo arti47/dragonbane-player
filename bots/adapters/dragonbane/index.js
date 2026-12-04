@@ -83,6 +83,7 @@ module.exports = {
             if (!(await F.asHero(ctx, p))) return;
             const v = await S.read("hero-vitals");
             const low = v && (+v.hp / +v.hpmax < (ctx.style(p).restBelow || 0.3) || +v.wp / Math.max(1, +v.wpmax) < 0.3);
+            await F.more(ctx);
             const avail = ["try", "note", "quest", "npc", "rest", ...(await S.has("act-ask") ? ["ask"] : []), ...(await S.has("act-inspire") ? ["inspire"] : [])];
             const intent = low && r.chance(0.7) ? "rest" : ctx.intent(p, avail);
             ctx.log(p, `→ ${intent}`);
@@ -138,6 +139,7 @@ module.exports = {
     const done = new Set();
     await ctx.act(leader, "end session", async () => {
       await F.go(ctx, "adventure");
+      await F.more(ctx);
       if (!(await ctx.need(leader, "act-endsession", null, "End session:"))) return;
       if (await S.waitFor("confirm-ok", null, 800)) await S.tap("confirm-ok");
       await F.wait(ctx, 300);
@@ -179,6 +181,7 @@ module.exports = {
 
   // The AI player's driver (npx play-bots drive …).
   drive: DRIVE,
+  ux: require("./ux"),
 
   async story(ctx) { await F.go(ctx, "adventure"); return (await ctx.screen.all("feed-entry")).map((e) => ({ kind: e.kind, text: e.text })); },
 

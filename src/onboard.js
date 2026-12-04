@@ -4,6 +4,7 @@
    (beginners get it automatically; Settings can replay it). Nothing here changes
    a rule — choices only set device settings or call the existing hero makers. */
 import { $, el, esc, uid } from './core.js';
+import { ghostTap } from './ui.js';
 import { icon } from './icons.js';
 import { illo } from './graphics.js';
 import { Settings } from './settings.js';
@@ -28,7 +29,8 @@ export const Onboard = {
       inner.innerHTML = `<div class="ob-dots" aria-hidden="true">${[0, 1, 2].map((i) => `<i class="${i === n ? "on" : i < n ? "done" : ""}"></i>`).join("")}</div>
         <div class="ob-art">${art}</div><h2 id="ob-q" class="ob-q">${q}</h2><div class="ob-cards">${cards}</div>
         <button type="button" class="ob-skip">${skip || "Skip"}</button>`;
-      inner.querySelectorAll(".ob-card").forEach((b) => b.onclick = () => onPick(b.dataset.k));
+      const shownAt = performance.now();   // a double tap on one answer must not also answer the next question
+      inner.querySelectorAll(".ob-card").forEach((b) => b.onclick = (e) => { if (ghostTap(shownAt, e)) return; onPick(b.dataset.k); });
       inner.querySelector(".ob-skip").onclick = () => { done(); Router.go("home"); };
       const first = inner.querySelector(".ob-card"); if (first) first.focus();
     };
@@ -68,6 +70,9 @@ export const Coach = {
   clear() { document.querySelectorAll(".coach-spot, .coach-bubble").forEach((n) => n.remove()); window.removeEventListener("resize", this._place); window.removeEventListener("scroll", this._place); },
   show(i) {
     this.clear();
+    // Never cover a dialog the player has open (e.g. they tapped the seal before the tour began):
+    // wait until it closes, then show this step.
+    if (document.querySelector(".modal-back")) { this._on = true; this.waitModal(() => this.show(i)); return; }
     const s = STEPS[i]; if (!s) { this.end(); return; }
     const target = $(s.sel);
     if (!target) { this.end(); return; }
@@ -75,7 +80,7 @@ export const Coach = {
     try { localStorage.setItem(this.KEY, String(i)); } catch (_) {}
     if (!s.sel.startsWith("#")) target.scrollIntoView({ block: "center" });
     const spot = el(`<div class="coach-spot" aria-hidden="true"></div>`);
-    const bub = el(`<div class="coach-bubble" role="dialog" aria-live="polite"><p>${esc(s.text)}</p><div class="cb-acts"></div><span class="cb-step">${i + 1} / ${STEPS.length}</span></div>`);
+    const bub = el(`<div class="coach-bubble" role="dialog" aria-label="Guided tour, step ${i + 1} of ${STEPS.length}" aria-live="polite"><p>${esc(s.text)}</p><div class="cb-acts"></div><span class="cb-step">${i + 1} / ${STEPS.length}</span></div>`);
     const acts = bub.querySelector(".cb-acts");
     const next = () => this.show(i + 1);
     if (s.fight) {

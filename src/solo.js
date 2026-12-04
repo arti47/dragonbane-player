@@ -201,7 +201,7 @@ export const SoloMode = {
           <div class="field-row" style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
             <div class="u-f1-140">
               <label class="stat-line">Template</label><br>
-              <select id="solo-n-tmpl" class="input u-w100-mt1">
+              <select id="solo-n-tmpl" class="input u-w100-mt1" aria-label="Foe template">
                 ${npcs.map(n => `<option value="${n.name}">${n.name} (${n.hp} HP)</option>`).join("")}
               </select>
             </div>
@@ -223,7 +223,7 @@ export const SoloMode = {
             <b>🎲 NPC Attack Table AI Roller</b>
             <p class="stat-line" style="margin:2px 0 8px 0">Select a combat role to roll their D6 action turn:</p>
             <div class="u-row-wrap">
-              <select id="solo-n-role" class="input" style="flex:1;min-width:160px">
+              <select id="solo-n-role" class="input" style="flex:1;min-width:160px" aria-label="Foe combat role">
                 ${(nat.roles || []).map(r => `<option value="${r}">${r}</option>`).join("")}
               </select>
               <button class="btn" id="solo-n-atk">Roll NPC Attack (D6)</button>

@@ -732,22 +732,35 @@ export const Adventure = {
     bar.className = "adv-bar";
     const st = this.load(); const sc = this.scene(st); const h = this.hero(); const solo = Settings.soloMode();
     bar.appendChild(el(`<p class="ab-q">${sc ? "What do you do?" : "Where does the story go?"}</p>`));
+    // New players get one plain line saying what the main button does.
+    if (Settings.level() === "beginner") bar.appendChild(el(`<p class="ab-hint">${!sc && this.canRun() ? "Start a scene: say where your hero is. Then try things — every roll writes itself into the story below." : sc ? "Try something rolls one of your skills. The result is written into the story." : "Try something rolls one of your skills."}</p>`));
+    // A few choices up front; the rest behind More (Veteran sees everything).
+    const all = Settings.level() === "expert";
     const row = el(`<div class="ab-chips" role="toolbar" aria-label="What do you do?"></div>`);
-    const chip = (k, ic, label, fn, primary) => { const b = el(`<button type="button" class="ab-chip${primary ? " primary" : ""}" data-bot="act-${k}" data-act="${k}">${icon(ic, "ic")}<span>${label}</span></button>`); b.onclick = fn; row.appendChild(b); };
+    const extra = el(`<div class="ab-chips ab-more" role="toolbar" aria-label="More things to do" hidden></div>`);
+    const chip = (k, ic, label, fn, primary, more) => { const b = el(`<button type="button" class="ab-chip${primary ? " primary" : ""}" data-bot="act-${k}" data-act="${k}">${icon(ic, "ic")}<span>${label}</span></button>`); b.onclick = fn; (more && !all ? extra : row).appendChild(b); };
     const needHero = (fn) => () => { const x = this.hero(); if (!x) { showToast("Choose who you play first (top of the screen).", "warn"); return; } fn(x); };
     if (!sc && this.canRun()) chip("scene", "compass", "Start scene", () => this.sceneDialog(), true);
     chip("try", "dice", "Try something", needHero((x) => Action.rollPicker(x)), !!sc);
     if (solo && this._tools.ask) chip("ask", "orb", "Ask", () => this.openTool("ask"));
-    if (solo && this._tools.inspire) chip("inspire", "bulb", "Look for trouble", () => this.openTool("inspire"));
-    if (solo && this._tools.twist) chip("twist", "dragon", "Twist", () => this.openTool("twist"));
+    if (solo && this._tools.inspire) chip("inspire", "bulb", "Look for trouble", () => this.openTool("inspire"), false, true);
+    if (solo && this._tools.twist) chip("twist", "dragon", "Twist", () => this.openTool("twist"), false, true);
     if (this.canRun()) chip("fight", "swords", "Fight", () => this.fightPicker());
-    chip("travel", "tree", "Travel", () => this.openTool("travel"));
-    chip("rest", "tent", "Rest", needHero((x) => this.restPicker(x)));
+    chip("travel", "tree", "Travel", () => this.openTool("travel"), false, true);
+    chip("rest", "tent", "Rest", needHero((x) => this.restPicker(x)), false, true);
     chip("note", "journal", "Note", () => this.noteDialog());
-    if (sc && this.canRun()) chip("endscene", "check", "End scene", () => this.endSceneDialog());
-    if (solo && h) chip("mission", "medal", "Mission +5", () => { Sheet.use(h.id); Sheet.soloMissionMarks(); });
-    if (this.canRun() && st.sessions.length) chip("endsession", "medal", "End session", () => this.endSession());
+    if (sc && this.canRun()) chip("endscene", "check", "End scene", () => this.endSceneDialog(), false, true);
+    if (solo && h) chip("mission", "medal", "Mission +5", () => { Sheet.use(h.id); Sheet.soloMissionMarks(); }, false, true);
+    if (this.canRun() && st.sessions.length) chip("endsession", "medal", "End session", () => this.endSession(), false, true);
+    if (extra.children.length) {
+      const open = !!this._moreOpen;
+      const mb = el(`<button type="button" class="ab-chip ab-more-btn" data-bot="act-more" data-bot-open="${open ? 1 : 0}" aria-expanded="${open}">${icon("dots", "ic")}<span>More</span></button>`);
+      extra.hidden = !open;
+      mb.onclick = () => { this._moreOpen = extra.hidden; extra.hidden = !extra.hidden; mb.setAttribute("aria-expanded", String(!extra.hidden)); mb.dataset.botOpen = extra.hidden ? "0" : "1"; };
+      row.appendChild(mb);
+    }
     bar.appendChild(row);
+    if (extra.children.length) bar.appendChild(extra);
   },
   restPicker(h) {
     const m = modal(`Rest — ${h.identity.name}`);

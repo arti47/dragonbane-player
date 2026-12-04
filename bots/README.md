@@ -52,3 +52,19 @@ npx play-bots drive journal
 (package.json and the lock file are not touched). No network → it keeps the installed copy.
 `PLAY_BOTS_LATEST=0` skips it. `npm run bots:update` also moves the lock file's commit (the
 fallback for `npm ci`); commit `package-lock.json` after it.
+
+**UX bots (is the app easy to use?).** `adapters/dragonbane/ux.js` lists six things a newcomer does
+from a first launch: the first roll with the tour, starting a scene and trying something, a roll
+from the sheet, writing a note, one fight turn, and a rest. Each has a budget. It also lists the
+game words a newcomer won't know. Personas from play-bots play them by visible label:
+
+```
+npm run bots:ux          # quick: newbie, impatient, rules veteran, large text
+npm run bots:ux:all      # all 21 personas
+npx play-bots ux --tasks first-roll --personas child
+```
+
+Report: `bots/reports/ux/index.html` (stuck points ranked, with pictures; ease score and its
+trend). For a newcomer playing from the screen only, ask Claude Code: *"use the ux-stranger agent
+as a total newbie: make a hero and play one scene"*. When you add a screen or change a label a task
+taps, update `ux.js`.

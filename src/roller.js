@@ -2,8 +2,9 @@
    See CLAUDE.md §5 for the module map. */
 import { Table } from './table.js';
 import { $, CONDITION_BY_MISHAP, DB, Dice, MISHAPS, el, esc } from './core.js';
-import { modal, showToast } from './ui.js';
+import { ghostTap, modal, showToast } from './ui.js';
 import { d20Svg, dieFaces, emblem, momentArt } from './graphics.js';
+import { icon } from './icons.js';
 import { resolveCanonicalSpell, resolveEquippedWeapons } from './rules.js';
 import { applyFearResult, applyInvoluntaryConditionTo, armorBanedSkills, damageHero, effWpMax, equippedArmor, equippedHelmet, normalizeInventory } from './derived.js';
 import { Magic, Settings } from './settings.js';
@@ -24,7 +25,8 @@ export const Roller = {
     // Dice flourish: a d20 "stage" at the top of a result — the kept die tumbles in,
     // the stage washes green/red, Dragon glows gold, Demon shakes; plus a haptic
     // buzz where supported. Purely visual: the result text below is unchanged.
-    stage(out, used, target, success, dragon, demon) {
+    // opts.next: false when the dialog already has its own way on (a hit's Roll Damage button).
+    stage(out, used, target, success, dragon, demon, opts = {}) {
       if (!out) return;
       const kind = dragon ? "dragon" : demon ? "demon" : success ? "ok" : "bad";
       const st = el(`<div class="roll-stage ${success ? "ok" : "bad"} ${kind}" aria-hidden="true" data-bot="roll-result" data-bot-roll="${used}" data-bot-target="${esc(String(target ?? ""))}" data-bot-outcome="${kind}" data-bot-dice="${[...out.querySelectorAll(".dice-faces .die")].map((d) => d.textContent.trim()).join(",")}">${momentArt(kind)}<div class="d20 tumble">${d20Svg()}<span class="d20-n">${used}</span></div>${target != null ? `<div class="roll-vs">vs ${target}</div>` : ""}</div>`);
@@ -36,6 +38,25 @@ export const Roller = {
       const why = Table.explain(used, target, success, dragon, demon);
       if (why) st.after(el(`<p class="roll-why">${why}</p>`));
       try { if (navigator.vibrate) navigator.vibrate(dragon ? [30, 40, 70] : demon ? [90, 50, 90] : success ? 18 : [12, 40, 12]); } catch (_) {}
+      if (opts.next !== false) this.nextStep(out);
+    },
+    // After a result: one clear way on. The roll is already written into the story; say so, and
+    // offer Continue (closes the dialog) — from outside the story, "Continue the story →" goes there.
+    // Pushing, resolving a failure or rolling damage stay as the other choices; ✕ still just closes.
+    nextStep(out) {
+      const card = out && out.closest(".modal-card"); if (!card) return;
+      card.querySelectorAll(".roll-next").forEach((n) => n.remove());
+      const route = (document.getElementById("screen") || {}).dataset?.route || "";
+      let touring = false; try { const c = localStorage.getItem("dragonbane.coach"); touring = c != null && c !== "done"; } catch (_) {}
+      const toStory = !touring && !["adventure", "story", "party", "gm"].includes(route);
+      const wrap = el(`<div class="roll-next"><p class="rn-saved">${icon("check", "ic")} Written into your story</p><button type="button" class="btn block rn-go" data-bot="roll-continue">${toStory ? "Continue the story →" : "Continue"}</button></div>`);
+      const shownAt = performance.now();
+      wrap.querySelector(".rn-go").onclick = (e) => {
+        if (ghostTap(shownAt, e)) return;   // the second half of a double tap on Roll isn't a Continue
+        const x = card.querySelector("[data-bot=modal-close]"); if (x) x.click();
+        if (toStory) document.dispatchEvent(new CustomEvent("db:go", { detail: "adventure" }));
+      };
+      (card.querySelector(".modal-body") || card).appendChild(wrap);
     },
     netLabel(net) { return net > 0 ? `Boon ×${net}` : net < 0 ? `Bane ×${-net}` : "Even (1d20)"; },
     // ---- Dice table (presentation only) ----
@@ -364,7 +385,7 @@ export const Roller = {
         if ((crit || fumble) && !(c.skills?.[skillName]?.mark)) outcomeHtml += `<p class="stat-line" style="color:var(--ok);margin:4px 0 0 0">★ Auto-marked ${esc(skillName)} for advancement</p>`;
         outcomeHtml += `</div>`;
         out.innerHTML = outcomeHtml;
-        this.stage(out, r.used, target, success, crit, fumble);
+        this.stage(out, r.used, target, success, crit, fumble, { next: !success });
         Table.logRoll({ charId, kind: "attack", label: (weapon && weapon.name ? weapon.name : "Attack"), target, roll: r.used, success, dragon: crit, demon: fumble });
 
         // Demon (nat 20) on a weapon attack → roll the fumble table (melee vs ranged).
@@ -377,7 +398,8 @@ export const Roller = {
           }
         }
 
-        if (!crit && !fumble && !isPush) {
+        // Only a failed roll can be pushed (a hit, a Dragon or a Demon cannot).
+        if (!success && !crit && !fumble && !isPush) {
           const curChar = Store.get(charId) || c;
           const curConds = curChar?.state?.conditions || {};
           const unchosen = (DB.conditions||[]).filter(cn => !curConds[cn.key]);
@@ -461,9 +483,10 @@ export const Roller = {
           rollDmgBtn.style.opacity = "1";
           rollDmgBtn.style.cursor = "pointer";
           rollDmgBtn.textContent = `Roll Damage (${esc(weapon.damage)}${bonusDie ? " +" + bonusDie : ""})`;
-          rollDmgBtn.className = "btn secondary block";
+          rollDmgBtn.className = "btn block";   // the hit's way on: the main button, and in view on a small phone
           rollDmgBtn.style.background = "";
           rollDmgBtn.style.color = "";
+          requestAnimationFrame(() => { try { rollDmgBtn.scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch (_) {} });
         } else {
           rollDmgBtn.disabled = true;
           rollDmgBtn.style.opacity = "0.4";
@@ -584,7 +607,7 @@ export const Roller = {
         const ok = d <= w.skill;
         const crit = d === 1; const fumble = d === 20;
         out.innerHTML = `<p class="outcome ${ok ? "ok" : "bad"}" style="font-size:var(--fs-2xl);margin-top:12px">${crit ? "🐉 Dragon Critical Hit!" : fumble ? "👿 Demon Fumble!" : ok ? "Hit!" : "Miss!"} (rolled ${d} vs ${w.skill})</p>`;
-        this.stage(out, d, w.skill, ok, crit, fumble);
+        this.stage(out, d, w.skill, ok, crit, fumble, { next: !ok });
         if (dmgBtn) {
           dmgBtn.disabled = !ok;
           dmgBtn.style.opacity = ok ? "1" : "0.4";

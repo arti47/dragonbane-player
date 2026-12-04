@@ -3,6 +3,19 @@
 import { $, Dice, el, esc } from './core.js';
 
 let __modalSeq = 0;
+// Ghost taps: the second half of a quick double tap lands on whatever just appeared under the
+// finger (a dialog's first button, the next question, Continue). ghostTap(shownAt, ev) is true for
+// a click that is the second tap of a double tap at the same spot, made right after something new
+// appeared — swallow those. Programmatic clicks and ordinary taps are never affected.
+const downs = [];
+window.addEventListener("pointerdown", (e) => { downs.push({ t: performance.now(), x: e.clientX, y: e.clientY }); if (downs.length > 3) downs.shift(); }, true);
+export function ghostTap(shownAt, e) {
+  if (!e || !e.isTrusted || downs.length < 2) return false;
+  const cur = downs[downs.length - 1], prev = downs[downs.length - 2], now = performance.now();
+  return now - shownAt < 300 && prev.t <= shownAt && cur.t - prev.t < 250 && Math.abs(cur.x - prev.x) < 30 && Math.abs(cur.y - prev.y) < 30;
+}
+export function guardGhost(node) { const shownAt = performance.now(); node.addEventListener("click", (e) => { if (ghostTap(shownAt, e)) { e.stopPropagation(); e.preventDefault(); } }, true); return node; }
+
 export function modal(title) {
     const titleId = "modal-title-" + (++__modalSeq);
     const back = el(`<div class="modal-back"></div>`);
@@ -16,6 +29,7 @@ export function modal(title) {
     // Remember what had focus so it can be restored when the dialog closes.
     const prevFocus = document.activeElement;
     document.body.appendChild(back);
+    guardGhost(back);
     // Size the overlay to the *visible* viewport (excludes the mobile browser
     // toolbar), so the bottom-anchored sheet never slips off-screen. Falls back
     // to the CSS dvh/vh rules when visualViewport is unavailable.

@@ -9,3 +9,5 @@ node_modules/
 bots/reports/
 bots/.drive/
 bots/walkthrough-out/
+# play-bots
+bots/.ux-drive/

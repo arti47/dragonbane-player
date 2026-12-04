@@ -130,6 +130,7 @@ async function beat(ctx, p) {
     if (!(await F.asHero(c, p))) return;
     const v = await S.read("hero-vitals");
     const low = v && (+v.hp / +v.hpmax < (c.style(p).restBelow || 0.3) || +v.wp / Math.max(1, +v.wpmax) < 0.3);
+    await F.more(c);
     const avail = ["try", "note", "quest", "npc", "rest", ...(await S.has("act-ask") ? ["ask"] : []), ...(await S.has("act-inspire") ? ["inspire"] : [])];
     const intent = low && r.chance(0.7) ? "rest" : c.intent(p, avail);
     c.log(p, `→ ${intent}`);
@@ -236,6 +237,7 @@ async function endSession(ctx, leader, players) {
   await ctx.act(leader, "end session", async (c) => {
     const S = c.screen;
     await F.go(c, "adventure");
+    await F.more(c);
     if (!(await c.need(leader, "act-endsession", null, "End session:"))) return;
     if (await S.waitFor("confirm-ok", null, 800)) await S.tap("confirm-ok");
     await F.wait(c, 300);

@@ -197,6 +197,9 @@ async function trySkill(ctx, bot) {
   if (res) await rollWritten(ctx, bot, ["roll"], `${t.name} roll`);
 }
 
+// The Story prompt bar keeps a few choices up front and the rest behind More: open it when closed.
+async function more(ctx) { const S = ctx.screen; if (await S.has("act-more", { open: "0" })) { await S.tap("act-more", { open: "0" }); await wait(ctx, 80); } }
+
 async function oracle(ctx, bot) {
   const S = ctx.screen, r = ctx.rng;
   if (!(await S.has("act-ask"))) return;
@@ -216,6 +219,7 @@ async function oracle(ctx, bot) {
 
 async function inspire(ctx, bot) {
   const S = ctx.screen;
+  await more(ctx);
   if (!(await S.has("act-inspire"))) return;
   await S.tap("act-inspire");
   await ctx.need(bot, "inspire-roll", null, "Look for trouble:");
@@ -251,6 +255,7 @@ async function npc(ctx, bot) {
 // Rest: the picker must grey out a round / stretch rest already used this shift.
 async function rest(ctx, bot, kind) {
   const S = ctx.screen, r = ctx.rng;
+  await more(ctx);
   if (!(await ctx.need(bot, "act-rest", null, "Rest:"))) return;
   const clock = await S.read("clock"); const idx = +clock.day * 4 + +clock.shift;
   const who = ((await S.read("hero-vitals")) || {}).name || "?";
@@ -287,7 +292,7 @@ async function rest(ctx, bot, kind) {
 async function passShift(ctx, bot, via = "clock") {
   const S = ctx.screen;
   const before = await S.read("clock");
-  if (via === "travel") { if (!(await ctx.need(bot, "act-travel", null, "Travel:"))) return; await ctx.need(bot, "travel-shift", null, "Travel one shift:"); }
+  if (via === "travel") { await more(ctx); if (!(await ctx.need(bot, "act-travel", null, "Travel:"))) return; await ctx.need(bot, "travel-shift", null, "Travel one shift:"); }
   else { await S.tap("clock"); await ctx.need(bot, "pass-shift", null, "Pass a shift:"); }
   await S.closeDialogs(); await wait(ctx, 150);
   const after = await S.read("clock");
@@ -502,4 +507,4 @@ async function advancementDialogs(ctx, bot, players) {
   return done;
 }
 
-module.exports = { wait, go, route, feed, lastEntry, asHero, makeHero, wizard, rollDialog, trySkill, oracle, inspire, note, quest, npc, rest, passShift, startScene, endScene, startFight, runFight, heroTurn, foeTurn, deathRoll, advancementDialogs, advanceOne, stat, report };
+module.exports = { wait, more, go, route, feed, lastEntry, asHero, makeHero, wizard, rollDialog, trySkill, oracle, inspire, note, quest, npc, rest, passShift, startScene, endScene, startFight, runFight, heroTurn, foeTurn, deathRoll, advancementDialogs, advanceOne, stat, report };

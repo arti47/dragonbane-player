@@ -2388,7 +2388,7 @@ textarea.ruled { line-height: 1.55rem; padding-top: 6px; background-image: repea
 .ms-btn { flex: 1 1 0; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: none; background: none; border-radius: var(--r-pill);
   font-family: var(--font-heading); font-size: var(--fs-md); color: var(--ink-soft); cursor: pointer; }
 .ms-btn.on { background: var(--accent); color: var(--on-accent); box-shadow: inset 0 0 0 1.5px var(--gold-leaf); }
-.ms-btn.off { opacity: .72; }
+.ms-btn.off { color: var(--ink-soft); }
 .ms-plus { font-weight: 700; color: var(--accent-ink); }
 .ms-ic { width: 18px; height: 18px; }
 /* Story chooser */
@@ -2999,7 +2999,7 @@ details.rule-accordion > summary.school-summary { flex-wrap: wrap; }
   border-radius: var(--r-lg); border: 1px solid color-mix(in srgb, var(--gold) 55%, var(--line)); background: color-mix(in srgb, var(--bg-panel) 95%, transparent); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); box-shadow: 0 -4px 16px var(--shadow); }
 @media (min-width: 1024px) { .adv-bar { bottom: 16px; } }
 .ab-q { margin: 0 4px 6px; font-family: var(--font-heading); font-size: var(--fs-lg); color: var(--accent-ink); }
-.ab-chips { display: flex; gap: 6px; overflow-x: auto; scroll-snap-type: x proximity; padding-bottom: 2px; scrollbar-width: thin; }
+.ab-chips { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 2px; }   /* wraps: nothing hides off the right edge */
 .ab-chip { flex: none; scroll-snap-align: start; display: inline-flex; align-items: center; gap: 6px; min-height: 42px; padding: 6px 12px; border-radius: var(--r-pill); border: 1px solid var(--line); background: var(--card-bg); color: var(--ink); font: inherit; font-family: var(--font-heading); cursor: pointer; white-space: nowrap; }
 .ab-chip .ic { width: 18px; height: 18px; color: var(--accent-ink); }
 .ab-chip.primary { background: var(--accent); color: var(--on-accent); border-color: var(--gold-leaf); }
@@ -3042,3 +3042,13 @@ details.rule-accordion > summary.school-summary { flex-wrap: wrap; }
 /* Power from the Body die chips: the label stays on one line (D10–D20 wrapped digit by digit). */
 .pfb-die { white-space: nowrap; min-width: 0; padding-left: 4px; padding-right: 4px; gap: 2px; }
 .pfb-die .die-shape { width: 16px; height: 16px; flex: none; }
+
+/* After a roll: one clear way on (Roller.nextStep) — pinned to the bottom of the dialog. */
+.roll-next { position: sticky; bottom: 0; margin: 14px -16px -16px; padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); background: var(--bg-panel); border-top: 1px solid var(--line); box-shadow: 0 -6px 14px var(--shadow); z-index: 2; }
+.rn-saved { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; font-size: var(--fs-sm); color: var(--good); }
+.rn-saved .ic { width: 16px; height: 16px; }
+.rn-go { min-height: 48px; font-size: var(--fs-lg); }
+.ab-hint { margin: -2px 4px 8px; font-size: var(--fs-sm); color: var(--ink-soft); }
+.ab-more { margin-top: 6px; }
+.ab-more[hidden] { display: none; }
+.ab-more-btn[aria-expanded="true"] { background: var(--tint-accent); }

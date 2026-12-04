@@ -247,6 +247,9 @@ export const Table = {
     const { s, cur, isMine, myCbs } = this.myCombatant();
     d.innerHTML = "";
     if (!s) { d.hidden = true; return; }
+    // The Story feed's fight card already shows your turn (Attack · Cast · Move · Other · End turn):
+    // a second turn card docked on top of it would cover its buttons.
+    if (($("#screen") || {}).dataset?.route === "adventure") { d.hidden = true; document.documentElement.style.setProperty("--dock-h", "0px"); return; }
     if (isMine) {
       const c = Store.get(cur.charId); if (!c) { d.hidden = true; return; }
       const key = `${s.round}:${cur.id}`;
@@ -336,6 +339,7 @@ export const Table = {
     if (!this.refs.length) this.loadLocal();
     this.applyBeginner();
     window.addEventListener("db:changed", () => this.changed());
+    window.addEventListener("screen:mounted", () => setTimeout(() => this.renderTurn(), 0));   // the dock hides on the Story feed
     window.addEventListener("storage", (e) => { if (e.key === this.LOCAL_KEY || e.key === this.LOG_KEY || e.key === "dragonbane.combat") { this.loadLocal(); this.changed(); } });
     this.render();
   },

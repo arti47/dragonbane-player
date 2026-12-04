@@ -307,7 +307,7 @@ export const Combat = {
         : Store.list();
       if (heroes.length) {
         const heroRow = el(`<div class="inv-add"></div>`);
-        const sel = el(`<select></select>`); sel.appendChild(el(`<option value="">Add a hero…</option>`));
+        const sel = el(`<select aria-label="Add a hero"></select>`); sel.appendChild(el(`<option value="">Add a hero…</option>`));
         heroes.forEach((h) => sel.appendChild(el(`<option value="${esc(h.id)}">${esc(h.identity.name)}</option>`)));
         if (window._combatAddSelections.hero) sel.value = window._combatAddSelections.hero;
         sel.onchange = () => { window._combatAddSelections.hero = sel.value; };
@@ -328,7 +328,7 @@ export const Combat = {
       const monsters = typeof DRAGONBANE_MONSTERS !== "undefined" ? DRAGONBANE_MONSTERS : [];
       if (monsters.length) {
         const monRow = el(`<div class="inv-add"></div>`);
-        const monSel = el(`<select></select>`); monSel.appendChild(el(`<option value="">Add Bestiary monster…</option>`));
+        const monSel = el(`<select aria-label="Add a Bestiary monster"></select>`); monSel.appendChild(el(`<option value="">Add Bestiary monster…</option>`));
         monsters.forEach((m) => monSel.appendChild(el(`<option value="${esc(m.id)}">${esc(m.name)} (HP ${m.hp})</option>`)));
         if (window._combatAddSelections.monster) monSel.value = window._combatAddSelections.monster;
         monSel.onchange = () => { window._combatAddSelections.monster = monSel.value; };
@@ -348,7 +348,7 @@ export const Combat = {
       const npcs = typeof DRAGONBANE_NPCS !== "undefined" ? DRAGONBANE_NPCS : [];
       if (npcs.length) {
         const rNpcRow = el(`<div class="inv-add"></div>`);
-        const rNpcSel = el(`<select></select>`); rNpcSel.appendChild(el(`<option value="">Add Rulebook NPC / Animal…</option>`));
+        const rNpcSel = el(`<select aria-label="Add a rulebook NPC or animal"></select>`); rNpcSel.appendChild(el(`<option value="">Add Rulebook NPC / Animal…</option>`));
         npcs.forEach((n) => rNpcSel.appendChild(el(`<option value="${esc(n.id)}">${esc(n.name)} (HP ${n.hp})</option>`)));
         if (window._combatAddSelections.npc) rNpcSel.value = window._combatAddSelections.npc;
         rNpcSel.onchange = () => { window._combatAddSelections.npc = rNpcSel.value; };

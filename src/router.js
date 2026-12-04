@@ -58,6 +58,7 @@ export const Router = {
       window.scrollTo(0, 0);
       this.updateBadges();
       Action.update();
+      try { window.dispatchEvent(new Event("screen:mounted")); } catch (_) {}   // e.g. the turn dock hides on the Story feed
     },
     setActive(grp) {
       document.querySelectorAll("#app-nav button[data-route]").forEach((b) => {
