@@ -57,7 +57,10 @@ export const Roller = {
         const x = card.querySelector("[data-bot=modal-close]"); if (x) x.click();
         if (toStory) document.dispatchEvent(new CustomEvent("db:go", { detail: "adventure" }));
       };
-      (card.querySelector(".modal-body") || card).appendChild(wrap);
+      // Right after the outcome: a screen reader hears the result, then Continue, then the other choices.
+      // (Sticky: on a short screen it stays pinned to the bottom of the dialog.)
+      const anchor = out.querySelector(".outcome") || out.querySelector(".roll-why") || out.querySelector(".roll-stage");
+      if (anchor) anchor.after(wrap); else (card.querySelector(".modal-body") || card).appendChild(wrap);
     },
     netLabel(net) { return net > 0 ? `Boon ×${net}` : net < 0 ? `Bane ×${-net}` : "Even"; },
     // ---- Dice table (presentation only) ----

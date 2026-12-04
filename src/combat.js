@@ -2,7 +2,7 @@
    See CLAUDE.md §5 for the module map. */
 import { Table } from './table.js';
 import { cardPips, creatureType, crest, emblem, hourglass, illo } from './graphics.js';
-import { $, DB, Dice, el, esc, helpBox, sectionTitle, uid } from './core.js';
+import { $, DB, Dice, el, esc, glossFor, helpBox, sectionTitle, uid } from './core.js';
 import { icon } from './icons.js';
 import { confirmModal, modal, showToast, showUndoToast } from './ui.js';
 import { resolveEquippedWeapons } from './rules.js';
@@ -141,6 +141,7 @@ export const Combat = {
       const l = el(`<div class="pick-list"></div>`);
       items.forEach(([t, sub, fn]) => { const b = el(`<button type="button" class="pick-row" data-bot="pick-row" data-bot-name="${esc(t)}"><b>${esc(t)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</button>`); b.onclick = () => { m.close(); fn(); }; l.appendChild(b); });
       m.body.appendChild(l);
+      m.body.insertAdjacentHTML("beforeend", glossFor(items.map((x) => x[1] || "").join(" ")));   // New players: what D6 / WP mean
     },
     // "Other" on a hero's turn: everything that isn't attack / cast / move.
     otherMenu(cb, h) {

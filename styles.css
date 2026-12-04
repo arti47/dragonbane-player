@@ -3046,7 +3046,7 @@ details.rule-accordion > summary.school-summary { flex-wrap: wrap; }
 .pfb-die .die-shape { width: 16px; height: 16px; flex: none; }
 
 /* After a roll: one clear way on (Roller.nextStep) — pinned to the bottom of the dialog. */
-.roll-next { position: sticky; bottom: 0; margin: 14px -16px -16px; padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); background: var(--bg-panel); border-top: 1px solid var(--line); box-shadow: 0 -6px 14px var(--shadow); z-index: 2; }
+.roll-next { position: sticky; bottom: 0; margin: 12px 0; padding: 10px 0 calc(10px + env(safe-area-inset-bottom)); background: var(--bg-panel); border-top: 1px solid var(--line); box-shadow: 0 -6px 12px -6px var(--shadow); z-index: 2; }
 .rn-saved { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; font-size: var(--fs-sm); color: var(--good); }
 .rn-saved .ic { width: 16px; height: 16px; }
 .rn-go { min-height: 48px; font-size: var(--fs-lg); }
@@ -3068,3 +3068,5 @@ body:not(.lvl-beginner) .plain-words { display: none; }
 .db-more > summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; color: var(--ink-soft); }
 
 h3.af-who.af-q { font: inherit; font-weight: 600; margin: 0 0 8px; color: var(--ink); }
+.adv-start { display: flex; gap: 6px; align-items: center; justify-content: center; margin: 10px 0 0; color: var(--ink-soft); text-align: center; }
+.adv-start .ic { width: 18px; height: 18px; flex: none; }

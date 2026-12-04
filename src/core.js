@@ -112,6 +112,7 @@ export const GLOSSARY = {
 const PLAIN = { hp: ["HP", "health"], wp: ["WP", "willpower, spent on magic and abilities"], d20: ["d20", "a twenty-sided die"], d6: ["D6", "a six-sided die"],
   bane: ["Bane", "a harder roll"], boon: ["Boon", "an easier roll"], push: ["Push", "try again at a cost"], shift: ["shift", "a quarter of a day"],
   stretch: ["stretch", "about fifteen minutes"], initiative: ["initiative", "turn order"], pl: ["PL", "power level"], ferocity: ["Ferocity", "attacks each turn"] };
+export const glossFor = (text, keys = Object.keys(PLAIN)) => { const t = " " + String(text || "") + " "; const k = keys.filter((x) => new RegExp(`(^|[^a-z])${PLAIN[x][0]}([^a-z]|$)`, "i").test(t)); return k.length ? glossLine(k) : ""; };
 export const glossLine = (keys) => `<p class="plain-words">${keys.filter((k) => PLAIN[k]).map((k) => `${gloss(k, PLAIN[k][0])} = ${PLAIN[k][1]}`).join(" · ")}</p>`;
 
 export const gloss = (term, label) => `<span class="gloss" data-gloss="${esc(term)}" title="${esc(GLOSSARY[term] || "")}" role="button" tabindex="0">${esc(label != null ? label : term)}</span>`;

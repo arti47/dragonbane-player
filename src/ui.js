@@ -14,6 +14,11 @@ export function ghostTap(shownAt, e) {
   const cur = downs[downs.length - 1], prev = downs[downs.length - 2], now = performance.now();
   return now - shownAt < 300 && prev.t <= shownAt && cur.t - prev.t < 250 && Math.abs(cur.x - prev.x) < 30 && Math.abs(cur.y - prev.y) < 30;
 }
+// …and the reverse: a dialog closed by a tap shields the page beneath for a moment, so the second
+// half of a double tap on its last button doesn't land on whatever was under it.
+let shield = null;
+window.addEventListener("click", (e) => { if (!shield || !e.isTrusted) return; const cur = downs[downs.length - 1]; if (performance.now() < shield.until && cur && Math.abs(cur.x - shield.x) < 30 && Math.abs(cur.y - shield.y) < 30 && cur.t > shield.t) { e.stopPropagation(); e.preventDefault(); } shield = null; }, true);
+function shieldAfterClose() { const d = downs[downs.length - 1]; if (d && performance.now() - d.t < 400) shield = { until: performance.now() + 250, x: d.x, y: d.y, t: d.t }; }
 export function guardGhost(node) { const shownAt = performance.now(); node.addEventListener("click", (e) => { if (ghostTap(shownAt, e)) { e.stopPropagation(); e.preventDefault(); } }, true); return node; }
 
 export function modal(title) {
@@ -47,6 +52,7 @@ export function modal(title) {
       if (vv) { vv.removeEventListener("resize", fit); vv.removeEventListener("scroll", fit); }
       document.removeEventListener("keydown", onKey, true);
       back.remove();
+      shieldAfterClose();
       // Restore focus to the control that opened the dialog (a11y).
       if (prevFocus && typeof prevFocus.focus === "function" && document.contains(prevFocus)) prevFocus.focus();
       if (typeof back._onClose === "function") back._onClose();

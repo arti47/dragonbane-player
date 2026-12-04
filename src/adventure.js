@@ -719,7 +719,7 @@ export const Adventure = {
       box.className = "adv-scene empty"; box.dataset.bot = "scene"; box.dataset.botPlace = "";
       box.appendChild(el(`<div class="as-art" aria-hidden="true">${illo(st.entries.length ? "quill" : "dragon")}</div>`));
       box.appendChild(el(`<p class="as-line">${st.entries.length ? "Between scenes." : "Your adventure starts here."}</p>`));
-      if (this.canRun()) { const b = el(`<button class="btn ghost block adv-start" data-bot="start-scene">${icon("compass", "ic")} Start a scene</button>`); b.onclick = () => this.sceneDialog(); box.appendChild(b); }
+      if (this.canRun()) box.appendChild(el(`<p class="adv-start">${icon("compass", "ic")} Tap <b>Start scene</b> below to say where your hero is.</p>`));   // one Start button: the prompt bar's (thumb reach)
       else box.appendChild(el(`<p class="stat-line">The GM sets the scene.</p>`));
       return;
     }
@@ -827,7 +827,7 @@ export const Adventure = {
     else if (cur.kind === "hero" && cur.charId && (mine.has(cur.charId) || gm)) {
       const h = Store.get(cur.charId);
       if (h) {
-        body.appendChild(el(`<p class="af-who"><b>${esc(h.identity.name)}'s turn</b> — a move and one action.</p>`));
+        body.appendChild(el(`<p class="af-who"><b>${esc(h.identity.name)}'s ${cur.isArmyOfOneSecondary ? "second turn" : "turn"}</b>${cur.isArmyOfOneSecondary ? " (Army of One)" : ""} — a move and one action.</p>`));
         if (h.state.hp <= 0) { const d = el(`<button class="btn block danger-ghost" data-bot="death-roll">${icon("skull", "ic")} Death roll</button>`); d.onclick = () => Sheet.deathRollModal(h.id); body.appendChild(d); }
         else body.appendChild(Combat.turnActions(cur, h));
         const end = el(`<button type="button" class="btn block af-end" data-bot="end-turn">✓ End turn</button>`); end.onclick = () => Combat.endTurn(cur.id); body.appendChild(end);

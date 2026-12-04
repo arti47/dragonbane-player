@@ -24,8 +24,11 @@ export const Onboard = {
     document.body.appendChild(ov);
     document.documentElement.classList.add("ob-open");
     const inner = ov.querySelector(".ob-inner");
-    const done = () => { ov.remove(); document.documentElement.classList.remove("ob-open"); try { localStorage.setItem(this.KEY, "1"); } catch (_) {} };
+    const done = () => { ov.remove(); document.documentElement.classList.remove("ob-open"); try { localStorage.setItem(this.KEY, "1"); localStorage.removeItem("dragonbane.onboardStep"); } catch (_) {} };
+    // A reload part-way through picks up at the same question (the earlier answers are already saved).
+    const at = (n) => { try { localStorage.setItem("dragonbane.onboardStep", String(n)); } catch (_) {} };
     const step = (n, art, q, cards, onPick, skip) => {
+      at(n);
       inner.innerHTML = `<div class="ob-dots" aria-hidden="true">${[0, 1, 2].map((i) => `<i class="${i === n ? "on" : i < n ? "done" : ""}"></i>`).join("")}</div>
         <div class="ob-art">${art}</div><h2 id="ob-q" class="ob-q">${q}</h2><div class="ob-cards">${cards}</div>
         <button type="button" class="ob-skip">${skip || "Skip"}</button>`;
@@ -40,6 +43,9 @@ export const Onboard = {
     const s2 = () => step(1, illo("swords"), "How will you play?",
       card("solo", "compass", "Solo", "The app is the world") + card("group", "people", "With a GM", "Friends at a table") + card("gm", "dice", "I'm the GM", "Run the game"),
       (k) => { Settings.set("soloMode", k === "solo"); if (k === "gm") Settings.set("gmScreen", true); s3(); });
+    let resume = 0; try { resume = +localStorage.getItem("dragonbane.onboardStep") || 0; } catch (_) {}
+    if (resume === 2) return s3();
+    if (resume === 1) return s2();
     step(0, illo("dragon"), "Welcome, adventurer. How well do you know Dragonbane?",
       card("beginner", "sparkle", "New to it", "Show me everything") + card("standard", "book", "Played a little", "Keep it simple") + card("expert", "medal", "Veteran", "Every option, always"),
       (k) => { Settings.setLevel(k); Table.applyBeginner(); if (k === "beginner") Coach.arm(); s2(); });

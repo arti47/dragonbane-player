@@ -118,6 +118,12 @@ module.exports = {
     { kind: "no-primary", screen: "Skills" },
     // The hero card sits at the top of the sheet; the sheet's thumb action is the docked seal (bottom centre).
     { kind: "out-of-thumb", screen: "Hero" },
+    // The Magic tab lists your spells: reading one of several equal cards is the point.
+    { kind: "choice-overload", screen: "Magic" }, { kind: "no-primary", screen: "Magic" },
+    // A reload closes an open dialog (the roll is already written into the story); the persona's own reload is noted, not a fault.
+    { kind: "lost-place", screen: "›" },
+    // The Story feed reads top to bottom; its fight card sits pinned at the end, after the story so far.
+    { kind: "late-in-reading-order", screen: "^📜Story$" },
   ],
   // The persona's level → the app's own experience level (New / Some / Veteran).
   level: (lvl) => `(() => { try { localStorage.setItem("dragonbane.settings", JSON.stringify(Object.assign(JSON.parse(localStorage.getItem("dragonbane.settings") || "{}"), { level: ${JSON.stringify({ new: "beginner", some: "standard", veteran: "expert" }[lvl] || "beginner")} }))); } catch (_) {} })();`,

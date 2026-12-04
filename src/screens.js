@@ -1,7 +1,7 @@
 /* screens.js — Dragonbane Player (ES module split of the former app.js IIFE).
    See CLAUDE.md §5 for the module map. */
 import { Table } from './table.js';
-import { $, CORE_SCHOOLS, DB, MAGICX, el, esc, helpBox, sectionTitle } from './core.js';
+import { $, CORE_SCHOOLS, DB, MAGICX, el, esc, glossLine, helpBox, sectionTitle } from './core.js';
 import { confirmModal, promptModal, showToast } from './ui.js';
 import { Magic, Settings } from './settings.js';
 import { Store } from './store.js';
@@ -145,6 +145,7 @@ export const Screens = {
           ${advCard}
           ${resume}
           <div class="card-grid">${myCards || '<p class="stat-line" style="padding:8px">No heroes created by you yet.</p>'}</div>
+          ${myCards ? glossLine(["hp", "wp"]) : ""}
           <div class="fleuron-div" aria-hidden="true"></div>
           ${makeRow}`;
       }
