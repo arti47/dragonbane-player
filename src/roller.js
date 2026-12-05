@@ -38,6 +38,8 @@ export const Roller = {
       const why = Table.explain(used, target, success, dragon, demon);
       if (why) st.after(el(`<p class="roll-why">${why}</p>`));
       try { if (navigator.vibrate) navigator.vibrate(dragon ? [30, 40, 70] : demon ? [90, 50, 90] : success ? 18 : [12, 40, 12]); } catch (_) {}
+      // Show the result: with large text it can sit below the fold (the way on is right under it).
+      requestAnimationFrame(() => { try { st.scrollIntoView({ block: "start" }); } catch (_) {} });
       if (opts.next !== false) this.nextStep(out);
       this.plainWords(out.closest(".modal-card"));
     },
@@ -464,6 +466,7 @@ export const Roller = {
           const armChip = el(`<button class="skill-chip" data-bot="crit-choice" data-bot-mode="ignore">🗡 Ignore armor (piercing)</button>`);
           const dblChip = el(`<button class="skill-chip" data-bot="crit-choice" data-bot-mode="double">💥 Double damage</button>`);
           const setChoice = (selected, mode) => {
+            requestAnimationFrame(() => { try { rollDmgBtn.scrollIntoView({ block: "center" }); } catch (_) {} });   // the way on, in view
             chips.querySelectorAll("button").forEach((b) => b.classList.remove("on"));
             selected.classList.add("on");
             rollDmgBtn.disabled = false; rollDmgBtn.style.opacity = "1"; rollDmgBtn.style.cursor = "pointer";

@@ -811,7 +811,7 @@ export const Adventure = {
     const top = el(`<div class="af-top"><b>${icon("swords", "ic")} Round ${cs.round}</b></div>`);
     const full = el(`<button type="button" class="link-btn af-full">Full tracker →</button>`); full.onclick = () => Router.go("party");
     top.appendChild(full); card.appendChild(top);
-    const strip = el(`<div class="af-strip" role="list"></div>`);
+    const strip = el(`<div class="af-strip" role="list" aria-label="Turn order" tabindex="0"></div>`);   // scrolls sideways: reachable by keyboard
     ord.forEach((c) => {
       const pct = c.maxHp ? Math.max(0, Math.min(100, (c.hp / c.maxHp) * 100)) : 100;
       strip.appendChild(el(`<span role="listitem" data-bot="fighter" data-bot-id="${esc(c.id)}" data-bot-name="${esc(c.name)}" data-bot-kind="${esc(c.kind)}" data-bot-char="${esc(c.charId || "")}" data-bot-hp="${c.hp ?? ""}" data-bot-max="${c.maxHp ?? ""}" data-bot-armor="${c.armor || 0}" data-bot-now="${c === cur ? "1" : ""}" data-bot-done="${c.done ? "1" : ""}" class="af-f${c === cur ? " now" : ""}${c.done ? " done" : ""}${c.hp != null && c.hp <= 0 ? " down" : ""} k-${esc(c.kind)}"><i class="af-card">${c.init}</i><span class="af-n">${esc(c.name)}</span><i class="af-hp" style="width:${pct}%"></i></span>`));

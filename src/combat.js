@@ -437,7 +437,7 @@ export const Combat = {
       const focusId = (window._cbFocus && ord.some((c) => c.id === window._cbFocus)) ? window._cbFocus : (currentId || (ord[0] || {}).id);
       const list = el(`<div class="combat-list u-col2${listView ? "" : " focus-mode"}"></div>`);
       // The initiative strip: every fighter as a little card in turn order.
-      const strip = el(`<div class="init-strip" role="list" aria-label="Turn order"></div>`);
+      const strip = el(`<div class="init-strip" role="list" aria-label="Turn order" tabindex="0"></div>`);
       ord.forEach((cb) => {
         const dead = cb.defeated || (cb.hp != null && cb.hp <= 0 && cb.kind !== "hero");
         const pct = cb.hp != null ? Math.max(0, Math.min(100, (cb.hp / (cb.maxHp || cb.hp || 1)) * 100)) : null;

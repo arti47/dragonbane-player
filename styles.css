@@ -3071,3 +3071,6 @@ h3.q-head, h3.af-who.af-q { font: inherit; font-weight: 600; margin: 0 0 8px; co
 .adv-start { display: flex; gap: 6px; align-items: center; justify-content: center; margin: 10px 0 0; color: var(--ink-soft); text-align: center; }
 .adv-start .ic { width: 18px; height: 18px; flex: none; }
 h3.q-head { margin: 0 0 6px; font-size: var(--fs-md); }
+/* Roll flourishes (sweep, tumble) stay inside the dialog: never a sideways scroll, even with 200% text. */
+.modal-back { overflow: hidden; }
+.roll-stage { overflow: hidden; }
