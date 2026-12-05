@@ -200,8 +200,10 @@ module.exports = {
     // The story never loses lines (it shows the last 80).
     const route = ((await S.read("screen")) || {}).route;
     if (route === "adventure") {
-      const n = (await S.all("feed-entry")).length;
+      let n = (await S.all("feed-entry")).length;
       const prev = ctx.mem.feedSeen || 0;
+      // The feed is rebuilt on every change: a count read mid-redraw can be short. Look again before calling it lost.
+      if (n < prev) { await ctx.page.waitForTimeout(400); n = (await S.all("feed-entry")).length; }
       if (n < prev && prev < 80) out.push({ message: `The story lost lines (${prev} → ${n})`, detail: `showing ${((await S.read("hero-vitals")) || {}).name || "no hero"}` });
       ctx.mem.feedSeen = Math.max(n, n < prev ? n : prev);
     }

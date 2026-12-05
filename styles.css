@@ -3067,6 +3067,7 @@ body:not(.lvl-beginner) .plain-words { display: none; }
 .db-more { margin-top: 12px; }
 .db-more > summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; color: var(--ink-soft); }
 
-h3.af-who.af-q { font: inherit; font-weight: 600; margin: 0 0 8px; color: var(--ink); }
+h3.q-head, h3.af-who.af-q { font: inherit; font-weight: 600; margin: 0 0 8px; color: var(--ink); }
 .adv-start { display: flex; gap: 6px; align-items: center; justify-content: center; margin: 10px 0 0; color: var(--ink-soft); text-align: center; }
 .adv-start .ic { width: 18px; height: 18px; flex: none; }
+h3.q-head { margin: 0 0 6px; font-size: var(--fs-md); }

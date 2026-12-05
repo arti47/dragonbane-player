@@ -346,6 +346,7 @@ export const Roller = {
       const dmgOut = el(`<div class="dmg-result" role="status" aria-live="polite"></div>`);
       const rollDmgBtn = el(`<button class="btn secondary block" data-bot="roll-damage" disabled style="opacity:0.4;cursor:not-allowed">Roll Damage (${esc(weapon.damage)}${bonusDie ? " +" + bonusDie : ""})</button>`);
       rollDmgBtn.onclick = () => {
+        rollDmgBtn.disabled = true; rollDmgBtn.style.opacity = "0.4"; rollDmgBtn.className = "btn secondary block";   // one damage roll per hit
         Dice.capture();
         const base = Dice.roll(weapon.damage);
         let tot = base; let p = `${weapon.damage} = <b>${base}</b>`;
@@ -454,7 +455,7 @@ export const Roller = {
           rollDmgBtn.textContent = `Choose a critical effect first…`;
           rollDmgBtn.className = "btn secondary block"; rollDmgBtn.style.background = ""; rollDmgBtn.style.color = "";
           const choiceWrap = el(`<div style="margin-top:10px;padding:8px;background:var(--tint-gold);border:1px dashed var(--gold);border-radius:var(--r-sm)"></div>`);
-          choiceWrap.appendChild(el(`<p class="stat-line u-mb15only"><b>🐉 Dragon — choose one critical effect:</b></p>`));
+          choiceWrap.appendChild(el(`<h3 class="q-head">🐉 Dragon! Which critical effect do you choose?</h3>`));
           const chips = el(`<div class="chip-wrap"></div>`);
           const armChip = el(`<button class="skill-chip" data-bot="crit-choice" data-bot-mode="ignore">🗡 Ignore armor (piercing)</button>`);
           const dblChip = el(`<button class="skill-chip" data-bot="crit-choice" data-bot-mode="double">💥 Double damage</button>`);
@@ -466,6 +467,7 @@ export const Roller = {
             if (mode === "double") {
               rollDmgBtn.textContent = `Roll Damage (Double dice: ${esc(weapon.damage)}×2${bonusDie ? " +" + bonusDie : ""})`;
               rollDmgBtn.onclick = () => {
+        rollDmgBtn.disabled = true; rollDmgBtn.style.opacity = "0.4"; rollDmgBtn.className = "btn secondary block";   // one damage roll per hit
                 Dice.capture();
                 const b1 = Dice.roll(weapon.damage), b2 = Dice.roll(weapon.damage);
                 let tot = b1 + b2; let p = `${weapon.damage} crit (${b1}+${b2}) = <b>${b1 + b2}</b>`;
@@ -478,6 +480,7 @@ export const Roller = {
               const second = mode === "second";
               rollDmgBtn.textContent = `Roll Damage (${esc(weapon.damage)}${bonusDie ? " +" + bonusDie : ""})${ignore ? " — ignores armor" : second ? " — then attack another enemy" : ""}`;
               rollDmgBtn.onclick = () => {
+        rollDmgBtn.disabled = true; rollDmgBtn.style.opacity = "0.4"; rollDmgBtn.className = "btn secondary block";   // one damage roll per hit
                 Dice.capture();
                 const base = Dice.roll(weapon.damage);
                 let tot = base; let p = `${weapon.damage} = <b>${base}</b>`;

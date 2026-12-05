@@ -8,17 +8,18 @@ let __modalSeq = 0;
 // a click that is the second tap of a double tap at the same spot, made right after something new
 // appeared — swallow those. Programmatic clicks and ordinary taps are never affected.
 const downs = [];
-window.addEventListener("pointerdown", (e) => { downs.push({ t: performance.now(), x: e.clientX, y: e.clientY }); if (downs.length > 3) downs.shift(); }, true);
+// Ghost taps are a touchscreen problem (a finger's double tap); mouse clicks are never held back.
+window.addEventListener("pointerdown", (e) => { downs.push({ t: performance.now(), x: e.clientX, y: e.clientY, touch: e.pointerType === "touch" || e.pointerType === "pen" }); if (downs.length > 3) downs.shift(); }, true);
 export function ghostTap(shownAt, e) {
   if (!e || !e.isTrusted || downs.length < 2) return false;
   const cur = downs[downs.length - 1], prev = downs[downs.length - 2], now = performance.now();
-  return now - shownAt < 300 && prev.t <= shownAt && cur.t - prev.t < 250 && Math.abs(cur.x - prev.x) < 30 && Math.abs(cur.y - prev.y) < 30;
+  return cur.touch && prev.touch && now - shownAt < 300 && prev.t <= shownAt && cur.t - prev.t < 250 && Math.abs(cur.x - prev.x) < 30 && Math.abs(cur.y - prev.y) < 30;
 }
 // …and the reverse: a dialog closed by a tap shields the page beneath for a moment, so the second
 // half of a double tap on its last button doesn't land on whatever was under it.
 let shield = null;
-window.addEventListener("click", (e) => { if (!shield || !e.isTrusted) return; const cur = downs[downs.length - 1]; if (performance.now() < shield.until && cur && Math.abs(cur.x - shield.x) < 30 && Math.abs(cur.y - shield.y) < 30 && cur.t > shield.t) { e.stopPropagation(); e.preventDefault(); } shield = null; }, true);
-function shieldAfterClose() { const d = downs[downs.length - 1]; if (d && performance.now() - d.t < 400) shield = { until: performance.now() + 250, x: d.x, y: d.y, t: d.t }; }
+window.addEventListener("click", (e) => { if (!shield || !e.isTrusted) return; const cur = downs[downs.length - 1]; if (performance.now() < shield.until && cur && cur.touch && shield.touch && Math.abs(cur.x - shield.x) < 30 && Math.abs(cur.y - shield.y) < 30 && cur.t > shield.t) { e.stopPropagation(); e.preventDefault(); } shield = null; }, true);
+function shieldAfterClose() { const d = downs[downs.length - 1]; if (d && performance.now() - d.t < 400) shield = { until: performance.now() + 250, x: d.x, y: d.y, t: d.t, touch: d.touch }; }
 export function guardGhost(node) { const shownAt = performance.now(); node.addEventListener("click", (e) => { if (ghostTap(shownAt, e)) { e.stopPropagation(); e.preventDefault(); } }, true); return node; }
 
 export function modal(title) {

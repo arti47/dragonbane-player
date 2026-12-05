@@ -42,7 +42,7 @@ module.exports = {
         await u.tap({ tag: "skill-tile", label: "a skill" });
         await u.tap("Roll d20", { result: true });
         await carryOn(u);
-        await u.expect("The old mill", "The story shows the scene and the roll");
+        await u.expect(".adv-scene .as-place", "The story shows the scene");   // (the chaos persona types its own place name)
       } },
     { id: "sheet-roll", goal: "Roll a skill from your hero sheet and get back to the story", budget: { taps: 10, seconds: 35 },
       async run(u) {
@@ -79,11 +79,19 @@ module.exports = {
           await u.tap("Attack");
           if (!(await u.sees("Roll Attack"))) await u.tap({ css: ".modal-card .btn, .modal-card button:not([data-bot=modal-close])", label: "the first weapon" });   // several weapons: pick one
           await u.tap("Roll Attack", { result: true });
+          if (await u.sees("Double damage")) await u.tap("Double damage");   // a Dragon: pick a critical effect first
           if (await u.sees("Roll Damage")) await u.tap("Roll Damage", { result: true }); else await carryOn(u);
           if (await u.sees("Close dialog")) await u.tap("Close dialog");
         }
         if (await u.sees("End turn")) await u.tap("End turn");   // a quick double tap on Continue may already have ended it
         await u.expect("End fight", "The fight carries on");
+      } },
+    { id: "look-up", goal: "Look up what a bane is in the Book", budget: { taps: 6, seconds: 25 },
+      async run(u) {
+        await firstRun(u);
+        await u.tap("📖 Book");
+        await u.type("#rules-search", "bane");
+        await u.expect("results in", "The Book says what it found");
       } },
     { id: "rest", goal: "Take a rest", budget: { taps: 7, seconds: 25 },
       async run(u) {
@@ -121,9 +129,11 @@ module.exports = {
     // The Magic tab lists your spells: reading one of several equal cards is the point.
     { kind: "choice-overload", screen: "Magic" }, { kind: "no-primary", screen: "Magic" },
     // A reload closes an open dialog (the roll is already written into the story); the persona's own reload is noted, not a fault.
-    { kind: "lost-place", screen: "›" },
+    { kind: "lost-place" },
     // The Story feed reads top to bottom; its fight card sits pinned at the end, after the story so far.
     { kind: "late-in-reading-order", screen: "^📜Story$" },
+    // The Book's front page is its table of contents: equal chapter tiles under a search box.
+    { kind: "choice-overload", screen: "Book" }, { kind: "no-primary", screen: "Book" },
   ],
   // The persona's level → the app's own experience level (New / Some / Veteran).
   level: (lvl) => `(() => { try { localStorage.setItem("dragonbane.settings", JSON.stringify(Object.assign(JSON.parse(localStorage.getItem("dragonbane.settings") || "{}"), { level: ${JSON.stringify({ new: "beginner", some: "standard", veteran: "expert" }[lvl] || "beginner")} }))); } catch (_) {} })();`,

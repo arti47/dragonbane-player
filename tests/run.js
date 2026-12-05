@@ -45,7 +45,7 @@ function recorder() {
     const spec = require("./specs/" + name);
     const rec = recorder();
     try {
-      await spec.run({ baseURL: url, browser, newPage: (s, v) => newPage(browser, s, v), t: rec });
+      await spec.run({ baseURL: url, browser, newPage: (s, v, o) => newPage(browser, s, v, o), t: rec });
     } catch (e) {
       rec.ok("spec threw: " + e.message, false);
     }

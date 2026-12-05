@@ -15,7 +15,7 @@
 module.exports = {
   name: "uxfix",
   async run({ baseURL, newPage, t }) {
-    const page = await newPage({ soloMode: true, level: "beginner" }, { width: 390, height: 844 });
+    const page = await newPage({ soloMode: true, level: "beginner" }, { width: 390, height: 844 }, { hasTouch: true });   // a phone: touch taps
     await page.goto(baseURL + "/index.html", { waitUntil: "networkidle" });
     await page.waitForTimeout(250);
     const ev = (f, a) => page.evaluate(f, a);
@@ -70,10 +70,13 @@ module.exports = {
       try { Roller.heroWeaponAttack(cid, w.name); await new Promise((r) => setTimeout(r, 80)); document.querySelector(".modal-card .roll-go").click(); } finally { Math.random = orig; }
       await new Promise((r) => setTimeout(r, 120));
       const card = [...document.querySelectorAll(".modal-card")].pop();
-      return { push: !!card.querySelector("[data-bot=push]"), cont: !!card.querySelector("[data-bot=roll-continue]"), dmg: [...card.querySelectorAll("button")].some((b) => /Roll Damage/.test(b.textContent) && !b.disabled) };
+      const dmgB = [...card.querySelectorAll("button")].find((b) => /Roll Damage/.test(b.textContent)); const enabled = !!dmgB && !dmgB.disabled; if (dmgB) dmgB.click();
+      const once = dmgB ? dmgB.disabled : null;
+      return { once, push: !!card.querySelector("[data-bot=push]"), cont: !!card.querySelector("[data-bot=roll-continue]"), dmg: enabled };
     }, id);
     t.ok("a hit: Roll Damage is offered, no Continue competing with it", hit.dmg && !hit.cont, JSON.stringify(hit));
     t.ok("a hit can't be pushed (only a failed roll can — rules)", !hit.push, JSON.stringify(hit));
+    t.ok("…and its damage is rolled once (Roll Damage locks after rolling)", hit.once === true, JSON.stringify(hit));
     await ev(() => document.querySelectorAll(".modal-x").forEach((x) => x.click())); await wait(150);
 
     // 3. The tour waits for an open dialog.
@@ -105,9 +108,11 @@ module.exports = {
       opener.onclick = () => { const m = modal("Ghost"); const b = document.createElement("button"); b.id = "gt-in"; b.textContent = "Inside"; b.style.cssText = "position:fixed;left:40px;top:300px;width:200px;height:60px;z-index:99999"; b.onclick = () => { window.__gt = (window.__gt || 0) + 1; }; m.body.appendChild(b); };
       document.body.appendChild(opener); window.__gt = 0;
     });
-    await page.mouse.click(140, 330); await wait(90); await page.mouse.click(140, 330); await wait(150);
-    t.eq("a double tap's second half is swallowed by the dialog it opened", await ev(() => window.__gt), 0);
-    await wait(500); await page.mouse.click(140, 330); await wait(100);
+    // A finger's double tap (touch); a mouse is never held back.
+    // (A mouse is never held back: the play bots' fast clicks, in npm test, depend on it.)
+    await page.touchscreen.tap(140, 330); await wait(90); await page.touchscreen.tap(140, 330); await wait(150);
+    t.eq("a finger's double tap: the second half is swallowed by the dialog it opened", await ev(() => window.__gt), 0);
+    await wait(500); await page.touchscreen.tap(140, 330); await wait(100);
     t.eq("…a real tap a moment later works", await ev(() => window.__gt), 1);
     await ev(() => { document.querySelectorAll(".modal-x").forEach((x) => x.click()); document.getElementById("gt-open").remove(); }); await wait(120);
 
