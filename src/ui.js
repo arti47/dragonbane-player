@@ -19,7 +19,7 @@ export function ghostTap(shownAt, e) {
 // half of a double tap on its last button doesn't land on whatever was under it.
 let shield = null;
 window.addEventListener("click", (e) => { if (!shield || !e.isTrusted) return; const cur = downs[downs.length - 1]; if (performance.now() < shield.until && cur && cur.touch && shield.touch && Math.abs(cur.x - shield.x) < 30 && Math.abs(cur.y - shield.y) < 30 && cur.t > shield.t) { e.stopPropagation(); e.preventDefault(); } shield = null; }, true);
-function shieldAfterClose() { const d = downs[downs.length - 1]; if (d && performance.now() - d.t < 400) shield = { until: performance.now() + 250, x: d.x, y: d.y, t: d.t, touch: d.touch }; }
+export function shieldAfterClose() { const d = downs[downs.length - 1]; if (d && performance.now() - d.t < 400) shield = { until: performance.now() + 250, x: d.x, y: d.y, t: d.t, touch: d.touch }; }
 export function guardGhost(node) { const shownAt = performance.now(); node.addEventListener("click", (e) => { if (ghostTap(shownAt, e)) { e.stopPropagation(); e.preventDefault(); } }, true); return node; }
 
 export function modal(title) {
@@ -94,7 +94,9 @@ export function showToast(msg, type) {
     const t = el(`<div class="toast ${type ? "toast-" + type : ""}" data-bot="toast" data-bot-type="${esc(type || "")}" role="${isErr ? "alert" : "status"}">${esc(msg)}</div>`);
     // Stack multiple toasts so they don't overlap; tap an error toast to dismiss.
     const existing = document.querySelectorAll(".toast").length;
-    t.style.bottom = (84 + existing * 46) + "px";
+    // With a dialog open, notices go to the top so they never cover its buttons (Continue sits at the bottom).
+    if (document.querySelector(".modal-back")) { t.style.top = (64 + existing * 46) + "px"; t.style.bottom = "auto"; }
+    else t.style.bottom = (84 + existing * 46) + "px";
     t.style.pointerEvents = "auto"; t.style.cursor = "pointer";
     const dur = isErr || type === "undo" ? 5200 : 2600;
     t.style.setProperty("--dur", dur + "ms");

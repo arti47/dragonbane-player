@@ -70,13 +70,17 @@ module.exports = {
       try { Roller.heroWeaponAttack(cid, w.name); await new Promise((r) => setTimeout(r, 80)); document.querySelector(".modal-card .roll-go").click(); } finally { Math.random = orig; }
       await new Promise((r) => setTimeout(r, 120));
       const card = [...document.querySelectorAll(".modal-card")].pop();
-      const dmgB = [...card.querySelectorAll("button")].find((b) => /Roll Damage/.test(b.textContent)); const enabled = !!dmgB && !dmgB.disabled; if (dmgB) dmgB.click();
+      const dmgB = [...card.querySelectorAll("button")].find((b) => /Roll Damage/.test(b.textContent)); const enabled = !!dmgB && !dmgB.disabled; const cont0 = !!card.querySelector("[data-bot=roll-continue]"); if (dmgB) dmgB.click();
       const once = dmgB ? dmgB.disabled : null;
-      return { once, push: !!card.querySelector("[data-bot=push]"), cont: !!card.querySelector("[data-bot=roll-continue]"), dmg: enabled };
+      await new Promise((r) => setTimeout(r, 60));
+      const ap = card.querySelector("[data-bot=apply-damage]:not([disabled])");
+      const after = ap ? !card.querySelector("[data-bot=roll-continue]") : !!card.querySelector("[data-bot=roll-continue]");
+      return { once, after, push: !!card.querySelector("[data-bot=push]"), cont: cont0, dmg: enabled };
     }, id);
     t.ok("a hit: Roll Damage is offered, no Continue competing with it", hit.dmg && !hit.cont, JSON.stringify(hit));
     t.ok("a hit can't be pushed (only a failed roll can — rules)", !hit.push, JSON.stringify(hit));
     t.ok("…and its damage is rolled once (Roll Damage locks after rolling)", hit.once === true, JSON.stringify(hit));
+    t.ok("…then the way on: Apply damage first, or Continue when there is no one to apply it to", hit.after === true, JSON.stringify(hit));
     await ev(() => document.querySelectorAll(".modal-x").forEach((x) => x.click())); await wait(150);
 
     // 3. The tour waits for an open dialog.

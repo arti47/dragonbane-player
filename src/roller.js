@@ -47,6 +47,9 @@ export const Roller = {
     nextStep(out) {
       const card = out && out.closest(".modal-card"); if (!card) return;
       card.querySelectorAll(".roll-next").forEach((n) => n.remove());
+      // Damage to apply first: Apply is the next step; Continue follows once it's done.
+      const apply = out.querySelector("[data-bot=apply-damage]");
+      if (apply && !apply.disabled) { apply.addEventListener("click", () => setTimeout(() => this.nextStep(out), 0), { once: true }); requestAnimationFrame(() => { try { apply.scrollIntoView({ block: "center" }); } catch (_) {} }); return; }
       const route = (document.getElementById("screen") || {}).dataset?.route || "";
       let touring = false; try { const c = localStorage.getItem("dragonbane.coach"); touring = c != null && c !== "done"; } catch (_) {}
       const toStory = !touring && !["adventure", "story", "party", "gm"].includes(route);
@@ -59,7 +62,8 @@ export const Roller = {
       };
       // Right after the outcome: a screen reader hears the result, then Continue, then the other choices.
       // (Sticky: on a short screen it stays pinned to the bottom of the dialog.)
-      const anchor = out.querySelector(".outcome") || out.querySelector(".roll-why") || out.querySelector(".roll-stage");
+      const outs = out.querySelectorAll(".outcome");
+      const anchor = (apply && apply.parentElement) || outs[outs.length - 1] || out.querySelector(".roll-why") || out.querySelector(".roll-stage");
       if (anchor) anchor.after(wrap); else (card.querySelector(".modal-body") || card).appendChild(wrap);
     },
     netLabel(net) { return net > 0 ? `Boon ×${net}` : net < 0 ? `Bane ×${-net}` : "Even"; },
@@ -352,7 +356,7 @@ export const Roller = {
         let tot = base; let p = `${weapon.damage} = <b>${base}</b>`;
         if (bonusDie) { const b = Dice.roll(bonusDie); tot += b; p += ` · ${attr} bonus ${bonusDie} = <b>${b}</b>`; }
         dmgOut.innerHTML += `<div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border)"><p class="outcome ok" style="font-size:var(--fs-2xl);margin:0">${tot} damage</p><p class="stat-line u-mt1only">${p}</p>${dieFaces(Dice.take())}</div>`;
-        dmgOut.appendChild(Roller.renderDamageApplier(combatantId, tot, false));
+        dmgOut.appendChild(Roller.renderDamageApplier(combatantId, tot, false)); Roller.nextStep(dmgOut);   // after the damage: one clear way on
       };
       dmgDiv.appendChild(rollDmgBtn);
 
@@ -473,7 +477,7 @@ export const Roller = {
                 let tot = b1 + b2; let p = `${weapon.damage} crit (${b1}+${b2}) = <b>${b1 + b2}</b>`;
                 if (bonusDie) { const b = Dice.roll(bonusDie); tot += b; p += ` · ${attr} bonus ${bonusDie} = <b>${b}</b>`; }
                 out.innerHTML += `<div style="margin-top:12px;padding-top:12px;border-top:2px dashed var(--ok)"><p class="outcome ok" style="font-size:var(--fs-3xl);margin:0">💥 ${tot} CRITICAL DAMAGE!</p><p class="stat-line u-mt1only">${p}</p>${dieFaces(Dice.take())}</div>`;
-                out.appendChild(Roller.renderDamageApplier(combatantId, tot, false));
+                out.appendChild(Roller.renderDamageApplier(combatantId, tot, false)); Roller.nextStep(out);   // after the damage: one clear way on
               };
             } else {
               const ignore = mode === "ignore";
@@ -486,7 +490,7 @@ export const Roller = {
                 let tot = base; let p = `${weapon.damage} = <b>${base}</b>`;
                 if (bonusDie) { const b = Dice.roll(bonusDie); tot += b; p += ` · ${attr} bonus ${bonusDie} = <b>${b}</b>`; }
                 out.innerHTML += `<div style="margin-top:12px;padding-top:12px;border-top:2px dashed var(--ok)"><p class="outcome ok" style="font-size:var(--fs-2xl);margin:0">${tot} damage${ignore ? " (ignores armor)" : ""}</p><p class="stat-line u-mt1only">${p}${second ? " · you may make a free attack against another enemy within reach" : ""}</p>${dieFaces(Dice.take())}</div>`;
-                out.appendChild(Roller.renderDamageApplier(combatantId, tot, ignore));
+                out.appendChild(Roller.renderDamageApplier(combatantId, tot, ignore)); Roller.nextStep(out);   // after the damage: one clear way on
               };
             }
           };
@@ -553,7 +557,7 @@ export const Roller = {
         const base = Dice.roll(atk.damage);
         out.innerHTML = `<div style="margin-top:12px;padding:10px;background:var(--bg-raised);border-radius:var(--r-md);border:1px solid var(--line)"><p class="outcome ok" style="font-size:var(--fs-2xl);margin:0">💥 ${base} damage</p><p class="stat-line u-mt1only">${atk.damage} = <b>${base}</b></p>${dieFaces(Dice.take())}</div>`;
         const ignoreArm = /ignores armor/i.test(atk.desc || "");
-        out.appendChild(Roller.renderDamageApplier(combatantId, base, ignoreArm));
+        out.appendChild(Roller.renderDamageApplier(combatantId, base, ignoreArm)); Roller.nextStep(out);   // after the damage: one clear way on
       }
       bodyElems.push(out);
       m.body.append(...bodyElems);
@@ -620,7 +624,7 @@ export const Roller = {
             const b = Dice.roll(w.bonus); tot += b; p += ` · bonus ${w.bonus} = <b>${b}</b>`;
           }
           out.innerHTML += `<p class="outcome ok" style="font-size:var(--fs-2xl);margin-top:12px">${tot} damage</p><p class="stat-line">${p}</p>${dieFaces(Dice.take())}`;
-          out.appendChild(Roller.renderDamageApplier(combatantId, tot, false));
+          out.appendChild(Roller.renderDamageApplier(combatantId, tot, false)); Roller.nextStep(out);   // after the damage: one clear way on
         };
       }
       rollBtn.onclick = () => {

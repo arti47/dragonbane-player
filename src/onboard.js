@@ -4,7 +4,7 @@
    (beginners get it automatically; Settings can replay it). Nothing here changes
    a rule — choices only set device settings or call the existing hero makers. */
 import { $, el, esc, uid } from './core.js';
-import { ghostTap } from './ui.js';
+import { ghostTap, shieldAfterClose } from './ui.js';
 import { icon } from './icons.js';
 import { illo } from './graphics.js';
 import { Settings } from './settings.js';
@@ -73,7 +73,7 @@ export const Coach = {
   },
   start() { this.arm(); this.maybe(); },
   end() { try { localStorage.setItem(this.KEY, "done"); } catch (_) {} this.clear(); this._on = false; },
-  clear() { document.querySelectorAll(".coach-spot, .coach-bubble").forEach((n) => n.remove()); window.removeEventListener("resize", this._place); window.removeEventListener("scroll", this._place); },
+  clear() { if (document.querySelector(".coach-bubble")) shieldAfterClose(); document.querySelectorAll(".coach-spot, .coach-bubble").forEach((n) => n.remove()); window.removeEventListener("resize", this._place); window.removeEventListener("scroll", this._place); },
   show(i) {
     this.clear();
     // Never cover a dialog the player has open (e.g. they tapped the seal before the tour began):

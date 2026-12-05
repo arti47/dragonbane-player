@@ -60,7 +60,7 @@ module.exports = {
         await u.tap("Note");
         await u.type(".modal-card textarea", "I hide the map in my boot.");
         await u.tap("Add to the story");
-        await u.expect("I hide the map in my boot", "The note shows in the story");
+        await u.expect("[data-bot=feed-entry][data-bot-kind=note]", "The note shows in the story");   // (the chaos persona writes its own odd text)
       } },
     { id: "fight", goal: "Pick a foe, attack it once and end your turn", budget: { taps: 14, seconds: 50 },
       async run(u) {
@@ -90,7 +90,7 @@ module.exports = {
       async run(u) {
         await firstRun(u);
         await u.tap("📖 Book");
-        await u.type("#rules-search", "bane");
+        await u.type("#rules-search", "bane", { odd: false });
         await u.expect("results in", "The Book says what it found");
       } },
     { id: "rest", goal: "Take a rest", budget: { taps: 7, seconds: 25 },
@@ -134,6 +134,8 @@ module.exports = {
     { kind: "late-in-reading-order", screen: "^📜Story$" },
     // The Book's front page is its table of contents: equal chapter tiles under a search box.
     { kind: "choice-overload", screen: "Book" }, { kind: "no-primary", screen: "Book" },
+    // Weapon and spell dialogs quote the rulebook's own wording (kept as written); the plain-words line explains the game words.
+    { kind: "reading-level", screen: "› [^›]+: " },
   ],
   // The persona's level → the app's own experience level (New / Some / Veteran).
   level: (lvl) => `(() => { try { localStorage.setItem("dragonbane.settings", JSON.stringify(Object.assign(JSON.parse(localStorage.getItem("dragonbane.settings") || "{}"), { level: ${JSON.stringify({ new: "beginner", some: "standard", veteran: "expert" }[lvl] || "beginner")} }))); } catch (_) {} })();`,
