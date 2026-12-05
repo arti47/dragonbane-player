@@ -1933,7 +1933,8 @@ textarea[rows="4"] { min-height: 110px; }
 .round-actions > .btn { white-space: nowrap; padding-left: 10px; padding-right: 10px; }
 @media (max-width: 420px) { .round-actions > .btn { font-size: var(--fs-sm); padding-left: 6px; padding-right: 6px; } .round-actions { gap: 6px; } }
 .adv-row { display: flex; flex-wrap: wrap; gap: 8px; }
-.adv-row > .btn { flex: 1 1 auto; white-space: nowrap; }
+.adv-row > .btn { flex: 1 1 auto; white-space: nowrap; min-width: 0; max-width: 100%; }
+@media (max-width: 600px) { .adv-row > .btn { white-space: normal; } }   /* big text: wrap rather than widen the page */
 .home-actions { display: flex; flex-wrap: wrap; }
 .home-actions > .btn { flex: 1 1 auto; white-space: nowrap; width: auto; }
 .home-actions > .btn:first-child { flex-basis: 100%; }
@@ -3074,3 +3075,5 @@ h3.q-head { margin: 0 0 6px; font-size: var(--fs-md); }
 /* Roll flourishes (sweep, tumble) stay inside the dialog: never a sideways scroll, even with 200% text. */
 .modal-back { overflow: hidden; }
 .roll-stage { overflow: hidden; }
+/* The sheet's tab row scrolls sideways on its own; it never widens the page (200% text + a tab badge). */
+.sheet-root, .sheet-layout, .sheet-main { min-width: 0; max-width: 100%; }
