@@ -1,15 +1,15 @@
 {
   "rules": {
     "joinCodes": {
-      ".read": true,
       "$code": {
+        ".read": "auth !== null",
         ".write": "auth !== null && !data.exists() && root.child('campaigns/' + newData.val() + '/meta/ownerUid').val() === auth.uid"
       }
     },
     "campaigns": {
       "$campaignId": {
         "meta": {
-          ".read": true,
+          ".read": "auth !== null && root.child('campaigns/' + $campaignId + '/members/' + auth.uid).exists()",
           ".write": "auth !== null && ((!data.exists() && newData.child('ownerUid').val() === auth.uid) || root.child('campaigns/' + $campaignId + '/members/' + auth.uid + '/role').val() === 'gm')"
         },
         "members": {

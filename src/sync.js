@@ -168,10 +168,11 @@ export const Sync = {
         const snap = await this.timeoutRace(this.db.ref(`joinCodes/${clean}`).once("value"), "verify join code");
         const id = snap.val();
         if (!id) { showToast("Invalid join code. Check spelling and try again.", "error"); return; }
-        const metaSnap = await this.timeoutRace(this.db.ref(`campaigns/${id}/meta`).once("value"), "fetch campaign info");
-        const meta = metaSnap.val() || { name: "Campaign" };
         const displayName = ((await promptModal("Your name (so the GM knows who you are):", { title: "Join campaign", placeholder: "e.g. Sam", okText: "Join" })) || "").trim().slice(0, 30) || "Player";
         await this.timeoutRace(this.db.ref(`campaigns/${id}/members/${this.uid}`).set({ displayName, role: "player" }), "join campaign");
+        // The campaign's details are for its members only (security rules): read them once you're in.
+        const metaSnap = await this.timeoutRace(this.db.ref(`campaigns/${id}/meta`).once("value"), "fetch campaign info");
+        const meta = metaSnap.val() || { name: "Campaign" };
         this.campaign = { id, joinCode: clean, name: meta.name, role: "player" };
       } catch (err) {
         console.error("Failed to join campaign in RTDB:", err);

@@ -33,6 +33,8 @@ module.exports = {
     t.ok("rules: the GM can", R.canWrite(camp, after(w1), w1.path, { uid: "gm1" }));
     t.ok("rules: a stranger cannot read the party's story", !R.canRead(camp, "campaigns/x/adventure/meta", { uid: "zz" }));
     t.ok("rules: a member can", R.canRead(camp, "campaigns/x/adventure/meta", { uid: "p1" }));
+    t.ok("rules: nobody can list every join code; a signed-in player can look up one", !R.canRead(camp, "joinCodes", { uid: "zz" }) && !R.canRead(camp, "joinCodes", null) && R.canRead(camp, "joinCodes/red-dragon-sword", { uid: "zz" }) && !R.canRead(camp, "joinCodes/red-dragon-sword", null));
+    t.ok("rules: a campaign's details are for its members", !R.canRead(camp, "campaigns/x/meta", { uid: "zz" }) && R.canRead(camp, "campaigns/x/meta", { uid: "p1" }));
     // Locked down (2026-11-28): heroes, fights and the campaign itself belong to its members.
     const party = T.store({ campaigns: { x: { meta: { ownerUid: "gm1" }, members: { gm1: { role: "gm" }, p1: { role: "player" }, p2: { role: "player" } } } }, characters: { h1: { owner: "p1", campaignId: "x", state: { hp: 9 } } } });
     const can = (uid, path, value) => { const x = { op: "set", path, value }; return R.canWrite(party, T.apply(T.clone(party), x), path, { uid }); };

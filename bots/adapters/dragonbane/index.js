@@ -31,7 +31,9 @@ module.exports = {
   network(m) {
     const p = parse(m);
     if (!p.tabs) return null;
-    return { devices: [...(p.gm ? ["GM's phone"] : []), ...Array.from({ length: p.players }, (_, i) => `P${i + 1}'s phone`)], rulesFile: "database.rules.json", sdk: "**/firebasejs/**", latency: [30, 90] };
+    return { devices: [...(p.gm ? ["GM's phone"] : []), ...Array.from({ length: p.players }, (_, i) => `P${i + 1}'s phone`)], rulesFile: "database.rules.json", sdk: "**/firebasejs/**", latency: [30, 90],
+      // Looking up one join code is how a player joins (anyone signed in who has the code); the list itself is closed.
+      public: ["^/joinCodes/[^/]+$"] };
   },
 
   // Device storage before the app boots (first load only): settings for the mode, no first-run tour.

@@ -62,5 +62,13 @@
   "heapMB": 4.4,
   "storageKB": 95,
   "fails": 0
+ },
+ {
+  "at": "2026-12-13",
+  "loadMs": 3485,
+  "fcp": 1512,
+  "bytes": 553035,
+  "requests": 45,
+  "fails": 0
  }
 ]

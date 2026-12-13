@@ -91,7 +91,9 @@ export const Adventure = {
     if (this.synced()) {
       const base = `campaigns/${Sync.campaign.id}/adventure`;
       if (meta) { const m = { ...st }; delete m.entries; this.remote = { ...st, entries: (this.remote && this.remote.entries) || [] }; Sync.db.ref(base + "/meta").set(JSON.parse(JSON.stringify(m))).catch(() => {}); }
-      adds.forEach((e) => { const { id, ...rest } = e; Sync.db.ref(base + "/entries").push(rest).catch(() => {}); });
+      // Shared story lines carry the server's time (at), so a phone whose clock is off can't put its lines out of order.
+      const AT = window.firebase && firebase.database && firebase.database.ServerValue ? firebase.database.ServerValue.TIMESTAMP : null;
+      adds.forEach((e) => { const { id, ...rest } = e; if (AT) rest.at = AT; Sync.db.ref(base + "/entries").push(rest).catch(() => {}); });
     } else {
       st.entries.push(...adds);
       st.entries = st.entries.slice(-400);
@@ -107,7 +109,7 @@ export const Adventure = {
     const me = Sync.db.ref(base + "/meta");
     me.on("value", (s) => { const ents = (this.remote && this.remote.entries) || []; this.remote = { ...this.norm(s.val() || {}), entries: ents }; this.clockSeen(this.remote.clock); this.changed(); });
     const en = Sync.db.ref(base + "/entries").limitToLast(300);
-    en.on("value", (s) => { const l = []; s.forEach((x) => { l.push({ id: x.key, ...x.val() }); }); l.sort((a, b) => a.ts - b.ts); this.remote = { ...(this.remote || blank()), entries: l }; this.changed(); });
+    en.on("value", (s) => { const l = []; s.forEach((x) => { const v = x.val() || {}; l.push({ id: x.key, ...v, ts: typeof v.at === "number" ? v.at : v.ts }); }); l.sort((a, b) => a.ts - b.ts); this.remote = { ...(this.remote || blank()), entries: l }; this.changed(); });
     this.refs = [me, en];
   },
   detach() { this.refs.forEach((r) => r.off()); this.refs = []; this.remote = null; this._clockIdx = null; },
@@ -221,7 +223,8 @@ export const Adventure = {
   sessionRecap(st, ses) {
     const scenes = st.scenes.filter((s) => s.sessionId === ses.id);
     const ids = new Set(scenes.map((s) => s.id));
-    const es = st.entries.filter((e) => e.ts >= ses.startedAt && (!e.sceneId || ids.has(e.sceneId)));
+    // A line in one of this session's scenes belongs to it whatever its clock says (phones' clocks differ).
+    const es = st.entries.filter((e) => (e.sceneId ? ids.has(e.sceneId) : e.ts >= ses.startedAt));
     const places = [...new Set(scenes.map((s) => s.place))];
     const rolls = es.filter((e) => ["roll", "attack", "cast", "death"].includes(e.kind)).length;
     const dragons = es.filter((e) => e.tone === "dragon").length, demons = es.filter((e) => e.tone === "demon").length;
