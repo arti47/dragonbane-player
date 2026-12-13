@@ -6,11 +6,20 @@
 const LEVEL = { new: "New to it", some: "Played a little", veteran: "Veteran" };
 const isNew = (u) => (u.persona.level || "new") === "new";
 async function firstRun(u, { tour = false } = {}) {
+  // Again on the same device (the learning curve), or after an interruption: the questions are done.
+  if (!(await u.sees(LEVEL[u.persona.level] || "New to it"))) { if (await u.sees("Skip tour")) await u.tap("Skip tour"); return; }
   await u.tap(LEVEL[u.persona.level] || "New to it");
   if (await u.sees("Solo")) await u.tap("Solo");      // a quick double tap may already have answered it
   await u.tap("Quick hero");
   await u.wait(900);                                   // the guided tour starts on the sheet
   if (!tour && await u.sees("Skip tour")) await u.tap("Skip tour");
+}
+
+// Back on the hero sheet (a returning player: the app reopens on the story).
+async function toSheet(u) {
+  if (await u.sees("Skills")) return;
+  await u.tap("⚔ Hero");
+  if (!(await u.sees("Skills"))) await u.tap({ tag: "hero-card", label: "your hero" });
 }
 
 // After a result: carry on. The app should offer a clear next step, not only ✕.
@@ -24,20 +33,23 @@ module.exports = {
     { id: "first-roll", goal: "Open the app for the first time, follow the tour, make your first roll and carry on", budget: { taps: 12, seconds: 40 },
       async run(u) {
         await firstRun(u, { tour: true });
+        if (u.attempt > 1) await toSheet(u);
         while (await u.sees("Next")) await u.tap("Next");   // tour: attributes, HP/WP
         await u.tap({ css: "#ctx-action", label: "the seal (your next move)" });
         await u.tap({ tag: "skill-tile", label: "a skill" });
         await u.tap("Roll d20", { result: true });
         await carryOn(u);
-        if (isNew(u)) await u.expect("Practice fight", "The tour carries on after the roll");
+        if (isNew(u) && u.attempt === 1) await u.expect("Practice fight", "The tour carries on after the roll");
       } },
     { id: "story-try", goal: "Start a scene in the story and try something", budget: { taps: 12, seconds: 40 },
       async run(u) {
         await firstRun(u);
         await u.tap("📜 Story");
-        await u.tap("Start scene");
-        await u.type("Where are you", "The old mill");
-        await u.tap("Begin the scene");
+        if (await u.sees("Start scene")) {              // the second time round, the scene may still be open
+          await u.tap("Start scene");
+          await u.type("Where are you", "The old mill");
+          await u.tap("Begin the scene");
+        }
         await u.tap("Try something");
         await u.tap({ tag: "skill-tile", label: "a skill" });
         await u.tap("Roll d20", { result: true });
@@ -47,6 +59,7 @@ module.exports = {
     { id: "sheet-roll", goal: "Roll a skill from your hero sheet and get back to the story", budget: { taps: 10, seconds: 35 },
       async run(u) {
         await firstRun(u);
+        await toSheet(u);
         await u.tap("Skills");
         await u.tap({ css: "#screen [aria-label^='Roll ']", label: "a skill" });
         await u.tap("Roll d20", { result: true });
@@ -66,9 +79,11 @@ module.exports = {
       async run(u) {
         await firstRun(u);
         await u.tap("📜 Story");
-        await u.tap("Fight");
-        await u.choose(".modal-back select", "Goblin Scout");
-        await u.tap("Start the fight");
+        if (!(await u.sees("End fight"))) {               // the second time round, the fight may still be on
+          await u.tap("Fight");
+          await u.choose(".modal-back select", "Goblin Scout");
+          await u.tap("Start the fight");
+        }
         // Foes may act first: let them, until it's your hero's turn.
         for (let i = 0; i < 6 && !(await u.sees("Attack")); i++) {
           if (await u.sees("Roll D6")) await u.tap("Roll D6", { result: true });
@@ -96,8 +111,11 @@ module.exports = {
     { id: "rest", goal: "Take a rest", budget: { taps: 7, seconds: 25 },
       async run(u) {
         await firstRun(u);
+        await toSheet(u);
         await u.tap("Rest");
-        await u.tap("Round", { result: true });
+        // Each rest can be taken once per shift (the rules): the second time, take the next one along.
+        const kind = (await u.sees("Round")) ? "Round" : (await u.sees("Stretch")) ? "Stretch" : "Shift";
+        await u.tap(kind, { result: true });
         await u.expect("WP", "The rest says what it gave back");
       } },
   ],
@@ -110,6 +128,13 @@ module.exports = {
     { word: "d20", plain: "a twenty-sided die" }, { word: "1d20", plain: "one twenty-sided die" },
     { word: "D6", plain: "a six-sided die" }, { word: "Ferocity", plain: "attacks per turn" },
     { word: "initiative", plain: "turn order" }, { word: "Inspiration 3D20", plain: "a random idea" },
+  ],
+  // The rulebook's own words (Dragonbane core rules): words other games use that this one doesn't.
+  terms: [
+    { use: "kin", not: ["race", "species"] }, { use: "profession", not: ["class"] },
+    { use: "boon", not: ["advantage"] }, { use: "bane", not: ["disadvantage"] },
+    { use: "willpower points (WP)", not: ["mana", "magic points", "spell points"] },
+    { use: "heroic ability", not: ["feat", "perk"] }, { use: "game master (GM)", not: ["dungeon master", "DM"] },
   ],
   explained: ".gloss, [data-rule], .help-steps",
   result: ".roll-result",
@@ -130,6 +155,9 @@ module.exports = {
     { kind: "choice-overload", screen: "Magic" }, { kind: "no-primary", screen: "Magic" },
     // A reload closes an open dialog (the roll is already written into the story); the persona's own reload is noted, not a fault.
     { kind: "lost-place" },
+    // A reload, or coming back after days, reopens the same screen (hero sheet, story, fight) but closes a half-done dialog:
+    // one tap opens it again. (Restoring dialogs across a reload isn't worth the risk of a stale one.)
+    { kind: "not-recovered" },
     // The Story feed reads top to bottom; its fight card sits pinned at the end, after the story so far.
     { kind: "late-in-reading-order", screen: "^📜Story$" },
     // The Book's front page is its table of contents: equal chapter tiles under a search box.

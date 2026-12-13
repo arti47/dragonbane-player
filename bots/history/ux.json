@@ -1,0 +1,749 @@
+[
+ {
+  "at": "2026-12-04T12:55:42.241Z",
+  "ease": 92,
+  "fails": 6,
+  "warns": 13,
+  "byPersona": {
+   "newbie": 92
+  },
+  "kinds": {
+   "small-target": 6,
+   "a11y": 6,
+   "stall": 6,
+   "no-undo": 1,
+   "unvisited": 3
+  }
+ },
+ {
+  "at": "2026-12-04T12:56:42.776Z",
+  "ease": 82,
+  "fails": 19,
+  "warns": 108,
+  "byPersona": {
+   "newbie": 82
+  },
+  "kinds": {
+   "no-primary": 41,
+   "choice-overload": 15,
+   "reading-level": 11,
+   "small-target": 14,
+   "a11y": 9,
+   "a11y-serious": 11,
+   "jargon": 9,
+   "attention": 3,
+   "stall": 6,
+   "low-contrast": 5,
+   "dead-end": 1,
+   "dialog-no-forward": 1,
+   "no-undo": 1,
+   "unvisited": 1
+  }
+ },
+ {
+  "at": "2026-12-04T12:59:38.706Z",
+  "ease": 87,
+  "fails": 5,
+  "warns": 87,
+  "byPersona": {
+   "newbie": 87
+  },
+  "kinds": {
+   "no-primary": 31,
+   "choice-overload": 15,
+   "small-target": 17,
+   "a11y": 11,
+   "a11y-serious": 2,
+   "jargon": 9,
+   "attention": 3,
+   "stall": 2,
+   "unlabelled": 1,
+   "no-undo": 1,
+   "unvisited": 1
+  }
+ },
+ {
+  "at": "2026-12-04T13:01:55.922Z",
+  "ease": 85,
+  "fails": 37,
+  "warns": 228,
+  "byPersona": {
+   "newbie": 87,
+   "impatient": 88,
+   "rules-veteran": 91,
+   "large-text": 76
+  },
+  "kinds": {
+   "no-primary": 101,
+   "choice-overload": 35,
+   "small-target": 44,
+   "a11y": 10,
+   "jargon": 21,
+   "attention": 9,
+   "blocked": 4,
+   "unlabelled": 3,
+   "stall": 10,
+   "out-of-thumb": 1,
+   "overflow": 14,
+   "dead-end": 6,
+   "dead-tap": 7,
+   "unvisited": 1
+  }
+ },
+ {
+  "at": "2026-12-04T13:04:24.415Z",
+  "ease": 89,
+  "fails": 8,
+  "warns": 258,
+  "byPersona": {
+   "newbie": 86,
+   "impatient": 87,
+   "rules-veteran": 91,
+   "large-text": 93
+  },
+  "kinds": {
+   "no-primary": 113,
+   "choice-overload": 38,
+   "small-target": 47,
+   "a11y": 10,
+   "jargon": 29,
+   "attention": 9,
+   "blocked": 1,
+   "unlabelled": 3,
+   "stall": 4,
+   "out-of-thumb": 11,
+   "dead-tap": 1,
+   "unvisited": 1
+  }
+ },
+ {
+  "at": "2026-12-04T13:07:00.196Z",
+  "ease": 90,
+  "fails": 2,
+  "warns": 251,
+  "byPersona": {
+   "newbie": 87,
+   "impatient": 88,
+   "rules-veteran": 91,
+   "large-text": 95
+  },
+  "kinds": {
+   "no-primary": 103,
+   "choice-overload": 36,
+   "small-target": 46,
+   "a11y": 10,
+   "jargon": 32,
+   "attention": 11,
+   "out-of-thumb": 13,
+   "stall": 2,
+   "unvisited": 1
+  }
+ },
+ {
+  "at": "2026-12-04T13:18:00.426Z",
+  "ease": 89,
+  "fails": 23,
+  "warns": 1465,
+  "byPersona": {
+   "newbie": 87,
+   "non-rpg": 88,
+   "rpg-veteran": 90,
+   "rules-veteran": 91,
+   "gm": 91,
+   "child": 88,
+   "parent-child": 88,
+   "second-language": 88,
+   "impatient": 87,
+   "cautious": 88,
+   "lost": 88,
+   "skimmer": 88,
+   "chaos": 93,
+   "large-text": 95,
+   "screen-reader": 87,
+   "one-handed": 88,
+   "small-phone": 90,
+   "tablet": 89,
+   "colour-blind": 88,
+   "low-light": 88,
+   "bad-network": 88
+  },
+  "kinds": {
+   "no-primary": 585,
+   "choice-overload": 239,
+   "small-target": 310,
+   "a11y": 20,
+   "jargon": 198,
+   "attention": 70,
+   "out-of-thumb": 32,
+   "stall": 17,
+   "blocked": 6,
+   "dead-tap": 1,
+   "late-in-reading-order": 10,
+   "unvisited": 1
+  }
+ },
+ {
+  "at": "2026-12-04T13:32:52.959Z",
+  "ease": 90,
+  "fails": 47,
+  "warns": 1323,
+  "byPersona": {
+   "newbie": 88,
+   "non-rpg": 89,
+   "rpg-veteran": 91,
+   "rules-veteran": 93,
+   "gm": 93,
+   "child": 89,
+   "parent-child": 89,
+   "second-language": 89,
+   "impatient": 88,
+   "cautious": 88,
+   "lost": 88,
+   "skimmer": 89,
+   "chaos": 93,
+   "large-text": 94,
+   "screen-reader": 88,
+   "one-handed": 88,
+   "small-phone": 91,
+   "tablet": 90,
+   "colour-blind": 89,
+   "low-light": 88,
+   "bad-network": 89
+  },
+  "kinds": {
+   "no-primary": 479,
+   "choice-overload": 240,
+   "small-target": 289,
+   "a11y": 18,
+   "jargon": 199,
+   "attention": 70,
+   "no-feedback": 34,
+   "lost-place": 12,
+   "blocked": 7,
+   "stall": 6,
+   "out-of-thumb": 5,
+   "dead-tap": 1,
+   "late-in-reading-order": 10,
+   "unvisited": 1
+  }
+ },
+ {
+  "at": "2026-12-04T13:52:26.599Z",
+  "ease": 90,
+  "fails": 6,
+  "warns": 1365,
+  "byPersona": {
+   "newbie": 88,
+   "non-rpg": 89,
+   "rpg-veteran": 91,
+   "rules-veteran": 93,
+   "gm": 93,
+   "child": 89,
+   "parent-child": 89,
+   "second-language": 89,
+   "impatient": 91,
+   "cautious": 88,
+   "lost": 88,
+   "skimmer": 89,
+   "chaos": 93,
+   "large-text": 95,
+   "screen-reader": 88,
+   "one-handed": 89,
+   "small-phone": 90,
+   "tablet": 90,
+   "colour-blind": 88,
+   "low-light": 89,
+   "bad-network": 89
+  },
+  "kinds": {
+   "no-primary": 487,
+   "choice-overload": 237,
+   "small-target": 307,
+   "a11y": 20,
+   "jargon": 205,
+   "attention": 73,
+   "lost-place": 13,
+   "dead-tap": 7,
+   "blocked": 1,
+   "stall": 3,
+   "out-of-thumb": 5,
+   "late-in-reading-order": 10,
+   "dead-end": 1,
+   "dialog-no-forward": 1,
+   "no-undo": 1,
+   "unvisited": 1
+  }
+ },
+ {
+  "at": "2026-12-04T14:00:17.372Z",
+  "ease": 90,
+  "fails": 0,
+  "warns": 121,
+  "byPersona": {
+   "newbie": 90,
+   "impatient": 90,
+   "small-phone": 91
+  },
+  "kinds": {
+   "no-primary": 43,
+   "choice-overload": 16,
+   "small-target": 22,
+   "a11y": 5,
+   "jargon": 24,
+   "attention": 9,
+   "dead-tap": 1,
+   "no-undo": 1,
+   "unvisited": 1
+  }
+ },
+ {
+  "at": "2026-12-04T15:18:27.596Z",
+  "ease": 96,
+  "fails": 0,
+  "warns": 162,
+  "byPersona": {
+   "newbie": 95,
+   "child": 96,
+   "small-phone": 96,
+   "rules-veteran": 97,
+   "screen-reader": 96
+  },
+  "kinds": {
+   "no-primary": 54,
+   "a11y": 3,
+   "choice-overload": 15,
+   "small-target": 40,
+   "out-of-thumb": 21,
+   "jargon": 10,
+   "late-in-reading-order": 18,
+   "no-undo": 1,
+   "unvisited": 1
+  }
+ },
+ {
+  "at": "2026-12-04T15:24:47.207Z",
+  "ease": 99,
+  "fails": 0,
+  "warns": 64,
+  "byPersona": {
+   "newbie": 98,
+   "child": 98,
+   "small-phone": 99,
+   "rules-veteran": 99,
+   "screen-reader": 99
+  },
+  "kinds": {
+   "choice-overload": 15,
+   "out-of-thumb": 15,
+   "no-primary": 10,
+   "small-target": 5,
+   "jargon": 6,
+   "late-in-reading-order": 13,
+   "unvisited": 1
+  }
+ },
+ {
+  "at": "2026-12-04T23:30:15.412Z",
+  "ease": 100,
+  "fails": 2,
+  "warns": 47,
+  "byPersona": {
+   "newbie": 100,
+   "non-rpg": 100,
+   "rpg-veteran": 100,
+   "rules-veteran": 100,
+   "gm": 100,
+   "child": 100,
+   "parent-child": 99,
+   "second-language": 100,
+   "impatient": 100,
+   "cautious": 100,
+   "lost": 100,
+   "skimmer": 100,
+   "chaos": 99,
+   "large-text": 99,
+   "screen-reader": 100,
+   "one-handed": 100,
+   "small-phone": 100,
+   "tablet": 99,
+   "colour-blind": 100,
+   "low-light": 100,
+   "bad-network": 100
+  },
+  "kinds": {
+   "no-primary": 13,
+   "jargon": 11,
+   "lost-place": 11,
+   "blocked": 1,
+   "stall": 1,
+   "choice-overload": 1,
+   "out-of-thumb": 5,
+   "late-in-reading-order": 4,
+   "dead-tap": 2,
+   "unvisited": 1
+  }
+ },
+ {
+  "at": "2026-12-04T23:51:13.467Z",
+  "ease": 100,
+  "fails": 1,
+  "warns": 12,
+  "byPersona": {
+   "newbie": 100,
+   "non-rpg": 100,
+   "rpg-veteran": 100,
+   "rules-veteran": 100,
+   "gm": 100,
+   "child": 100,
+   "parent-child": 100,
+   "second-language": 100,
+   "impatient": 100,
+   "cautious": 100,
+   "lost": 100,
+   "skimmer": 100,
+   "chaos": 100,
+   "large-text": 100,
+   "screen-reader": 100,
+   "one-handed": 100,
+   "small-phone": 100,
+   "tablet": 100,
+   "colour-blind": 100,
+   "low-light": 100,
+   "bad-network": 100
+  },
+  "kinds": {
+   "no-primary": 1,
+   "lost-place": 10,
+   "no-feedback": 1,
+   "late-in-reading-order": 1,
+   "unvisited": 1
+  }
+ },
+ {
+  "at": "2026-12-04T23:54:13.577Z",
+  "ease": 98,
+  "fails": 3,
+  "warns": 5,
+  "byPersona": {
+   "newbie": 99,
+   "child": 98
+  },
+  "kinds": {
+   "no-primary": 3,
+   "choice-overload": 2,
+   "no-feedback": 2,
+   "stall": 1
+  }
+ },
+ {
+  "at": "2026-12-04T23:55:05.191Z",
+  "ease": 100,
+  "fails": 0,
+  "warns": 0,
+  "byPersona": {
+   "newbie": 100,
+   "child": 100
+  },
+  "kinds": {}
+ },
+ {
+  "at": "2026-12-05T00:30:13.740Z",
+  "ease": 100,
+  "fails": 12,
+  "warns": 1,
+  "byPersona": {
+   "newbie": 100,
+   "non-rpg": 100,
+   "rpg-veteran": 100,
+   "rules-veteran": 100,
+   "gm": 100,
+   "child": 100,
+   "parent-child": 100,
+   "second-language": 100,
+   "impatient": 100,
+   "cautious": 100,
+   "lost": 100,
+   "skimmer": 100,
+   "chaos": 100,
+   "large-text": 99,
+   "screen-reader": 100,
+   "one-handed": 100,
+   "small-phone": 100,
+   "tablet": 100,
+   "colour-blind": 100,
+   "low-light": 100,
+   "bad-network": 100
+  },
+  "kinds": {
+   "dialog-no-forward": 5,
+   "stall": 1,
+   "no-feedback": 2,
+   "overflow": 1,
+   "dead-end": 1,
+   "blocked": 2,
+   "dead-tap": 1
+  }
+ },
+ {
+  "at": "2026-12-05T00:31:54.768Z",
+  "ease": 99,
+  "fails": 2,
+  "warns": 1,
+  "byPersona": {
+   "large-text": 99,
+   "impatient": 99
+  },
+  "kinds": {
+   "reading-level": 1,
+   "dialog-no-forward": 2,
+   "unvisited": 1
+  }
+ },
+ {
+  "at": "2026-12-05T00:32:38.364Z",
+  "ease": 100,
+  "fails": 0,
+  "warns": 1,
+  "byPersona": {
+   "large-text": 100,
+   "impatient": 99,
+   "newbie": 100
+  },
+  "kinds": {
+   "reading-level": 1,
+   "unvisited": 1
+  }
+ },
+ {
+  "at": "2026-12-05T00:57:10.992Z",
+  "ease": 100,
+  "fails": 3,
+  "warns": 0,
+  "byPersona": {
+   "newbie": 100,
+   "non-rpg": 100,
+   "rpg-veteran": 100,
+   "rules-veteran": 100,
+   "gm": 100,
+   "child": 100,
+   "parent-child": 100,
+   "second-language": 100,
+   "impatient": 100,
+   "cautious": 100,
+   "lost": 100,
+   "skimmer": 100,
+   "chaos": 100,
+   "large-text": 99,
+   "screen-reader": 100,
+   "one-handed": 100,
+   "small-phone": 100,
+   "tablet": 100,
+   "colour-blind": 100,
+   "low-light": 100,
+   "bad-network": 100
+  },
+  "kinds": {
+   "overflow": 1,
+   "dead-end": 1,
+   "dialog-no-forward": 1
+  }
+ },
+ {
+  "at": "2026-12-05T00:59:09.168Z",
+  "ease": 100,
+  "fails": 4,
+  "warns": 0,
+  "byPersona": {
+   "large-text": 99,
+   "newbie": 100
+  },
+  "kinds": {
+   "dead-end": 1,
+   "dialog-no-forward": 1,
+   "a11y-serious": 2,
+   "unvisited": 1
+  }
+ },
+ {
+  "at": "2026-12-05T00:59:54.201Z",
+  "ease": 99,
+  "fails": 0,
+  "warns": 2,
+  "byPersona": {
+   "large-text": 98,
+   "newbie": 100,
+   "child": 98
+  },
+  "kinds": {
+   "cut-off": 2,
+   "unvisited": 1
+  }
+ },
+ {
+  "at": "2026-12-05T01:24:53.457Z",
+  "ease": 100,
+  "fails": 1,
+  "warns": 0,
+  "byPersona": {
+   "newbie": 100,
+   "non-rpg": 100,
+   "rpg-veteran": 100,
+   "rules-veteran": 100,
+   "gm": 100,
+   "child": 100,
+   "parent-child": 100,
+   "second-language": 100,
+   "impatient": 100,
+   "cautious": 100,
+   "lost": 100,
+   "skimmer": 100,
+   "chaos": 100,
+   "large-text": 100,
+   "screen-reader": 100,
+   "one-handed": 100,
+   "small-phone": 100,
+   "tablet": 100,
+   "colour-blind": 100,
+   "low-light": 100,
+   "bad-network": 100
+  },
+  "kinds": {
+   "overflow": 1
+  }
+ },
+ {
+  "at": "2026-12-05T01:32:12.565Z",
+  "ease": 100,
+  "fails": 0,
+  "warns": 0,
+  "byPersona": {
+   "large-text": 100
+  },
+  "kinds": {}
+ },
+ {
+  "at": "2026-12-13T02:31:20.340Z",
+  "ease": 100,
+  "fails": 0,
+  "warns": 0,
+  "byPersona": {
+   "newbie": 100,
+   "non-rpg": 100,
+   "rpg-veteran": 100,
+   "rules-veteran": 100,
+   "gm": 100,
+   "child": 100,
+   "parent-child": 100,
+   "second-language": 100,
+   "impatient": 100,
+   "cautious": 100,
+   "lost": 100,
+   "skimmer": 100,
+   "chaos": 100,
+   "large-text": 100,
+   "screen-reader": 100,
+   "one-handed": 100,
+   "small-phone": 100,
+   "tablet": 100,
+   "colour-blind": 100,
+   "low-light": 100,
+   "bad-network": 100
+  },
+  "kinds": {}
+ },
+ {
+  "at": "2026-12-13T12:48:50.063Z",
+  "ease": 100,
+  "fails": 0,
+  "warns": 0,
+  "byPersona": {
+   "newbie": 100,
+   "impatient": 100,
+   "rules-veteran": 100,
+   "large-text": 100
+  },
+  "kinds": {}
+ },
+ {
+  "at": "2026-12-13T16:26:12.585Z",
+  "ease": 100,
+  "fails": 5,
+  "warns": 4,
+  "ease:newbie": 100,
+  "taps:first-roll": 9,
+  "taps:story-try": 11,
+  "taps:sheet-roll": 8,
+  "taps:note": 7,
+  "taps:fight": 14,
+  "taps:look-up": 5,
+  "taps:rest": 6,
+  "byPersona": {
+   "newbie": 100
+  },
+  "kinds": {
+   "stall": 5,
+   "dead-tap": 1,
+   "wander": 2,
+   "jargon": 1
+  }
+ },
+ {
+  "at": "2026-12-13T16:28:07.892Z",
+  "ease": 99,
+  "fails": 2,
+  "warns": 4,
+  "ease:newbie": 99,
+  "taps:first-roll": 9,
+  "taps:story-try": 11,
+  "taps:sheet-roll": 8,
+  "taps:note": 7,
+  "taps:fight": 14,
+  "taps:look-up": 5,
+  "taps:rest": 6,
+  "byPersona": {
+   "newbie": 99
+  },
+  "kinds": {
+   "blocked": 2,
+   "dead-tap": 1,
+   "wander": 2,
+   "jargon": 1
+  }
+ },
+ {
+  "at": "2026-12-13T16:35:43.138Z",
+  "ease": 99,
+  "fails": 2,
+  "warns": 27,
+  "ease:newbie": 100,
+  "ease:impatient": 100,
+  "ease:rules-veteran": 100,
+  "ease:large-text": 100,
+  "ease:keyboard": 100,
+  "ease:voice": 97,
+  "taps:first-roll": 9,
+  "taps:story-try": 11,
+  "taps:sheet-roll": 8,
+  "taps:note": 7,
+  "taps:fight": 12,
+  "taps:look-up": 5,
+  "taps:rest": 6,
+  "byPersona": {
+   "newbie": 100,
+   "impatient": 100,
+   "rules-veteran": 100,
+   "large-text": 100,
+   "keyboard": 100,
+   "voice": 97
+  },
+  "kinds": {
+   "jargon": 1,
+   "far-by-keyboard": 8,
+   "no-focus-ring": 1,
+   "not-keyboard": 1,
+   "stall": 1,
+   "label-not-in-name": 13,
+   "not-recovered": 4
+  }
+ }
+]

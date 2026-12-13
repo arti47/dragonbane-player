@@ -701,7 +701,7 @@ export const Adventure = {
   renderHead(head) {
     const st = this.load(); const ses = this.session(st); const h = this.hero();
     head.innerHTML = "";
-    const clock = el(`<button type="button" class="adv-clock" data-bot="clock" data-bot-day="${st.clock.day}" data-bot-shift="${st.clock.shift}" data-bot-session="${ses ? ses.n : ""}" aria-label="${esc(this.clockText(st.clock))} — the clock">${dayDial(st.clock.shift)}<span><b>${esc(SHIFTS[st.clock.shift])}</b><small>Day ${st.clock.day}${ses ? ` · Session ${ses.n}` : ""}</small></span></button>`);
+    const clock = el(`<button type="button" class="adv-clock" data-bot="clock" data-bot-day="${st.clock.day}" data-bot-shift="${st.clock.shift}" data-bot-session="${ses ? ses.n : ""}" aria-label="${esc(this.clockText(st.clock))}${ses ? " · Session " + ses.n : ""} — the clock">${dayDial(st.clock.shift)}<span><b>${esc(SHIFTS[st.clock.shift])}</b><small>Day ${st.clock.day}${ses ? ` · Session ${ses.n}` : ""}</small></span></button>`);
     clock.onclick = () => this.clockDialog();
     const who = el(`<div class="adv-who"><span class="aw-face" aria-hidden="true">${h ? crest(h.identity.name, h.identity.kin, ini(h.identity.name)) : icon("person", "ic")}</span><span class="aw-main"><b>${h ? esc(h.identity.name) : "Who do you play?"}</b><small class="aw-vit" data-bot="hero-vitals"${h ? ` data-bot-name="${esc(h.identity.name)}" data-bot-hp="${h.state.hp}" data-bot-hpmax="${effHpMax(h)}" data-bot-wp="${h.state.wp}" data-bot-wpmax="${effWpMax(h)}"` : ""}>${h ? `${icon("heart", "ic")} ${h.state.hp}/${effHpMax(h)} ${icon("bolt", "ic")} ${h.state.wp}/${effWpMax(h)}` : ""}</small></span></div>`);
     const heroes = Settings.soloMode() ? Store.list() : Table.myHeroes();

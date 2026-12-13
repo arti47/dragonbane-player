@@ -19,7 +19,9 @@ export function init() {
       // Make the clickable status pill operable by keyboard (it's a <span>).
       pill.setAttribute("role", "button");
       pill.setAttribute("tabindex", "0");
-      pill.setAttribute("aria-label", "Data storage mode — open multiplayer settings");
+      // Its name starts with what it shows ("Local" / "Synced"), so voice control finds it by saying that.
+      const nameIt = () => pill.setAttribute("aria-label", `${pill.textContent.trim()} — data storage mode, open multiplayer settings`);
+      nameIt(); new MutationObserver(nameIt).observe(pill, { childList: true, characterData: true, subtree: true });
       const activate = () => {
         Router.go("about");
         setTimeout(() => {

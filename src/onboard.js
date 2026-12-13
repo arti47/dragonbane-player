@@ -73,7 +73,7 @@ export const Coach = {
   },
   start() { this.arm(); this.maybe(); },
   end() { try { localStorage.setItem(this.KEY, "done"); } catch (_) {} this.clear(); this._on = false; },
-  clear() { if (document.querySelector(".coach-bubble")) shieldAfterClose(); document.querySelectorAll(".coach-spot, .coach-bubble").forEach((n) => n.remove()); window.removeEventListener("resize", this._place); window.removeEventListener("scroll", this._place); },
+  clear() { clearInterval(this._watch); if (document.querySelector(".coach-bubble")) shieldAfterClose(); document.querySelectorAll(".coach-spot, .coach-bubble").forEach((n) => n.remove()); window.removeEventListener("resize", this._place); window.removeEventListener("scroll", this._place); },
   show(i) {
     this.clear();
     // Never cover a dialog the player has open (e.g. they tapped the seal before the tour began):
@@ -119,6 +119,9 @@ export const Coach = {
     window.addEventListener("resize", this._place);
     window.addEventListener("scroll", this._place, { passive: true });
     const b = bub.querySelector(".btn"); if (b) b.focus();
+    // A dialog opened while this step shows (a roll from the seal, a tour resumed after reopening the app):
+    // step aside so the bubble never covers its buttons, and come back to this step when it closes.
+    if (!s.waitClick) this._watch = setInterval(() => { if (document.querySelector(".modal-back")) this.waitModal(() => this.show(i)); }, 250);
   },
   // Wait until the roll dialog the user opened is closed, then continue.
   waitModal(cb) {

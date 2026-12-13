@@ -24,7 +24,7 @@ export const Sheet = {
       if (!c) { Router.go("home"); return; }
       normalizeInventory(c); Store.update(id, normalizeInventory);
       this.id = id; window.activeCharacterId = id; this._fresh = true;
-      try { localStorage.setItem("dragonbane.lastHero", id); } catch (_) {}
+      try { localStorage.setItem("dragonbane.lastHero", id); localStorage.setItem("dragonbane.lastPlace", "sheet:" + id); } catch (_) {}
       document.querySelectorAll(".toast.toast-error, .toast.toast-warn").forEach((t) => t.remove());
       this._mounting = true; try { this.render(); } finally { this._mounting = false; }
     },

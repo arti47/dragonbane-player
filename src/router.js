@@ -15,6 +15,7 @@ import { Combat } from './combat.js';
 import { Sync } from './sync.js';
 import { Action } from './action.js';
 import { Adventure } from './adventure.js';
+import { Sheet } from './sheet.js';
 import { icon } from './icons.js';
 
 export const GROUPS = {
@@ -43,6 +44,8 @@ export const Router = {
       route = this.resolve(route);
       if (!allowed(route)) route = this.resolve("story");
       const grp = groupOf(route);
+      // Where you were, so a reload (or coming back days later) reopens there (found by play-bots ux interruptions).
+      if (route !== "sheet") { try { localStorage.setItem("dragonbane.lastPlace", route); } catch (_) {} }
       if (GROUPS[grp] && route !== grp) { try { localStorage.setItem("dragonbane.last." + grp, route); } catch (_) {} }
       const screen = $("#screen");
       screen.innerHTML = "";
@@ -119,9 +122,15 @@ export const Router = {
       document.querySelectorAll("#app-nav button[data-route]").forEach((b) =>
         b.addEventListener("click", () => this.go(b.dataset.route)));
       Action.init();
-      // A story in progress: open on it ("Continue adventure").
+      // Reopen where you were: your hero's sheet; else a story in progress ("Continue adventure"); else the
+      // screen you were on (the fight, the Book…); else Heroes. A reload mid-task must not drop you on a list.
+      let place = null; try { place = localStorage.getItem("dragonbane.lastPlace"); } catch (_) {}
+      const sheetId = place && place.startsWith("sheet:") ? place.slice(6) : null;
+      if (sheetId && Store.get(sheetId)) { Sheet.open(sheetId); return; }
       let story = false; try { story = Adventure.hasStory() && Store.list().length > 0; } catch (_) {}
-      this.go(story ? "story" : "home");
+      if (story) { this.go("story"); return; }
+      const back = ["adventure", "gm", "party", "rules", "about"].includes(place) && Store.list().length > 0 ? place : null;
+      this.go(back || "home");
     }
   };
 
