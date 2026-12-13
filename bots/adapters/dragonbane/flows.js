@@ -4,7 +4,8 @@ const ref = require("./referee");
 
 const wait = (ctx, ms = 120) => ctx.page.waitForTimeout(ms);
 const route = async (ctx) => ((await ctx.screen.read("screen")) || {}).route || "";
-const report = async (ctx, bot, list) => { for (const f of list) await ctx.find(f.type, f.message, f.detail, bot); };
+// A referee check for one rule of the rules table (counts toward rules coverage).
+const report = async (ctx, bot, list, rule) => (rule ? ctx.verify(bot, rule, list) : Promise.all(list.map((f) => ctx.find(f.type, f.message, f.detail, bot))));
 const stat = (ctx, k, n = 1) => { ctx.mem.stats = ctx.mem.stats || {}; ctx.mem.stats[k] = (ctx.mem.stats[k] || 0) + n; };
 
 // ---- Getting around -----------------------------------------------------------
@@ -158,7 +159,7 @@ async function rollDialog(ctx, bot, { pushable = true, label = "roll" } = {}) {
     if (why) { ctx.log(bot, `refused: ${why.text}`); return null; }
     await ctx.find("stall", `Pressed Roll in the ${label} dialog but no result appeared`, "", bot); return null;
   }
-  await report(ctx, bot, ref.roll(res));
+  await report(ctx, bot, ref.roll(res), "roll-under");
   stat(ctx, "rolls");
   if (res.outcome === "dragon") stat(ctx, "Dragons"); if (res.outcome === "demon") stat(ctx, "Demons");
   const pushes = await S.all("push");
@@ -168,7 +169,7 @@ async function rollDialog(ctx, bot, { pushable = true, label = "roll" } = {}) {
     // The pushed roll replaces the first result; the push choices go away.
     const again = await S.read("roll-result");
     if (!again || (await S.has("push"))) await ctx.find("stall", `Pushed (${p.cond}) but no second roll appeared`, "", bot);
-    else { res = again; await report(ctx, bot, ref.roll(res)); stat(ctx, "pushes"); }
+    else { res = again; await report(ctx, bot, ref.roll(res), "roll-under"); stat(ctx, "pushes"); }
   }
   bot.mem.lastRollBefore = before;
   return res;
@@ -264,8 +265,10 @@ async function rest(ctx, bot, kind) {
     const b = await S.read(`rest-${k}`);
     if (!b) { await ctx.find("stall", `No ${k} rest in the rest picker`, "", bot); continue; }
     const shouldBeUsed = used[k] === idx;
-    if (shouldBeUsed && !b.disabled) await ctx.find("rules", `${k} rest offered twice in the same shift`, `${who} · day ${clock.day} shift ${clock.shift}`, bot);
-    if (!shouldBeUsed && b.disabled) await ctx.find("rules", `${k} rest greyed out though not used this shift`, `${who} · day ${clock.day} shift ${clock.shift}`, bot);
+    await ctx.verify(bot, "rest-once-per-shift", [
+      ...(shouldBeUsed && !b.disabled ? [{ message: `${k} rest offered twice in the same shift`, detail: `${who} · day ${clock.day} shift ${clock.shift}` }] : []),
+      ...(!shouldBeUsed && b.disabled ? [{ message: `${k} rest greyed out though not used this shift`, detail: `${who} · day ${clock.day} shift ${clock.shift}` }] : []),
+    ]);
   }
   let pickK = kind;
   if (!pickK) { const free = []; for (const k of ["round", "stretch"]) { const b = await S.read(`rest-${k}`); if (b && !b.disabled) free.push(k); } pickK = r.pick(free) || "shift"; }
@@ -280,7 +283,7 @@ async function rest(ctx, bot, kind) {
   }
   await S.closeDialogs(); await wait(ctx, 150);
   const vAfter = await S.read("hero-vitals");
-  if (vBefore && vAfter && pickK === "shift" && (+vAfter.hp !== +vAfter.hpmax || +vAfter.wp !== +vAfter.wpmax)) await ctx.find("rules", "A shift rest should restore full HP and WP", `HP ${vAfter.hp}/${vAfter.hpmax} WP ${vAfter.wp}/${vAfter.wpmax}`, bot);
+  if (vBefore && vAfter && pickK === "shift") await ctx.verify(bot, "shift-rest-full", +vAfter.hp !== +vAfter.hpmax || +vAfter.wp !== +vAfter.wpmax ? [{ message: "A shift rest should restore full HP and WP", detail: `HP ${vAfter.hp}/${vAfter.hpmax} WP ${vAfter.wp}/${vAfter.wpmax}` }] : []);
   // A shift rest is a whole shift: this hero's round and stretch rests come back.
   if (pickK === "shift") bot.mem.rested = {}; else used[pickK] = idx;
   const c2 = await S.read("clock"); bot.mem.clockSeen = c2;
@@ -296,7 +299,7 @@ async function passShift(ctx, bot, via = "clock") {
   else { await S.tap("clock"); await ctx.need(bot, "pass-shift", null, "Pass a shift:"); }
   await S.closeDialogs(); await wait(ctx, 150);
   const after = await S.read("clock");
-  await report(ctx, bot, ref.clock(before, after));
+  await report(ctx, bot, ref.clock(before, after), "shift-clock");
   stat(ctx, "shifts passed");
 }
 
@@ -356,7 +359,8 @@ async function applyDamage(ctx, bot, wantKind) {
   await S.tap("apply-damage"); await wait(ctx, 200);
   const btn = (await S.all("apply-damage", null)).pop() || (await S.read("apply-damage"));
   const fAfter = (await fighters(ctx)).find((f) => f.id === o.value);
-  await report(ctx, bot, ref.damage({ raw: +box.raw, armor: +o.armor, ignore: !!(ign && ign.checked), kind: o.kind, before: fBefore ? ref.num(fBefore.hp) : null, after: fAfter ? ref.num(fAfter.hp) : null, appliedNet: btn && btn.net != null ? +btn.net : null }));
+  await report(ctx, bot, ref.damage({ raw: +box.raw, armor: +o.armor, ignore: !!(ign && ign.checked), kind: o.kind, before: fBefore ? ref.num(fBefore.hp) : null, after: fAfter ? ref.num(fAfter.hp) : null, appliedNet: btn && btn.net != null ? +btn.net : null }), "armor-damage");
+  if (o.kind === "hero" && fBefore && ref.num(fBefore.hp) <= 0) await ctx.verify(bot, "zero-hp-damage", []);   // (its findings are reported with the damage check above)
   stat(ctx, "blows landed");
   if (fAfter && +fAfter.hp <= 0 && o.kind !== "hero") stat(ctx, "foes down");
 }
@@ -424,7 +428,7 @@ async function deathRoll(ctx, bot) {
     const tally = await S.read("death-tally");
     await rollDialog(ctx, bot, { pushable: false, label: "death roll" });
     const res = await S.read("death-result");
-    await report(ctx, bot, ref.death(tally, res));
+    await report(ctx, bot, ref.death(tally, res), "death-rolls");
     if (res && res.dead) { bot.mem.dead = true; stat(ctx, "heroes died"); ctx.log(bot, `${bot.mem.heroName} died`); }
     stat(ctx, "death rolls");
     await S.closeDialogs(); await wait(ctx, 150);
@@ -475,7 +479,7 @@ async function advanceOne(ctx, bot) {
       await S.tap("adv-go"); await wait(ctx, 150); ran = true; continue;
     }
     const rows = await S.all("adv-result");
-    if (rows.length) { await report(ctx, bot, ref.advancement(rows)); stat(ctx, "advancement rolls", rows.length); stat(ctx, "skills improved", rows.filter((x) => +x.after > +x.before).length); ran = true; }
+    if (rows.length) { await report(ctx, bot, ref.advancement(rows), "advancement"); stat(ctx, "advancement rolls", rows.length); stat(ctx, "skills improved", rows.filter((x) => +x.after > +x.before).length); ran = true; }
     if (await S.has("free-ability")) { await S.tap("free-ability"); await wait(ctx, 120); const cards = (await S.all("heroic-card")).filter((c) => !c.locked); if (cards.length) await S.tap("heroic-card", { where: { name: r.pick(cards).name } }); await wait(ctx, 120); continue; }
     // Close the top dialog only (the Session-over list may sit underneath).
     if (rows.length && !(await S.has("advance-hero"))) await S.tap("dialog-close");

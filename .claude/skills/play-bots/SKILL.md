@@ -1,6 +1,6 @@
 ---
 name: play-bots
-description: How this project's play bots work (play-bots 1.4.0, adapter bots/adapters/dragonbane) — running them, reading the report, porting or extending the adapter, the AI playtester, the UX bots (is the app easy to use?), and updating play-bots. Use when the user asks about the bots, bot tests, play testing, a bot report, UX / usability / "people get stuck", or a change that touches controls the bots use.
+description: How this project's play bots work (play-bots 1.5.0, adapter bots/adapters/dragonbane) — running them, reading the report, porting or extending the adapter, the AI playtester, the UX bots (is the app easy to use?), and updating play-bots. Use when the user asks about the bots, bot tests, play testing, a bot report, UX / usability / "people get stuck", or a change that touches controls the bots use.
 ---
 
 # Play bots in this project
@@ -35,6 +35,10 @@ description: How this project's play bots work (play-bots 1.4.0, adapter bots/ad
   rules). Failures are replayed with pictures (flaky or real); real ones are saved to
   `bots/regressions.json` and replayed by quick runs. Commit `bots/saves/`,
   `bots/regressions.json`, `bots/history/`.
+- **Rules checks:** `npm run bots:rules` — dice fairness through the Roll button, the rulebook's
+  worked examples and edge values with set dice (the adapter's `rulebook.setDice` hook), random
+  characters checked against the rules, planted changes to the data numbers. Write the checks from
+  the rulebook, not from the app's code; cite the page in `adapter.rules`.
 - **Update play-bots:** `npx --yes github:arti47/play-bots init --update` (moves the version pin
   to the latest release and refreshes the agent and this skill; your adapter is never touched),
   then `npm install` and `npm run bots:quick`. A project on play-bots' `main` (pin ends in `#main`)

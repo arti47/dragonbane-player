@@ -184,6 +184,9 @@ module.exports = {
   // The AI player's driver (npx play-bots drive …).
   drive: DRIVE,
   ux: require("./ux"),
+  // The rules table (written from the rulebook) and the rules checks (npx play-bots rules).
+  rules: require("./rulebook").rules,
+  rulebook: require("./rulebook").rulebook,
 
   async story(ctx) { await F.go(ctx, "adventure"); return (await ctx.screen.all("feed-entry")).map((e) => ({ kind: e.kind, text: e.text })); },
 
