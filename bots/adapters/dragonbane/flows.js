@@ -429,7 +429,7 @@ async function deathRoll(ctx, bot) {
     stat(ctx, "death rolls");
     await S.closeDialogs(); await wait(ctx, 150);
     const cur = (await fighters(ctx)).find((f) => f.now);
-    if (cur && cur.name === bot.mem.heroName && (await S.has("end-turn"))) await S.tap("end-turn");
+    if (cur && cur.name.replace(/ \(Turn 2\)$/, "") === bot.mem.heroName && (await S.has("end-turn"))) await S.tap("end-turn");   // (Army of One: the second card reads "X (Turn 2)")
   });
 }
 

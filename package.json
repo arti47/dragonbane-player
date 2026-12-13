@@ -16,7 +16,11 @@
     "prebots:quick": "(play-bots latest || npm install --no-save --no-audit --no-fund github:arti47/play-bots#main || echo \"[play-bots] using the installed copy\")",
     "bots:ux": "play-bots ux",
     "bots:ux:all": "play-bots ux --personas all",
-    "prebots:ux": "(play-bots latest || npm install --no-save --no-audit --no-fund github:arti47/play-bots#main || echo \"[play-bots] using the installed copy\")"
+    "prebots:ux": "(play-bots latest || npm install --no-save --no-audit --no-fund github:arti47/play-bots#main || echo \"[play-bots] using the installed copy\")",
+    "bots:explore": "play-bots explore",
+    "bots:health": "play-bots health",
+    "prebots:explore": "(play-bots latest || npm install --no-save --no-audit --no-fund github:arti47/play-bots#main || echo \"[play-bots] using the installed copy\")",
+    "prebots:health": "(play-bots latest || npm install --no-save --no-audit --no-fund github:arti47/play-bots#main || echo \"[play-bots] using the installed copy\")"
   },
   "devDependencies": {
     "play-bots": "github:arti47/play-bots#main",

@@ -118,7 +118,7 @@ module.exports = {
   dialog: ".modal-card, .onboard, .coach-bubble",
   screen: "#screen",
   // Screen name: the nav tab, plus the sheet tab on the hero sheet (Overview / Skills / …).
-  route: "() => { const n = (document.querySelector('#app-nav .active, #app-nav [aria-current=page]') || {}).textContent?.trim() || 'start'; const t = document.querySelector('#screen .sheet-tabs [aria-selected=true], #screen [role=tab][aria-selected=true]'); return t ? n + ' · ' + t.textContent.trim() : n; }",
+  route: "() => { const n = (document.querySelector('#app-nav .active, #app-nav [aria-current=page]') || {}).textContent?.trim() || 'start'; const t = document.querySelector('#screen .sheet-tabs [aria-selected=true], #screen [role=tab][aria-selected=true]'); return t ? (document.querySelector('#screen .sheet-root') ? 'Hero sheet' : n) + ' · ' + t.textContent.trim() : n; }",   // (a sheet opened from another tab is still the hero sheet)
   // Accepted with the owner's reasons (kept short; each is a deliberate design choice):
   accept: [
     // Choosing a skill is the game: the board / picker lists your skills. New players see trained skills first, the rest folded.
