@@ -5,7 +5,7 @@
    used in that group, and a mode switch at the top of the screen flips between
    them. The docked context button (action.js) sits between Fight and Story. */
 import { $, el } from './core.js';
-import { closeAllModals, confirmModal } from './ui.js';
+import { closeAllModals, confirmModal, focusScreen } from './ui.js';
 import { Settings } from './settings.js';
 import { Screens } from './screens.js';
 import { GM } from './gm.js';
@@ -59,6 +59,7 @@ export const Router = {
       if (screen.firstElementChild) screen.firstElementChild.classList.add("screen-in");
       this.setActive(grp);
       window.scrollTo(0, 0);
+      if (!document.querySelector(".modal-back")) focusScreen();
       this.updateBadges();
       Action.update();
       try { window.dispatchEvent(new Event("screen:mounted")); } catch (_) {}   // e.g. the turn dock hides on the Story feed

@@ -22,6 +22,16 @@ window.addEventListener("click", (e) => { if (!shield || !e.isTrusted) return; c
 export function shieldAfterClose() { const d = downs[downs.length - 1]; if (d && performance.now() - d.t < 400) shield = { until: performance.now() + 250, x: d.x, y: d.y, t: d.t, touch: d.touch }; }
 export function guardGhost(node) { const shownAt = performance.now(); node.addEventListener("click", (e) => { if (ghostTap(shownAt, e)) { e.stopPropagation(); e.preventDefault(); } }, true); return node; }
 
+// Keyboard: when what had focus goes away (a screen change, a closed tour bubble), start again at the top of the
+// screen — Shift+Tab then reaches the tab bar in a few presses and Tab the screen's first control (found by play-bots ux).
+export function focusScreen() {
+  const s = document.getElementById("screen"); if (!s) return;
+  const a = document.activeElement;
+  if (a && a !== document.body && a.isConnected && s.contains(a)) return;
+  if (!s.hasAttribute("tabindex")) s.setAttribute("tabindex", "-1");
+  try { s.focus({ preventScroll: true }); } catch (_) {}
+}
+
 export function modal(title) {
     const titleId = "modal-title-" + (++__modalSeq);
     const back = el(`<div class="modal-back"></div>`);

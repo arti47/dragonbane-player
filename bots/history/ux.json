@@ -665,62 +665,14 @@
   "kinds": {}
  },
  {
-  "at": "2026-12-13T16:26:12.585Z",
+  "at": "2026-12-13T17:28:40.295Z",
   "ease": 100,
-  "fails": 5,
+  "fails": 0,
   "warns": 4,
-  "ease:newbie": 100,
-  "taps:first-roll": 9,
-  "taps:story-try": 11,
-  "taps:sheet-roll": 8,
-  "taps:note": 7,
-  "taps:fight": 14,
-  "taps:look-up": 5,
-  "taps:rest": 6,
-  "byPersona": {
-   "newbie": 100
-  },
-  "kinds": {
-   "stall": 5,
-   "dead-tap": 1,
-   "wander": 2,
-   "jargon": 1
-  }
- },
- {
-  "at": "2026-12-13T16:28:07.892Z",
-  "ease": 99,
-  "fails": 2,
-  "warns": 4,
-  "ease:newbie": 99,
-  "taps:first-roll": 9,
-  "taps:story-try": 11,
-  "taps:sheet-roll": 8,
-  "taps:note": 7,
-  "taps:fight": 14,
-  "taps:look-up": 5,
-  "taps:rest": 6,
-  "byPersona": {
-   "newbie": 99
-  },
-  "kinds": {
-   "blocked": 2,
-   "dead-tap": 1,
-   "wander": 2,
-   "jargon": 1
-  }
- },
- {
-  "at": "2026-12-13T16:35:43.138Z",
-  "ease": 99,
-  "fails": 2,
-  "warns": 27,
   "ease:newbie": 100,
   "ease:impatient": 100,
   "ease:rules-veteran": 100,
   "ease:large-text": 100,
-  "ease:keyboard": 100,
-  "ease:voice": 97,
   "taps:first-roll": 9,
   "taps:story-try": 11,
   "taps:sheet-roll": 8,
@@ -732,18 +684,10 @@
    "newbie": 100,
    "impatient": 100,
    "rules-veteran": 100,
-   "large-text": 100,
-   "keyboard": 100,
-   "voice": 97
+   "large-text": 100
   },
   "kinds": {
-   "jargon": 1,
-   "far-by-keyboard": 8,
-   "no-focus-ring": 1,
-   "not-keyboard": 1,
-   "stall": 1,
-   "label-not-in-name": 13,
-   "not-recovered": 4
+   "dead-tap": 4
   }
  }
 ]

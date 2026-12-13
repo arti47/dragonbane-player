@@ -4,7 +4,7 @@ import { icon } from './icons.js';
 import { Table } from './table.js';
 import { DOLL, SHIELD_BG, abilityGlyph, coinStack, crest, emblem, footTrack, illo, itemGlyph, laurel, mantling, mottoScroll, rankStars, setRing, slotSquares, vitalRings } from './graphics.js';
 import { $, CORE_SCHOOLS, DB, Dice, MAGICX, el, esc, gloss, glossHtml, helpBox, uid } from './core.js';
-import { confirmModal, modal, promptModal, showToast, showUndoToast } from './ui.js';
+import { confirmModal, modal, promptModal, showToast, showUndoToast, focusScreen } from './ui.js';
 import { Calc, classifyItem, heroicReqMet, normName, resolveArmorItem, resolveEquippedWeapons, resolveHelmetItem } from './rules.js';
 import { applyFearResult, applyInvoluntaryConditionTo, damageHero, effHpMax, effWpMax, encLimit, encUsed, isConcentration, isSummonSpell, isTrackableSpell, lightDieFor, normalizeInventory } from './derived.js';
 import { Magic, Settings } from './settings.js';
@@ -27,6 +27,7 @@ export const Sheet = {
       try { localStorage.setItem("dragonbane.lastHero", id); localStorage.setItem("dragonbane.lastPlace", "sheet:" + id); } catch (_) {}
       document.querySelectorAll(".toast.toast-error, .toast.toast-warn").forEach((t) => t.remove());
       this._mounting = true; try { this.render(); } finally { this._mounting = false; }
+      if (!document.querySelector(".modal-back")) focusScreen();
     },
     // Point the sheet's actions (rest, advancement, mission marks) at a hero
     // without showing the sheet — the Adventure feed uses this so play stays on the feed.

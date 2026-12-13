@@ -17,6 +17,10 @@ module.exports = {
     // 3. Tab order: header, then the tab bar, then the screen.
     t.ok("the tab bar comes before the screen in the page", await ev(() => { const n = document.querySelector("#app-nav"), m = document.querySelector("#screen"); return !!(n.compareDocumentPosition(m) & Node.DOCUMENT_POSITION_FOLLOWING); }));
 
+    // 3b. After a screen change, focus starts at the top of the screen (not lost in the middle of the page).
+    await ev(() => window.__go("rules")); await wait(200);
+    t.ok("after a screen change, focus is at the top of the screen", await ev(() => document.activeElement === document.querySelector("#screen")));
+
     // 4. Voice: the sync pill's name starts with what it shows.
     t.ok("the sync pill's name starts with what it shows", await ev(() => { const p = document.querySelector("#sync-status"); return p.getAttribute("aria-label").toLowerCase().startsWith(p.textContent.trim().toLowerCase()); }));
 

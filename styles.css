@@ -3085,3 +3085,6 @@ h3.q-head { margin: 0 0 6px; font-size: var(--fs-md); }
 /* Large text (200%): long words in small tiles break inside the tile instead of sticking out (found by play-bots ui). */
 .ta-btn, .ch-tile, .preset-card, .coin { min-width: 0; }
 .ta-btn b, .ch-tile b, .preset-card b, .preset-card small, .coin-label { max-width: 100%; overflow-wrap: anywhere; hyphens: auto; }
+
+/* The screen takes focus after a screen change (keyboard users start at its top); no ring on the whole screen. */
+#screen:focus { outline: none; }
