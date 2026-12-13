@@ -653,7 +653,7 @@ input.wt { width: 56px; padding: 6px 8px; border: 1px solid var(--line); border-
 .toggle.on .knob { transform: translateX(22px); background: var(--on-accent); }
 
 .money { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
-.coin { flex: 1 1 100px; min-width: 0; background: var(--bg-raised); border: 1px solid var(--line); border-radius: 10px; padding: 6px; text-align: center; }
+.coin { flex: 1 1 124px; min-width: 0; background: var(--bg-raised); border: 1px solid var(--line); border-radius: 10px; padding: 6px; text-align: center; }
 .coin-label { font-size: 0.78rem; color: var(--ink-soft); text-transform: capitalize; margin-bottom: 4px; }
 .coin .stepper { display: flex; align-items: center; justify-content: center; gap: 2px; }
 .coin .step { padding: 2px 8px; }
@@ -2554,7 +2554,9 @@ html.ob-open, html.ob-open body { overflow: hidden; }
 .sheet-root .hero-top.compact .sheet-name { font-size: var(--fs-lg); }
 .sheet-root .hero-top.compact .hc-core.vitals { grid-template-columns: minmax(0, 1fr) 68px minmax(0, 1fr); margin: 2px 0 0; }
 .sheet-root .hero-top.compact .hc-arms .arms { transform: scale(.7); }
-.sheet-root .hero-top.compact .hc-core .stepper { flex-direction: row; gap: 4px; }
+.sheet-root .hero-top.compact .hc-core .stepper { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 4px; }
+/* A small phone (320–360px): the compact strip's −/+ would stick out of the card — drop the "/ max" and tighten. */
+@media (max-width: 360px) { .sheet-root .hero-top.compact .hc-core .vv-max { display: none; } .sheet-root .hero-top.compact .hc-core .step { width: 34px; height: 34px; } .sheet-root .hero-top.compact .hc-core .stepper { gap: 2px; } }
 .sheet-root .hero-top.compact .hc-core .vital-val { flex-direction: row; align-items: baseline; gap: 2px; }
 .sheet-root .hero-top.compact .hc-core .vv-cur { font-size: var(--fs-xl); }
 .sheet-root .hero-top.compact .hc-core .vital-emb, .sheet-root .hero-top.compact .hc-core .vital-label { display: none !important; }
@@ -3001,6 +3003,8 @@ details.rule-accordion > summary.school-summary { flex-wrap: wrap; }
 .adv-bar { position: sticky; bottom: calc(80px + env(safe-area-inset-bottom) + var(--dock-h, 0px)); z-index: 6; margin-top: 14px; padding: 8px 8px 10px;
   border-radius: var(--r-lg); border: 1px solid color-mix(in srgb, var(--gold) 55%, var(--line)); background: color-mix(in srgb, var(--bg-panel) 95%, transparent); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); box-shadow: 0 -4px 16px var(--shadow); }
 @media (min-width: 1024px) { .adv-bar { bottom: 16px; } }
+/* A short screen (a phone on its side): pinned bars would leave no room for the story — they sit at the end of the page instead. */
+@media (max-height: 520px) { .adv-bar, .solo-bar, .combat-layout .add-panel.gm-drawer { position: static; } }
 .ab-q { margin: 0 4px 6px; font-family: var(--font-heading); font-size: var(--fs-lg); color: var(--accent-ink); }
 .ab-chips { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 2px; }   /* wraps: nothing hides off the right edge */
 .ab-chip { flex: none; scroll-snap-align: start; display: inline-flex; align-items: center; gap: 6px; min-height: 42px; padding: 6px 12px; border-radius: var(--r-pill); border: 1px solid var(--line); background: var(--card-bg); color: var(--ink); font: inherit; font-family: var(--font-heading); cursor: pointer; white-space: nowrap; }
@@ -3077,3 +3081,7 @@ h3.q-head { margin: 0 0 6px; font-size: var(--fs-md); }
 .roll-stage { overflow: hidden; }
 /* The sheet's tab row scrolls sideways on its own; it never widens the page (200% text + a tab badge). */
 .sheet-root, .sheet-layout, .sheet-main { min-width: 0; max-width: 100%; }
+
+/* Large text (200%): long words in small tiles break inside the tile instead of sticking out (found by play-bots ui). */
+.ta-btn, .ch-tile, .preset-card, .coin { min-width: 0; }
+.ta-btn b, .ch-tile b, .preset-card b, .preset-card small, .coin-label { max-width: 100%; overflow-wrap: anywhere; hyphens: auto; }

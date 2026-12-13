@@ -187,6 +187,8 @@ module.exports = {
   // The rules table (written from the rulebook) and the rules checks (npx play-bots rules).
   rules: require("./rulebook").rules,
   rulebook: require("./rulebook").rulebook,
+  // UI checks (npx play-bots ui): screens to keep approved pictures of, odd screens, longer text, consistency.
+  ui: require("./ui"),
 
   async story(ctx) { await F.go(ctx, "adventure"); return (await ctx.screen.all("feed-entry")).map((e) => ({ kind: e.kind, text: e.text })); },
 

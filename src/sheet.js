@@ -1419,7 +1419,7 @@ export const Sheet = {
       ["gold","silver","copper"].forEach((coin) => {
         const box = el(`<div class="coin">${coinStack(c.inventory.money[coin], coin)}<div class="coin-label"><i class="coin-disc ${coin}" aria-hidden="true"></i>${coin}</div></div>`);
         const ctrl = el(`<div class="stepper"></div>`);
-        const m = el(`<button class="step">−</button>`), v = el(`<span class="vital-val">${c.inventory.money[coin]}</span>`), p = el(`<button class="step">+</button>`);
+        const m = el(`<button class="step" type="button" aria-label="Remove a ${coin} coin">−</button>`), v = el(`<span class="vital-val">${c.inventory.money[coin]}</span>`), p = el(`<button class="step" type="button" aria-label="Add a ${coin} coin">+</button>`);
         m.onclick = () => this.mutate((ch) => { ch.inventory.money[coin] = Math.max(0, ch.inventory.money[coin] - 1); });
         p.onclick = () => this.mutate((ch) => { ch.inventory.money[coin] = ch.inventory.money[coin] + 1; });
         ctrl.append(m, v, p); box.appendChild(ctrl); money.appendChild(box);
