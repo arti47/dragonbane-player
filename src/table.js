@@ -295,8 +295,15 @@ export const Table = {
   },
 
   // ---- Beginner mode: explain a roll in plain words -------------------------
-  explain(used, target, success, dragon, demon) {
+  explain(used, target, success, dragon, demon, foe) {
     if (!this.beginner() || target == null || typeof target !== "number") return "";
+    // A foe's roll: no push, no advancement mark — say what it means for the fight.
+    if (foe) {
+      const f = `<b>${foe}</b>`;
+      if (dragon) return `${f} rolled a 1 — a <b>Dragon</b>: a critical hit.`;
+      if (demon) return `${f} rolled a 20 — a <b>Demon</b>: the attack misses badly.`;
+      return `${f} needed <b>${target} or lower</b> and rolled <b>${used}</b> — ${success ? "the attack hits." : "the attack misses."}`;
+    }
     if (dragon) return `You rolled a 1 — a <b>Dragon</b>! The best possible result: it succeeds brilliantly, and the skill gets an advancement mark.`;
     if (demon) return `You rolled a 20 — a <b>Demon</b>. Something goes badly wrong, and you can't push this roll. The skill still gets an advancement mark.`;
     if (success) return `You needed <b>${target} or lower</b> and rolled <b>${used}</b> — it works!`;

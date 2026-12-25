@@ -97,9 +97,12 @@ export const Sheet = {
         if (cg.state.roundRestUsed) { this.toast("Round rest already used this shift — take a stretch or shift rest."); return; }
         if (deprived) { this.toast("Too sleep-deprived to recover WP — sleep (shift rest)."); return; }
         const w = Dice.roll("D6");
+        const w0 = cg.state.wp;
         this.mutate((ch) => { ch.state.wp = Math.min(effWpMax(ch), ch.state.wp + w); ch.state.roundRestUsed = true; });
-        this.toast(`Round rest: +${w} WP (used this shift).`);
-        this.restPosted(kind, `+${w} WP`);
+        const gw = Store.get(this.id).state.wp - w0;   // what was actually recovered (never above max)
+        const wtxt = gw < w ? `+${gw} WP (rolled ${w}${gw === 0 ? ", already at full" : ", now at full"})` : `+${w} WP`;
+        this.toast(`Round rest: ${wtxt} (used this shift).`);
+        this.restPosted(kind, wtxt);
       } else if (kind === "shift") {
         this.mutate((ch) => { ch.state.hp = effHpMax(ch); ch.state.wp = effWpMax(ch); ch.state.conditions = {}; ch.state.deathRolls = { successes: 0, failures: 0 }; ch.state.roundRestUsed = false; ch.state.stretchRestUsed = false; if (gm) { ch.state.awakeShifts = 0; } });
         this.toast("Shift rest: full HP & WP, all conditions cleared." + (gm ? " Sleep resets deprivation." : ""));
@@ -141,8 +144,14 @@ export const Sheet = {
           const notes = [`+${hp} HP`];
           if (hasFastHealer) { const fh = Dice.roll("D6"); hp += fh; notes[0] = `+${hp} HP`; }
           if (hasInnerPeace && !deprived) { const ip = Dice.roll("D6"); hp += ip; const ipw = Dice.roll("D6"); wp += ipw; notes[0] = `+${hp} HP`; condHeals += 1; }
-          if (!deprived) notes.push(`+${wp} WP`);
+          const before = Store.get(this.id).state;
+          const hp0 = before.hp, wp0 = before.wp;
           this.mutate((ch) => { ch.state.hp = Math.min(effHpMax(ch), ch.state.hp + hp); ch.state.wp = Math.min(effWpMax(ch), ch.state.wp + wp); ch.state.stretchRestUsed = true; });
+          // Say what was actually healed: the roll can't go above max HP / WP.
+          const after = Store.get(this.id).state;
+          const gain = (got, rolled, what) => got < rolled ? `+${got} ${what} (rolled ${rolled}${got === 0 ? ", already at full" : ", now at full"})` : `+${got} ${what}`;
+          notes[0] = gain(after.hp - hp0, hp, "HP");
+          if (!deprived) notes.push(gain(after.wp - wp0, wp, "WP"));
           out.innerHTML = `<p class="outcome ok">Stretch rest: ${notes.join(", ")}.${deprived ? " Sleep-deprived → no WP/condition recovery." : ""}</p>`;
           this.restPosted(kind, notes.join(", "));
           // Condition recovery (up to condHeals) — a stable header + chip area.
@@ -1093,7 +1102,7 @@ export const Sheet = {
       const advMore = el(`<details class="adv-menu adv-only edit-only"><summary>Train teacher · Study library · Gain ability · Catch up</summary></details>`);
       const advMoreRow = el(`<div class="rest-row" style="margin:6px 0 4px"></div>`);
       advMoreRow.append(teachBtn, studyBtn, gainBtn, catchupBtn); advMore.appendChild(advMoreRow);
-      skPanel.appendChild(advRow);
+      skPanel.appendChild(el(`<p class="sk-how" data-bot="skills-how">Tap a skill to roll it: you succeed if the d20 shows its number or lower. Press and hold a skill to read what it does. The small diamond beside it is an advancement mark (it fills in when the skill may improve).</p>`));
       // Filter: all skills / trained only (remembered).
       let trainedOnly = Settings.level() === "beginner"; try { const f = localStorage.getItem("dragonbane.skillFilter"); if (f) trainedOnly = f === "trained"; } catch (_) {}
       const seg = el(`<div class="seg" role="group" aria-label="Skill filter"><button type="button" data-f="all">All</button><button type="button" data-f="trained">Trained</button></div>`);
@@ -1119,7 +1128,10 @@ export const Sheet = {
       const applyFilter = () => { skList.classList.toggle("trained-only", trainedOnly); seg.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", (b.dataset.f === "trained") === trainedOnly ? "true" : "false")); };
       seg.querySelectorAll("button").forEach((b) => { b.onclick = () => { trainedOnly = b.dataset.f === "trained"; try { localStorage.setItem("dragonbane.skillFilter", trainedOnly ? "trained" : "all"); } catch (_) {} applyFilter(); }; });
       applyFilter();
-      skPanel.appendChild(skList); skPanel.appendChild(advMore); panes.skills.appendChild(skPanel);
+      skPanel.appendChild(skList);
+      // End-of-session advancement sits after the skills: it isn't what you do during play.
+      skPanel.appendChild(el(`<p class="stat-line adv-head u-mt3">When the session ends:</p>`));
+      skPanel.appendChild(advRow); skPanel.appendChild(advMore); panes.skills.appendChild(skPanel);
 
       // Abilities
       const abPanel = el(`<div class="panel"><h3>Abilities</h3>${c.abilities.map((x) => `<details class="ab-row" data-rule="ability:${esc(x.name)}"><summary>${x.source === "kin" ? emblem("kin", c.identity.kin, "emb ab-glyph") : abilityGlyph(x)}<b>${esc(x.name)}</b><span class="tag">${x.source === "kin" ? "Kin" : "Heroic"}</span>${x.wp == null ? "" : `<span class="wp-gem" title="Costs ${x.wp} WP">${x.wp}</span>`}</summary><p class="stat-line">${esc(x.text || "")}</p></details>`).join("") || '<p class="stat-line">—</p>'}</div>`);

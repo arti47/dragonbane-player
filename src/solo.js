@@ -118,10 +118,10 @@ export const SoloMode = {
             ${(() => { const a = String(ans).toLowerCase(); const k = /\b(and|but)\b/.test(a) && /^(yes|no)/.test(a) ? "and" : /^no\b/.test(a) ? "no" : /^yes\b/.test(a) ? "yes" : ""; return k ? oracleSeal(k, twist) : ""; })()}
             <p class="stat-line u-mb1only">Rolled ${rollText}</p>
             <p style="font-size:var(--fs-xl);font-weight:bold;margin:0;color:${twist ? "var(--accent-ink)" : "var(--ok)"}">${esc(ans)}</p>
-            ${twist ? `<p class="stat-line" style="margin:4px 0 0 0;color:var(--accent-ink)">★ Extreme result / twist!</p>` : ""}
+            ${twist ? `<p class="stat-line" style="margin:4px 0 0 0;color:var(--accent-ink)" data-bot="oracle-twist">★ A ${used}: an extreme answer. Make it stronger than you expected, or add something unexpected. You decide what — for an idea, use Look for trouble (the Inspiration table).</p>` : ""}
           </div>`;
         const q = fPanel.querySelector("#solo-f-q").value.trim();
-        fPanel.querySelector("#solo-f-out").appendChild(resultBtns(`${q ? q + " → " : "Oracle: "}${ans}${twist ? " (twist!)" : ""}${colKey !== "yes/no" ? ` [${colKey}]` : ""}`, "oracle"));
+        fPanel.querySelector("#solo-f-out").appendChild(resultBtns(`${q ? q + " → " : "Oracle: "}${ans}${twist ? " (extreme)" : ""}${colKey !== "yes/no" ? ` [${colKey}]` : ""}`, "oracle"));
         fPanel.querySelector("#solo-f-q").value = "";
       };
 
@@ -196,17 +196,17 @@ export const SoloMode = {
       const nPanel = el(`
         <div class="panel foe-gen">
           <span class="foe-art" aria-hidden="true">${emblem("creature", "humanoid", "emb")}</span>
-          <h3>⚔ Solo NPC &amp; Foe Generator</h3>
-          <p class="stat-line">Quickly instantiate simple foes or roll their AI attacks.</p>
+          <h3>⚔ Make a foe</h3>
+          <p class="stat-line">Pick a simple foe type, give it a name if you like, then press Fight it.</p>
           <div class="field-row" style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
             <div class="u-f1-140">
-              <label class="stat-line">Template</label><br>
+              <label class="stat-line" for="solo-n-tmpl">Foe type</label><br>
               <select id="solo-n-tmpl" class="input u-w100-mt1" aria-label="Foe template">
                 ${npcs.map(n => `<option value="${n.name}">${n.name} (${n.hp} HP)</option>`).join("")}
               </select>
             </div>
             <div style="flex:2;min-width:180px">
-              <label class="stat-line">Name / Custom Label</label><br>
+              <label class="stat-line" for="solo-n-name">Name <small>(optional)</small></label><br>
               <div class="name-gen" style="display:flex;gap:4px;margin-top:4px">
                 <input type="text" id="solo-n-name" class="input u-f1" placeholder="e.g. Deepfall Goblin Scout">
                 <button type="button" class="btn step" id="solo-n-gen" title="Roll random D20 NPC name">🎲</button>
@@ -214,14 +214,14 @@ export const SoloMode = {
             </div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button class="btn secondary u-f1-150" id="solo-n-add">⚡ Add to Combat Tracker</button>
+            <button class="btn secondary u-f1-150 foe-extra" id="solo-n-add">⚡ Add to Combat Tracker</button>
             <button class="btn u-f1-150" id="solo-n-fight">⚔ Fight it${linked ? " (with " + esc(linked.identity.name) + ")" : ""}</button>
-            <button class="btn ghost u-f1-150" id="solo-n-remember" title="Save this NPC to the journal">👥 Remember NPC</button>
+            <button class="btn ghost u-f1-150 foe-extra" id="solo-n-remember" title="Save this person to the story's People">👥 Remember NPC</button>
           </div>
 
-          <div style="margin-top:16px;border-top:1px solid var(--border);padding-top:12px">
-            <b>🎲 NPC Attack Table AI Roller</b>
-            <p class="stat-line" style="margin:2px 0 8px 0">Select a combat role to roll their D6 action turn:</p>
+          <div class="foe-extra" style="margin-top:16px;border-top:1px solid var(--border);padding-top:12px">
+            <b>🎲 What does the foe do? (NPC attack table)</b>
+            <p class="stat-line" style="margin:2px 0 8px 0">Pick how the foe fights, then roll a D6 to see what it does on its turn:</p>
             <div class="u-row-wrap">
               <select id="solo-n-role" class="input" style="flex:1;min-width:160px" aria-label="Foe combat role">
                 ${(nat.roles || []).map(r => `<option value="${r}">${r}</option>`).join("")}

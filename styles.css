@@ -3088,3 +3088,11 @@ h3.q-head { margin: 0 0 6px; font-size: var(--fs-md); }
 
 /* The screen takes focus after a screen change (keyboard users start at its top); no ring on the whole screen. */
 #screen:focus { outline: none; }
+/* Story prompt bar: a dying or dead hero is said first (beginner report 2026-12-25). */
+.ab-alert { margin: 0 4px 8px; padding: 6px 10px; border-left: 3px solid var(--bad); background: var(--tint-bad, var(--bg)); font-size: var(--fs-sm); color: var(--ink); border-radius: var(--r-sm); }
+.defend-row { margin: 0 0 10px; padding: 8px; border: 1px dashed var(--line); border-radius: var(--r-sm); }
+.defend-row:empty { display: none; }
+.foe-make .foe-extra { display: none; }
+.foe-make > summary { cursor: pointer; font-weight: 600; padding: 8px 0; }
+.sk-how { margin: 0 0 8px; font-size: var(--fs-sm); color: var(--ink-soft); }
+.resume-card.quiet { background: var(--bg-raised); box-shadow: none; }

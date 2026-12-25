@@ -76,7 +76,8 @@ export const Combat = {
           st.round = 0; st._over = true;
           st.combatants = st.combatants.filter(c => c.kind === "hero" && !c.isArmyOfOneSecondary);
           st.combatants.forEach(c => { c.done = false; c.acted = false; });
-          setTimeout(() => showToast("🎉 VICTORY! All enemies defeated! Battle concluded.", "success"), 50);
+          // On the story the summary card already says it; elsewhere a short notice.
+          if ((document.getElementById("screen") || {}).dataset?.route !== "adventure") setTimeout(() => showToast("Victory! The fight is over.", "success"), 50);
           return;
         }
         // Still in the round: anyone standing, and heroes at 0 HP who are not dead yet
@@ -111,7 +112,11 @@ export const Combat = {
         cb.done = false; cb.acted = false;
         cb.initUsed = false; // per-round flag: a Veteran/Lightning Fast activation used this round
         if (cb.kind === "hero" && cb.charId && has(cb, "Army of One")) {
-          extras.push({ ...cb, id: uid(), init: nextCard(), done: false, acted: false, prevInit: null, initUsed: false, name: `${cb.name} (Turn 2)`, isArmyOfOneSecondary: true });
+          // Both cards are the hero's; the lower one is their first turn, so the card labelled
+          // "second turn" really comes second in the order.
+          const second = nextCard();
+          if (second < cb.init) { const t = cb.init; cb.init = second; extras.push({ ...cb, id: uid(), init: t, done: false, acted: false, prevInit: null, initUsed: false, name: `${cb.name} (Turn 2)`, isArmyOfOneSecondary: true }); }
+          else extras.push({ ...cb, id: uid(), init: second, done: false, acted: false, prevInit: null, initUsed: false, name: `${cb.name} (Turn 2)`, isArmyOfOneSecondary: true });
         }
       });
       s.combatants.push(...extras);

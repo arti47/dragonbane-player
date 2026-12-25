@@ -238,7 +238,12 @@ export const Adventure = {
     if (b.length) lines.push(b.join(" · ") + ".");
     if (quests.length) lines.push(`Quests resolved: ${quests.join("; ")}.`);
     if (ups.length) lines.push(ups.join(" "));
-    return lines.join(" ");
+    // What the oracle answered and what you noted (the last few of each).
+    const asks = es.filter((e) => e.kind === "oracle").map((e) => e.text).slice(-3);
+    if (asks.length) lines.push(`The oracle: ${asks.join("; ")}.`);
+    const notes = es.filter((e) => e.kind === "note").map((e) => e.text).slice(-3);
+    if (notes.length) lines.push(`Notes: ${notes.join("; ")}.`);
+    return lines.join(" ").replace(/\.\./g, ".");
   },
   // End the session: close the scene, write the recap, then advancement through the
   // rules' own flows (group: the five questions + rolls; solo: Mission +5 when earned).
@@ -262,13 +267,13 @@ export const Adventure = {
     if (!solo && cast.length <= 1) { const c = cast[0] || h; if (c) advance(c); return; }
     const m = modal("Session over");
     m.body.appendChild(el(`<p class="modal-msg">${esc(recap)}</p>`));
-    if (cast.length) m.body.appendChild(el(`<p class="stat-line">${solo ? "Mission complete? Each hero marks 5 skills, then rolls advancement." : "Each hero answers the advancement questions and rolls for their marked skills."}</p>`));
+    if (cast.length) m.body.appendChild(el(`<p class="stat-line">${solo ? "Did you finish your mission (the goal your hero set out to do)? If yes, each hero picks 5 skills to mark, then rolls to see which improve. If not, the mission goes on next session." : "Each hero answers the advancement questions and rolls for their marked skills."}</p>`));
     cast.forEach((c) => {
-      const b = el(`<button class="btn block u-mt2" data-bot="advance-hero" data-bot-name="${esc(c.identity.name)}">${solo ? "🏅" : "🎲"} ${esc(c.identity.name)} — ${solo ? "mark 5 skills" : "advancement"}</button>`);
+      const b = el(`<button class="btn block u-mt2" data-bot="advance-hero" data-bot-name="${esc(c.identity.name)}">${solo ? "🏅" : "🎲"} ${esc(c.identity.name)} — ${solo ? "yes, mission done: mark 5 skills" : "advancement"}</button>`);
       b.onclick = () => { b.disabled = true; b.textContent = `✓ ${c.identity.name}`; b.dataset.botDone = "1"; advance(c); };
       m.body.appendChild(b);
     });
-    const ok = el(`<button class="btn ghost block u-mt2" data-bot="session-close">${solo && cast.length ? "Not yet — keep going next time" : "Done"}</button>`); ok.onclick = () => m.close(); m.body.appendChild(ok);
+    const ok = el(`<button class="btn ghost block u-mt2" data-bot="session-close">${solo && cast.length ? "No, the mission isn't finished — close" : "Done"}</button>`); ok.onclick = () => m.close(); m.body.appendChild(ok);
   },
 
   // ---- The hero this device plays in the feed ----------------------------
@@ -467,6 +472,8 @@ export const Adventure = {
     window.addEventListener("adv:roll", (e) => { try { this.fromRoll(e.detail || {}); } catch (_) {} });
     window.addEventListener("adv:rest", (e) => { try { this.fromRest(e.detail || {}); } catch (_) {} });
     window.addEventListener("adv:phase", (e) => { try { this.fromPhase(e.detail); } catch (_) {} });
+    // Any other line a tool wants written into the story (e.g. the cost of a solo failure).
+    window.addEventListener("adv:line", (e) => { try { const d = e.detail || {}; if (d.text) this.post({ kind: d.kind || "note", text: d.text, mech: d.mech, hero: d.hero || null }); } catch (_) {} });
   },
   init() { this.watch(); },
 
@@ -529,17 +536,21 @@ export const Adventure = {
   },
   fightPicker() {
     const m = modal("Who do you fight?");
+    m.body.appendChild(el(`<p class="stat-line u-m0">Open the list and pick a foe (the rulebook's creatures are all in it), then Start the fight.${Settings.soloMode() && this._tools && this._tools.foe ? " Or make your own foe below." : ""}</p>`));
     const solo = Settings.soloMode() && this._tools && this._tools.foe;
     const mons = typeof DRAGONBANE_MONSTERS !== "undefined" ? DRAGONBANE_MONSTERS : [];
     const npcs = typeof DRAGONBANE_NPCS !== "undefined" ? DRAGONBANE_NPCS : [];
     const sel = el(`<select class="input u-w100-mt1" data-bot="foe-select" aria-label="Foe"><option value="">Choose a foe from the rulebook…</option><optgroup label="NPCs &amp; animals">${npcs.map((n) => `<option value="npc:${esc(n.id)}">${esc(n.name)} (HP ${n.hp})</option>`).join("")}</optgroup><optgroup label="Monsters">${mons.map((x) => `<option value="monster:${esc(x.id)}">${esc(x.name)} (HP ${x.hp})</option>`).join("")}</optgroup></select>`);
     const go = el(`<button class="btn block u-mt2" data-bot="fight-go">⚔ Start the fight</button>`);
-    go.onclick = () => { if (!sel.value) { showToast("Choose a foe first.", "warn"); return; } const [k, id] = sel.value.split(":"); const f = this.foeFromData(k, id); if (!f) return; m.close(); this.startFight(f); };
+    go.onclick = () => { if (!sel.value) { showToast("Open the list above and pick a foe first.", "warn"); try { sel.focus(); } catch (_) {} return; } const [k, id] = sel.value.split(":"); const f = this.foeFromData(k, id); if (!f) return; m.close(); this.startFight(f); };
     m.body.append(sel, go);
     m.body.insertAdjacentHTML("beforeend", glossLine(["hp", "d6"]));
     if (solo) {
-      m.body.appendChild(el(`<p class="stat-line u-mt3">…or make a quick foe:</p>`));
-      this.lend(m, this._tools.foe);
+      // The foe maker is a second, folded way in — one Start button is shown at a time.
+      const d = el(`<details class="foe-make u-mt3" data-bot="foe-make"><summary>Or make your own foe</summary></details>`);
+      m.body.appendChild(d);
+      const node = this._tools.foe; d.appendChild(node);
+      const prev = m.back._onClose; m.back._onClose = () => { if (this._shelf) this._shelf.appendChild(node); if (prev) prev(); };
     }
   },
   // Lend a tool panel to a dialog; it returns to the hidden shelf when the dialog closes.
@@ -722,7 +733,7 @@ export const Adventure = {
       box.className = "adv-scene empty"; box.dataset.bot = "scene"; box.dataset.botPlace = "";
       box.appendChild(el(`<div class="as-art" aria-hidden="true">${illo(st.entries.length ? "quill" : "dragon")}</div>`));
       box.appendChild(el(`<p class="as-line">${st.entries.length ? "Between scenes." : "Your adventure starts here."}</p>`));
-      if (this.canRun()) box.appendChild(el(`<p class="adv-start">${icon("compass", "ic")} Tap <b>Start scene</b> below to say where your hero is.</p>`));   // one Start button: the prompt bar's (thumb reach)
+      if (this.canRun()) box.appendChild(el(`<p class="adv-start">${icon("compass", "ic")}<span>Tap <b>Start scene</b> below to say where your hero is.</span></p>`));   // one Start button: the prompt bar's (thumb reach)
       else box.appendChild(el(`<p class="stat-line">The GM sets the scene.</p>`));
       return;
     }
@@ -771,8 +782,17 @@ export const Adventure = {
     const extra = el(`<div class="ab-chips ab-more" role="toolbar" aria-label="More things to do" hidden></div>`);
     const chip = (k, ic, label, fn, primary, more) => { const b = el(`<button type="button" class="ab-chip${primary ? " primary" : ""}" data-bot="act-${k}" data-act="${k}">${icon(ic, "ic")}<span>${label}</span></button>`); b.onclick = fn; (more && !all ? extra : row).appendChild(b); };
     const needHero = (fn) => () => { const x = this.hero(); if (!x) { showToast("Choose who you play first (top of the screen).", "warn"); return; } fn(x); };
-    if (!sc && this.canRun()) chip("scene", "compass", "Start scene", () => this.sceneDialog(), true);
-    chip("try", "dice", "Try something", needHero((x) => Action.rollPicker(x)), !!sc);
+    // A dying hero comes first: their death roll is the next thing to do (Rulebook: dying at 0 HP).
+    const dr = h && h.state.deathRolls || {};
+    const dying = h && h.state.hp <= 0 && (dr.failures || 0) < 3;
+    if (h && (dr.failures || 0) >= 3) bar.insertBefore(el(`<p class="ab-alert" data-bot="hero-dead">${esc(h.identity.name)} has died. Make a new hero on the Hero tab, or switch who you play at the top.</p>`), bar.children[1]);
+    else if (dying) {
+      const hint = bar.querySelector(".ab-hint"); if (hint) hint.remove();   // the dying line says what to do
+      bar.insertBefore(el(`<p class="ab-alert" data-bot="hero-dying">${esc(h.identity.name)} is dying (0 HP). Make a death roll now: roll at or under CON (${h.attributes.CON}). Three successes and they get back up; three failures and they die. So far: ${dr.successes || 0} ✓ · ${dr.failures || 0} ✗.</p>`), bar.children[1]);
+      chip("death", "skull", "Death roll", () => Sheet.deathRollModal(h.id), true);
+    }
+    if (!sc && this.canRun() && !dying) chip("scene", "compass", "Start scene", () => this.sceneDialog(), true);
+    chip("try", "dice", "Try something", needHero((x) => Action.rollPicker(x)), !!sc && !dying);
     if (solo && this._tools.ask) chip("ask", "orb", "Ask", () => this.openTool("ask"));
     if (solo && this._tools.inspire) chip("inspire", "bulb", "Look for trouble", () => this.openTool("inspire"), false, true);
     if (solo && this._tools.twist) chip("twist", "dragon", "Twist", () => this.openTool("twist"), false, true);
@@ -797,7 +817,7 @@ export const Adventure = {
   restPicker(h) {
     const m = modal(`How long does ${h.identity.name} rest?`);
     const row = el(`<div class="rest-pick"></div>`);
-    [["round", "Round", "+D6 WP", h.state.roundRestUsed], ["stretch", "Stretch", "HP · WP · 1 condition", h.state.stretchRestUsed], ["shift", "Shift", "Everything · takes a shift", false]].forEach(([k, l, s, used]) => {
+    [["round", "Round", "a moment · +D6 WP", h.state.roundRestUsed], ["stretch", "Stretch", "15 minutes · HP · WP · 1 condition", h.state.stretchRestUsed], ["shift", "Shift", "6 hours · heals everything", false]].forEach(([k, l, s, used]) => {
       const b = el(`<button type="button" class="rp-btn" data-bot="rest-${k}" data-bot-used="${used ? "1" : ""}"${used ? " disabled" : ""}>${icon(k === "shift" ? "bed" : "tent", "ic rp-ic")}<b>${l}</b><small>${used ? "used this shift" : s}</small></button>`);
       b.onclick = () => { m.close(); Sheet.use(h.id); Sheet.rest(k); };
       row.appendChild(b);

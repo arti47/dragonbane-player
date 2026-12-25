@@ -6,7 +6,7 @@ import { ghostTap, modal, showToast } from './ui.js';
 import { d20Svg, dieFaces, emblem, momentArt } from './graphics.js';
 import { icon } from './icons.js';
 import { resolveCanonicalSpell, resolveEquippedWeapons } from './rules.js';
-import { applyFearResult, applyInvoluntaryConditionTo, armorBanedSkills, damageHero, effWpMax, equippedArmor, equippedHelmet, normalizeInventory } from './derived.js';
+import { applyFearResult, applyInvoluntaryConditionTo, armorBanedSkills, damageHero, effWpMax, heroArmor, equippedArmor, equippedHelmet, normalizeInventory } from './derived.js';
 import { Magic, Settings } from './settings.js';
 import { Store } from './store.js';
 import { SpellAutomation } from './spell-automation.js';
@@ -35,7 +35,7 @@ export const Roller = {
       out.insertBefore(st, out.firstChild);
       const bar = (out.closest(".modal-card") || document).querySelector(".t-bar");
       if (bar) { bar.querySelectorAll(".tb-c").forEach((c) => c.classList.toggle("hit", +c.dataset.n === used)); bar.classList.add("rolled", success ? "is-ok" : "is-bad"); }
-      const why = Table.explain(used, target, success, dragon, demon);
+      const why = Table.explain(used, target, success, dragon, demon, opts.foe ? esc(opts.foe) : null);
       if (why) st.after(el(`<p class="roll-why">${why}</p>`));
       try { if (navigator.vibrate) navigator.vibrate(dragon ? [30, 40, 70] : demon ? [90, 50, 90] : success ? 18 : [12, 40, 12]); } catch (_) {}
       // Show the result: with large text it can sit below the fold (the way on is right under it).
@@ -186,11 +186,20 @@ export const Roller = {
         const rf = typeof DRAGONBANE_SOLO !== "undefined" && DRAGONBANE_SOLO.resolvingFailures;
         if (!success && !pushedCondition && Settings.soloMode() && rf) {
           const ffWrap = el(`<div class="push-wrap" style="margin-top:8px;border-top:1px dashed var(--line);padding-top:8px"></div>`);
-          const ffA = el(`<input class="input" placeholder="First cost (1–3)…" data-bot="fail-cost-a">`), ffB = el(`<input class="input" placeholder="Second cost (4–6)…" data-bot="fail-cost-b">`);
-          const ffBtn = el(`<button class="btn ghost u-bd-accent" data-bot="fail-forward">🎲 Resolve the failure (D6)</button>`);
+          const ffA = el(`<input class="input" placeholder="What goes wrong? (1–3) e.g. you drop your torch" aria-label="First cost (1 to 3)" data-bot="fail-cost-a">`), ffB = el(`<input class="input" placeholder="Or what? (4–6) e.g. a guard hears you" aria-label="Second cost (4 to 6)" data-bot="fail-cost-b">`);
+          const ffBtn = el(`<button class="btn ghost u-bd-accent" data-bot="fail-forward" disabled>🎲 Resolve the failure (D6)</button>`);
           const ffOut = el(`<div class="u-mt15"></div>`);
-          ffBtn.onclick = () => { const r = Dice.d(rf.die); const first = r <= rf.firstUpTo; const txt = (first ? ffA : ffB).value.trim() || (first ? "the first cost" : "the second cost"); ffOut.innerHTML = `<p class="stat-line" style="border-left:3px solid var(--accent);padding-left:8px">D${rf.die}=${r}: ${esc(txt)}</p>`; };
-          ffWrap.append(el(`<p class="stat-line u-m0">${esc(rf.text)}</p>`), el(glossLine(["d6"])), ffA, ffB, ffBtn, ffOut); result.appendChild(ffWrap);
+          // Both costs first: the die picks one of them.
+          const ready = () => { ffBtn.disabled = !(ffA.value.trim() && ffB.value.trim()); };
+          ffA.oninput = ready; ffB.oninput = ready;
+          ffBtn.onclick = () => {
+            if (ffBtn.disabled) return;
+            const r = Dice.d(rf.die); const first = r <= rf.firstUpTo; const txt = (first ? ffA : ffB).value.trim();
+            ffOut.innerHTML = `<p class="outcome bad" style="border-left:3px solid var(--accent);padding-left:8px">D${rf.die} = ${r}: ${esc(txt)}</p>`;
+            ffBtn.disabled = true; ffA.disabled = true; ffB.disabled = true; ffA.oninput = ffB.oninput = null;
+            window.dispatchEvent(new CustomEvent("adv:line", { detail: { kind: "note", text: `The failure costs ${c.identity.name || "the hero"}: ${txt}.`, mech: `${name} failed · D${rf.die} = ${r}`, hero: c.identity.name } }));
+          };
+          ffWrap.append(el(`<p class="stat-line u-m0"><b>Optional, playing alone:</b> ${esc(rf.text)}</p>`), el(glossLine(["d6"])), ffA, ffB, ffBtn, ffOut); result.appendChild(ffWrap);
         }
         if (typeof opts.onRoll === "function") opts.onRoll(success, dragon, demon);
         this.refresh(charId);
@@ -199,7 +208,7 @@ export const Roller = {
       m.body.append(head, ctl, rollBtn, result);
     },
 
-    renderDamageApplier(attackerCombatantId, rawDamage, defaultIgnoreArmor = false, noAdvance = false) {
+    renderDamageApplier(attackerCombatantId, rawDamage, defaultIgnoreArmor = false, noAdvance = false, opts = {}) {
       const cst = Combat.load() || { combatants: [] };
       // Downed heroes stay targetable: a hit while at 0 HP is a failed death roll.
       const targets = (cst.combatants || []).filter(cb => cb.id !== attackerCombatantId && !cb.defeated && (cb.hp == null || cb.hp > 0 || cb.kind === "hero"));
@@ -220,6 +229,66 @@ export const Roller = {
       row.appendChild(chkLbl);
       wrap.appendChild(row);
 
+      // A hero who is attacked may parry or dodge (a reaction: it uses their turn this round),
+      // as long as they haven't acted yet. An attack that was a Dragon can only be stopped by a Dragon.
+      let defended = null;
+      const defend = el(`<div class="defend-row" data-bot="defend"></div>`);
+      const showDefend = () => {
+        defend.innerHTML = "";
+        const st = Combat.load() || { combatants: [] };
+        const att = (st.combatants || []).find((c) => c.id === attackerCombatantId);
+        const tgt = (st.combatants || []).find((c) => c.id === sel.value);
+        if (!opts.foe && !(att && att.kind !== "hero")) return;
+        if (!tgt || tgt.kind !== "hero" || !tgt.charId || (tgt.hp != null && tgt.hp <= 0)) return;
+        const ch = Store.get(tgt.charId); if (!ch) return;
+        const name = ch.identity?.name || tgt.name;
+        if (tgt.done || tgt.acted) { defend.appendChild(el(`<p class="stat-line u-m0">${esc(name)} has already acted this round, so can't parry or dodge.</p>`)); return; }
+        const desc = opts.desc || "";
+        const items = (ch.inventory && ch.inventory.items) || [];
+        const pk = [...items.keys()].filter((k) => items[k] && items[k].equipped && !items[k].damaged && resolveEquippedWeapons([items[k]]).length)
+          .sort((a, b) => (/shield/i.test(items[b].name) ? 1 : 0) - (/shield/i.test(items[a].name) ? 1 : 0))[0];
+        const pw = pk != null ? resolveEquippedWeapons([items[pk]])[0] : null;
+        const canParry = pw && !/can(?:no|')t be parried/i.test(desc);
+        const canDodge = !/can(?:no|')t be dodged/i.test(desc);
+        if (!canParry && !canDodge) return;
+        defend.appendChild(el(`<p class="stat-line u-m0"><b>Defend first? ${esc(name)} can try to stop this blow</b> — ${canParry && canDodge ? "parry or dodge" : canParry ? "parry it" : "dodge it"} before the damage lands. It uses ${esc(name)}'s turn this round.${opts.crit ? " This attack was a Dragon: only a Dragon (a 1) stops it." : ""}</p>`));
+        const row = el(`<div class="chip-wrap u-mt1only"></div>`);
+        const res = el(`<div></div>`);
+        const roll = (kind) => {
+          const skillName = kind === "parry" ? (pw.skill || "Evade") : "Evade";
+          const lvl = (ch.skills[skillName] || { level: 5 }).level;
+          const sd = (DB.skills || []).find((s) => s.name === skillName);
+          let net = 0;
+          if (sd && ch.state.conditions && ch.state.conditions[(DB.conditions.find((c) => c.attribute === sd.attribute) || {}).key]) net--;
+          if (armorBanedSkills(ch).has(skillName)) net--;
+          const r = this.d20net(net);
+          const ok = opts.crit ? r.used === 1 : r.used <= lvl;
+          row.querySelectorAll("button").forEach((b) => { b.disabled = true; });
+          const c2 = Combat.load(); c2.combatants.filter((x) => x.charId === tgt.charId).slice(0, 1).forEach((x) => { x.acted = true; x.done = true; }); Combat.save(c2);
+          let txt = `${kind === "parry" ? `Parry with ${esc(pw.name)}` : "Dodge"} — ${esc(skillName)} ${r.used} vs ${lvl}: <b>${ok ? "it works" : "it fails"}</b>.`;
+          if (ok) {
+            if (kind === "parry" && pw.durability != null && !opts.piercing && rawDamage > pw.durability) {
+              Store.update(tgt.charId, (x) => { const it = x.inventory.items[pk]; if (it) it.damaged = true; });
+              txt += ` The blow (${rawDamage}) is more than its durability (${pw.durability}): ${esc(pw.name)} is damaged until repaired.`;
+            }
+            if (kind === "dodge") txt += " You may also move 2 m.";
+            defended = `${name} ${kind === "parry" ? "parried" : "dodged"} — no damage`;
+            res.innerHTML = `<p class="outcome ok">${txt}</p>`;
+            applyBtn.click();
+          } else {
+            res.innerHTML = `<p class="outcome bad">${txt} The damage still lands.</p>`;
+            sel.disabled = true;
+          }
+          Table.logRoll({ charId: tgt.charId, kind: "skill", label: skillName, target: lvl, roll: r.used, success: ok, dragon: r.used === 1, demon: r.used === 20 });
+        };
+        if (canParry) { const b = el(`<button type="button" class="btn secondary" data-bot="defend-parry">🛡 Parry (${esc(pw.skill)} ${(ch.skills[pw.skill] || { level: 5 }).level})</button>`); b.onclick = () => roll("parry"); row.appendChild(b); }
+        if (canDodge) { const b = el(`<button type="button" class="btn secondary" data-bot="defend-dodge">🤸 Dodge (Evade ${(ch.skills.Evade || { level: 5 }).level})</button>`); b.onclick = () => roll("dodge"); row.appendChild(b); }
+        defend.append(row, res);
+        applyBtn.textContent = `Take the hit: ${rawDamage} damage`;
+      };
+      sel.addEventListener("change", showDefend);
+      wrap.appendChild(defend);
+
       const applyBtn = el(`<button class="btn block" data-bot="apply-damage" style="background:var(--ok-fill);color:var(--on-fill);font-size:var(--fs-lg);padding:10px">💥 Apply ${rawDamage} Damage Now</button>`);
       applyBtn.onclick = () => {
         const targetId = sel.value;
@@ -228,9 +297,10 @@ export const Roller = {
         if (!comb || !comb.combatants) return;
         const tgt = comb.combatants.find(c => c.id === targetId);
         if (!tgt) return;
+        defend.querySelectorAll("button").forEach((b) => { b.disabled = true; });
 
         const armSub = ignoreArm ? 0 : (tgt.armor || 0);
-        const netDmg = Math.max(0, rawDamage - armSub);
+        const netDmg = defended ? 0 : Math.max(0, rawDamage - armSub);
         
         if (tgt.hp != null) {
           if (tgt.kind === "hero" && tgt.charId && Store.get(tgt.charId)) {
@@ -254,7 +324,7 @@ export const Roller = {
         if (!noAdvance && attackerCombatantId) Combat.advanceTurn(attackerCombatantId);
 
         applyBtn.disabled = true; applyBtn.dataset.botNet = netDmg; applyBtn.dataset.botTarget = tgt.name;
-        applyBtn.textContent = `✓ Applied ${netDmg} Net Damage to ${tgt.name}!`;
+        applyBtn.textContent = defended ? `✓ ${defended}` : `✓ Applied ${netDmg} Net Damage to ${tgt.name}!`;
         applyBtn.style.background = "var(--muted)";
         
         const activeNav = document.querySelector("#app-nav button.active");
@@ -263,6 +333,7 @@ export const Roller = {
         }
       };
       wrap.appendChild(applyBtn);
+      showDefend();
       return wrap;
     },
 
@@ -420,7 +491,33 @@ export const Roller = {
           if (tbl.length) {
             const fr = Dice.d(6);
             const row = tbl.find((x) => x.d6 === fr) || tbl[0];
-            out.appendChild(el(`<div style="margin-top:10px;padding:8px;background:var(--bg);border-radius:var(--r-sm);border-left:3px solid var(--bad)"><p class="stat-line u-m0"><b>👿 ${isRanged ? "Ranged" : "Melee"} fumble (D6: ${fr})</b> — ${esc(row.effect)}</p></div>`));
+            const fb = el(`<div style="margin-top:10px;padding:8px;background:var(--bg);border-radius:var(--r-sm);border-left:3px solid var(--bad)"><p class="stat-line u-m0"><b>👿 ${isRanged ? "Ranged" : "Melee"} fumble (D6: ${fr})</b> — ${esc(row.effect)}</p></div>`);
+            out.appendChild(fb);
+            const self = /hit yourself/i.test(row.effect), ally = /hit a random ally/i.test(row.effect);
+            if (self || ally) {
+              // The fumble's damage roll: yourself (weapon damage, no damage bonus; armor still counts) or an ally (as normal).
+              const b = el(`<button class="btn block u-mt2" data-bot="fumble-damage">Roll the damage${self ? " to yourself" : ""} (${esc(weapon.damage)}${ally && bonusDie ? " +" + bonusDie : ""})</button>`);
+              const res = el(`<div></div>`);
+              b.onclick = () => {
+                b.disabled = true; b.className = "btn secondary block u-mt2";
+                Dice.capture();
+                let tot = Dice.roll(weapon.damage);
+                if (ally && bonusDie) tot += Dice.roll(bonusDie);
+                const faces = dieFaces(Dice.take());
+                if (self) {
+                  const arm = heroArmor(Store.get(charId));
+                  const net = Math.max(0, tot - arm);
+                  const ch = Store.update(charId, (x) => { damageHero(x, net); });
+                  res.innerHTML = `<p class="outcome bad">${tot} damage${arm ? ` − ${arm} armor = ${net}` : ""} to ${esc(c.identity.name || "you")} (HP ${ch.state.hp})</p>${faces}`;
+                  this.refresh(charId); this.nextStep(out);
+                } else {
+                  res.innerHTML = `<p class="outcome bad">${tot} damage to an ally</p>${faces}`;
+                  res.appendChild(this.renderDamageApplier(combatantId, tot, false, true)); this.nextStep(out);
+                }
+              };
+              fb.append(b, res); rollDmgBtn.style.display = "none";
+              const card = out.closest(".modal-card"); if (card) card.querySelectorAll(".roll-next").forEach((n) => n.remove());   // the damage first, then Continue
+            }
           }
         }
 
@@ -560,7 +657,7 @@ export const Roller = {
         const base = Dice.roll(atk.damage);
         out.innerHTML = `<div style="margin-top:12px;padding:10px;background:var(--bg-raised);border-radius:var(--r-md);border:1px solid var(--line)"><p class="outcome ok" style="font-size:var(--fs-2xl);margin:0">💥 ${base} damage</p><p class="stat-line u-mt1only">${atk.damage} = <b>${base}</b></p>${dieFaces(Dice.take())}</div>`;
         const ignoreArm = /ignores armor/i.test(atk.desc || "");
-        out.appendChild(Roller.renderDamageApplier(combatantId, base, ignoreArm)); Roller.nextStep(out);   // after the damage: one clear way on
+        out.appendChild(Roller.renderDamageApplier(combatantId, base, ignoreArm, false, { foe: true, desc: atk.desc || "" })); Roller.nextStep(out);   // after the damage: one clear way on
       }
       bodyElems.push(out);
       m.body.append(...bodyElems);
@@ -592,7 +689,7 @@ export const Roller = {
           const base = Dice.roll(atk.damage);
           block.appendChild(el(`<p class="outcome ok" style="font-size:var(--fs-xl);margin:6px 0 0 0">💥 ${base} damage <small style="font-weight:normal">(${atk.damage})</small></p>`));
           { const f = dieFaces(Dice.take()); if (f) block.appendChild(el(f)); }
-          block.appendChild(Roller.renderDamageApplier(cb.id, base, /ignores armor/i.test(atk.desc || ""), true));
+          block.appendChild(Roller.renderDamageApplier(cb.id, base, /ignores armor/i.test(atk.desc || ""), true, { foe: true, desc: atk.desc || "" }));
         }
         m.body.appendChild(block);
       }
@@ -619,28 +716,44 @@ export const Roller = {
       if (w.damage) {
         dmgBtn = el(`<button class="btn secondary block" data-bot="roll-damage" disabled style="margin-top:8px;opacity:0.4;cursor:not-allowed">Roll Damage (${esc(w.damage)}${w.bonus ? " +" + esc(w.bonus) : ""})</button>`);
         dmgBtn.onclick = () => {
+          dmgBtn.disabled = true; dmgBtn.style.opacity = "0.4"; dmgBtn.className = "btn secondary block";   // one damage roll per hit
           Dice.capture();
-          const base = Dice.roll(w.damage);
-          let tot = base;
-          let p = `${w.damage} = <b>${base}</b>`;
+          const dbl = critMode === "double";
+          const b1 = Dice.roll(w.damage), b2 = dbl ? Dice.roll(w.damage) : 0;
+          let tot = b1 + b2;
+          let p = dbl ? `${w.damage} ×2 (${b1}+${b2}) = <b>${b1 + b2}</b>` : `${w.damage} = <b>${b1}</b>`;
           if (w.bonus) {
             const b = Dice.roll(w.bonus); tot += b; p += ` · bonus ${w.bonus} = <b>${b}</b>`;
           }
-          out.innerHTML += `<p class="outcome ok" style="font-size:var(--fs-2xl);margin-top:12px">${tot} damage</p><p class="stat-line">${p}</p>${dieFaces(Dice.take())}`;
-          out.appendChild(Roller.renderDamageApplier(combatantId, tot, false)); Roller.nextStep(out);   // after the damage: one clear way on
+          const ign = critMode === "ignore";
+          out.insertAdjacentHTML("beforeend", `<p class="outcome ok" style="font-size:var(--fs-2xl);margin-top:12px">${tot} damage${ign ? " (ignores armor)" : ""}</p><p class="stat-line">${p}${critMode === "second" ? ` · ${esc(npcName)} may also attack another enemy in reach` : ""}</p>${dieFaces(Dice.take())}`);
+          out.appendChild(Roller.renderDamageApplier(combatantId, tot, ign, false, { foe: true, crit: !!critMode, piercing: ign })); Roller.nextStep(out);   // after the damage: one clear way on
         };
       }
+      let critMode = null;
+      const ranged = /bow|crossbow|sling|throw|spit|ranged/i.test(w.name || "") || w.type === "ranged";
       rollBtn.onclick = () => {
         rollBtn.disabled = true; rollBtn.style.opacity = "0.4"; rollBtn.style.cursor = "not-allowed";
         const d = Dice.d(20);
         const ok = d <= w.skill;
         const crit = d === 1; const fumble = d === 20;
         out.innerHTML = `<p class="outcome ${ok ? "ok" : "bad"}" style="font-size:var(--fs-2xl);margin-top:12px">${crit ? "🐉 Dragon Critical Hit!" : fumble ? "👿 Demon Fumble!" : ok ? "Hit!" : "Miss!"} (rolled ${d} vs ${w.skill})</p>`;
-        this.stage(out, d, w.skill, ok, crit, fumble, { next: !ok });
+        this.stage(out, d, w.skill, ok, crit, fumble, { next: !ok, foe: npcName });
         if (dmgBtn) {
           dmgBtn.disabled = !ok;
           dmgBtn.style.opacity = ok ? "1" : "0.4";
           dmgBtn.style.cursor = ok ? "pointer" : "not-allowed";
+          if (ok) dmgBtn.className = "btn block";
+        }
+        // A Dragon on a foe's attack: the attacker chooses one critical effect, like a hero does.
+        if (crit && dmgBtn) {
+          dmgBtn.disabled = true; dmgBtn.style.opacity = "0.4"; dmgBtn.className = "btn secondary block";
+          const cw = el(`<div style="margin-top:10px;padding:8px;background:var(--tint-gold);border:1px dashed var(--gold);border-radius:var(--r-sm)"><h3 class="q-head">🐉 Dragon! Which critical effect does ${esc(npcName)} use?</h3><p class="stat-line u-m0">A foe's Dragon gets one extra effect, like a hero's. The game master picks it — playing alone, that's you.</p></div>`);
+          const chips = el(`<div class="chip-wrap"></div>`);
+          const opt = (mode, label) => { const b = el(`<button class="skill-chip" data-bot="crit-choice" data-bot-mode="${mode}">${label}</button>`); b.onclick = () => { critMode = mode; chips.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); dmgBtn.disabled = false; dmgBtn.style.opacity = "1"; dmgBtn.className = "btn block"; }; chips.appendChild(b); };
+          opt("double", "💥 Double damage"); opt("ignore", "🗡 Ignore armor (piercing)"); const heroes = ((Combat.load() || {}).combatants || []).filter((x) => x.kind === "hero" && !(x.hp != null && x.hp <= 0) && !x.isArmyOfOneSecondary).length;
+          if (!ranged && heroes > 1) opt("second", "⚔ A free attack on someone else in reach");
+          cw.appendChild(chips); out.appendChild(cw);
         }
         if (!ok && combatantId) Combat.advanceTurn(combatantId);
       };

@@ -129,7 +129,8 @@ export const Screens = {
         const myCards = myChars.map(renderCard).join("");
 
         let lastId = null; try { lastId = localStorage.getItem("dragonbane.lastHero"); } catch (_) {}
-        const last = myChars.length > 1 && lastId ? myChars.find((x) => x.id === lastId) : null;
+        // The main way on when you already have a hero: continue with them (the make-tiles become quiet).
+        const last = myChars.length ? (myChars.find((x) => x.id === lastId) || myChars[0]) : null;
         let lastHpM = 0; try { if (last) lastHpM = effHpMax(last); } catch (_) {}
         const resume = last ? `<button type="button" class="resume-card" data-resume="${esc(last.id)}"><span class="rc-play" aria-hidden="true">▶</span><span class="rc-txt"><span class="rc-k">Continue</span><b>${esc(last.identity?.name || "Hero")}</b></span><span class="rc-hp">HP ${last.state?.hp ?? 0}/${lastHpM}</span></button>` : "";
         // A story in progress leads: "Continue: <place>" opens the Adventure feed.
@@ -143,11 +144,12 @@ export const Screens = {
         body = `
           ${sectionTitle("Your heroes")}
           ${advCard}
-          ${resume}
+          ${advCard ? resume.replace('class="resume-card"', 'class="resume-card quiet"') : resume}
           <div class="card-grid">${myCards || '<p class="stat-line" style="padding:8px">No heroes created by you yet.</p>'}</div>
           ${myCards ? glossLine(["hp", "wp"]) : ""}
           <div class="fleuron-div" aria-hidden="true"></div>
-          ${makeRow}`;
+          <p class="stat-line make-head">Make another hero:</p>
+          ${makeRow.replace('class="make-tile primary"', 'class="make-tile"')}`;
       }
       const root = el(`<div>${body}</div>`);
       root.insertBefore(helpBox("Heroes", [
