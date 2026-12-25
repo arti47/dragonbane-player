@@ -189,6 +189,8 @@ module.exports = {
   rulebook: require("./rulebook").rulebook,
   // UI checks (npx play-bots ui): screens to keep approved pictures of, odd screens, longer text, consistency.
   ui: require("./ui"),
+  // Understanding check (npx play-bots understand): every screen and moment, with what is true there.
+  understand: require("./understand"),
 
   async story(ctx) { await F.go(ctx, "adventure"); return (await ctx.screen.all("feed-entry")).map((e) => ({ kind: e.kind, text: e.text })); },
 
