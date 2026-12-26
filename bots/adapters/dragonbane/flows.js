@@ -227,7 +227,7 @@ async function inspire(ctx, bot) {
   await more(ctx);
   if (!(await S.has("act-inspire"))) return;
   await S.tap("act-inspire");
-  await ctx.need(bot, "inspire-roll", null, "Look for trouble:");
+  await ctx.need(bot, "inspire-roll", null, "Surprise me:");
   await S.closeDialogs(); await wait(ctx, 100);
 }
 

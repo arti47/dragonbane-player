@@ -153,7 +153,7 @@ module.exports = {
     await e2(() => localStorage.setItem("dragonbane.soloHeroId", JSON.parse(localStorage.getItem("dragonbane.characters"))[0].id));
     await e2(() => window.__go("story")); await p2.waitForTimeout(250);
     t.ok("solo: old journal carried over (note + scene)", await e2(() => /Old note/.test(document.querySelector(".adv-feed").textContent) && /Lost in the marsh/.test(document.querySelector(".adv-scene").textContent)));
-    t.ok("solo: Ask / Look for trouble / Twist / Mission +5 chips", await e2(() => ["ask", "inspire", "twist", "mission"].every((k) => !!document.querySelector(`.ab-chip[data-act='${k}']`))));
+    t.ok("solo: Ask / Surprise me / Twist / Mission +5 chips", await e2(() => ["ask", "inspire", "twist", "mission"].every((k) => !!document.querySelector(`.ab-chip[data-act='${k}']`))));
     await e2(() => document.querySelector(".ab-chip[data-act='ask']").click()); await p2.waitForTimeout(150);
     await e2(() => { document.querySelector("#solo-f-q").value = "Is the bridge guarded?"; document.querySelector("#solo-f-roll").click(); }); await p2.waitForTimeout(150);
     t.ok("solo: the answer shows the question it answers", await e2(() => /“Is the bridge guarded\?”/.test(document.querySelector("[data-bot=oracle-question]")?.textContent || "")));
@@ -162,6 +162,14 @@ module.exports = {
     t.ok("solo: Continue closes and the answer becomes the Now: line", await e2(() => !document.querySelector(".modal-card") && /Now: I cross while the guard dozes/.test(document.querySelector("[data-bot=scene-now]")?.textContent || "")));
     t.ok("solo: the oracle answer lands in the feed with the question", await e2(() => { const e = [...document.querySelectorAll(".adv-feed .ae.k-oracle")].pop(); return !!e && /Is the bridge guarded\? →/.test(e.textContent); }));
     t.ok("solo: the oracle panel returns to its shelf", await e2(() => !!document.querySelector(".solo-shelf #solo-f-roll")));
+    // An extreme answer (1 or 6) rolls the Inspiration words by itself — the twist comes by chance.
+    await e2(() => document.querySelector(".ab-chip[data-act='ask']").click()); await p2.waitForTimeout(150);
+    await e2(async () => { const { Dice } = await import("/src/core.js"); const d = Dice.d; Dice.d = function (n) { return n === 6 ? 6 : d.call(Dice, n); }; document.querySelector("#solo-f-like").value = "even"; document.querySelector("#solo-f-q").value = "Is the door open?"; document.querySelector("#solo-f-roll").click(); Dice.d = d; }); await p2.waitForTimeout(150);
+    t.ok("solo: an oracle 6 rolls Inspiration words by itself", await e2(() => /\S · \S.* · \S/.test(document.querySelector("[data-bot=oracle-twist-words]")?.textContent || "")));
+    t.ok("solo: an extreme answer asks What extra happens?", await e2(() => /What extra happens\?/.test(document.querySelector(".modal-card .oracle-after")?.textContent || "")));
+    await e2(() => document.querySelector(".modal-card [data-bot=oracle-continue]").click()); await p2.waitForTimeout(200);
+    t.ok("solo: the twist words are written into the story", await e2(() => { const e = [...document.querySelectorAll(".adv-feed .ae.k-oracle")].pop(); return !!e && /extreme: \S/.test(e.textContent); }));
+    t.ok("solo: the button reads Surprise me", await e2(() => /Surprise me/.test(document.querySelector(".ab-chip[data-act='inspire']")?.textContent || "")));
     await e2(() => document.querySelector(".ab-chip[data-act='travel']").click()); await p2.waitForTimeout(150);
     await e2(() => [...document.querySelectorAll(".modal-card .btn")].find((b) => /Travel one shift/.test(b.textContent)).click()); await p2.waitForTimeout(200);
     await e2(() => document.querySelector(".modal-x").click()); await p2.waitForTimeout(150);

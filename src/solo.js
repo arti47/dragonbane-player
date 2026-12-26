@@ -114,18 +114,23 @@ export const SoloMode = {
         const twist = used === 1 || used === 6;
 
         const q = fPanel.querySelector("#solo-f-q").value.trim();
+        // A 1 or 6 is an extreme answer, "an interesting twist" (Fortune Chart). The app rolls the
+        // official Inspiration table for it, so the twist comes by chance, not by a button.
+        const ins = solo.inspiration || [];
+        const pick = () => ins.find(x => x.d20 === Dice.d(20)) || ins[0];
+        const words = twist && ins.length ? `${pick().action} · ${pick().attribute} · ${pick().thing}` : "";
         fPanel.querySelector("#solo-f-out").innerHTML = `
           <div class="fortune deal has-seal" data-bot="oracle-answer" style="padding:10px;background:var(--bg);border-radius:var(--r-sm);border-left:4px solid ${twist ? "var(--accent)" : "var(--ok)"}">
             ${(() => { const a = String(ans).toLowerCase(); const k = /\b(and|but)\b/.test(a) && /^(yes|no)/.test(a) ? "and" : /^no\b/.test(a) ? "no" : /^yes\b/.test(a) ? "yes" : ""; return k ? oracleSeal(k, twist) : ""; })()}
             ${q ? `<p class="oracle-q-shown" data-bot="oracle-question">“${esc(q)}”</p>` : ""}
             <p class="stat-line u-mb1only">Rolled ${rollText}</p>
             <p style="font-size:var(--fs-xl);font-weight:bold;margin:0;color:${twist ? "var(--accent-ink)" : "var(--ok)"}">${esc(ans)}</p>
-            ${twist ? `<p class="stat-line" style="margin:4px 0 0 0;color:var(--accent-ink)" data-bot="oracle-twist">★ A ${used}: an extreme answer. Make it stronger than you expected, or add something unexpected. You decide what — for an idea, use Look for trouble (the Inspiration table).</p>` : ""}
+            ${twist ? `<p class="stat-line" style="margin:4px 0 0 0;color:var(--accent-ink)" data-bot="oracle-twist">★ A ${used}: an extreme answer — ${used === 6 ? "better" : "worse"} than you expected, and something extra happens.${words ? ` The Inspiration table says: <b data-bot="oracle-twist-words">${esc(words)}</b>. Turn these words into what extra happens.` : ""}</p>` : ""}
           </div>`;
-        fPanel.querySelector("#solo-f-out").appendChild(resultBtns(`${q ? q + " → " : "Oracle: "}${ans}${twist ? " (extreme)" : ""}${colKey !== "yes/no" ? ` [${colKey}]` : ""}`, "oracle"));
+        fPanel.querySelector("#solo-f-out").appendChild(resultBtns(`${q ? q + " → " : "Oracle: "}${ans}${twist ? ` (extreme${words ? ": " + words : ""})` : ""}${colKey !== "yes/no" ? ` [${colKey}]` : ""}`, "oracle"));
         fPanel.querySelector("#solo-f-q").value = "";
         // On the story feed: say what the answer means, then one way on (same as after a roll).
-        if (api.after) fPanel.querySelector("#solo-f-out").appendChild(api.after(/^no\b/i.test(String(ans))));
+        if (api.after) fPanel.querySelector("#solo-f-out").appendChild(api.after(/^no\b/i.test(String(ans)), twist));
       };
 
       // 2. Inspiration Table
@@ -133,7 +138,7 @@ export const SoloMode = {
       const iPanel = el(`
         <div class="panel">
           <h3>💡 Inspiration Table</h3>
-          <p class="stat-line">Generate open-ended adventure prompts (D20×3).</p>
+          <p class="stat-line" data-bot="inspire-explain">No GM to surprise you? Roll three words (the solo rules' Inspiration table, 3D20) and turn them into something that happens. The game also does this by itself when the oracle answers 1 or 6.</p>
           <div style="display:flex;gap:6px;margin:10px 0;flex-wrap:wrap">
             <button class="btn block" id="solo-i-all" data-bot="inspire-roll" style="flex:1 1 100%">🎲 Roll Phrase (3D20)</button>
             <button class="btn ghost u-f1" id="solo-i-act">Action</button>

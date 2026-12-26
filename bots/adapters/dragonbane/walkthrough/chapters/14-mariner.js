@@ -38,7 +38,7 @@ module.exports = async (rec, sh) => {
   }
 
   // ---- inspiration ----
-  await rec.step("Look for trouble: Inspiration", "Tap **Look for trouble** → **Roll Phrase (3D20)**: an **action**, an **attribute** and a **thing** from the solo rules' Inspiration table — read them together as a prompt.", {
+  await rec.step("Surprise me: Inspiration", "Tap **Surprise me** → **Roll Phrase (3D20)**: an **action**, an **attribute** and a **thing** from the solo rules' Inspiration table — read them together as a prompt.", {
     dice: [[20, 7], [20, 12], [20, 3]], do: async () => { await rec.bot("act-inspire"); await rec.bot("inspire-roll"); }, settle: 400, cover: ["solo:inspiration"] });
   for (const [b, n] of [["#solo-i-act", "an action"], ["#solo-i-att", "an attribute"], ["#solo-i-thg", "a thing"]]) {
     await rec.step(`Inspiration: just ${n}`, `Or roll only ${n}.`, { dice: [[20, 15]], do: () => rec.click(`.modal-back ${b}`), settle: 300, cover: [`solo:inspiration-${b.slice(-3)}`] });
