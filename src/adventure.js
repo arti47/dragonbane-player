@@ -593,6 +593,7 @@ export const Adventure = {
       b.onclick = () => { box.value = roll(); box.focus(); };
       box.classList.remove("u-w100-mt1"); wrap.append(box, b); return wrap;
     };
+    m.body.appendChild(el(`<p class="stat-line adv-explain" data-bot="scene-explain">A <b>scene</b> is one place and moment. End it when you move on.</p>`));
     m.body.appendChild(el(`<label class="stat-line" for="adv-place">Where are you?</label>`));
     const place = el(`<input type="text" id="adv-place" data-bot="scene-place" class="input u-w100-mt1" list="${dl}" placeholder="e.g. The ruined watchtower" autocomplete="off">`);
     const list = el(`<datalist id="${dl}">${st.places.map((p) => `<option value="${esc(p.name)}">`).join("")}</datalist>`);
@@ -602,7 +603,7 @@ export const Adventure = {
     m.body.appendChild(withSpark(hook, "scene-spark", "Idea words for what's going on (Inspiration table)", () => `${row(Dice.d(20)).action} · ${row(Dice.d(20)).attribute} · ${row(Dice.d(20)).thing}`));
     if (sparks) m.body.appendChild(el(`<p class="stat-line u-mt1only adv-spark-how">Stuck? 💡 puts a few words from the Inspiration table into that box — e.g. <i>Dangerous · Weapon</i> could become “an armoury”. Rewrite them into your own idea, or tap 💡 again.</p>`));
     // A goal typed here can go straight into Quests (shown once there is text; ticked by default).
-    const questL = el(`<label class="adv-check u-mt1only" hidden><input type="checkbox" id="adv-quest" data-bot="scene-quest" checked> Add it to my Quests — a goal to finish</label>`);
+    const questL = el(`<label class="adv-check u-mt1only" hidden><input type="checkbox" id="adv-quest" data-bot="scene-quest" checked> Also make it a quest — a goal that stays open after this scene</label>`);
     m.body.appendChild(questL);
     const showQuest = () => { questL.hidden = !hook.value.trim(); };
     hook.addEventListener("input", showQuest);
@@ -624,6 +625,7 @@ export const Adventure = {
   },
   questsDialog() {
     const m = modal("Quests");
+    m.body.appendChild(el(`<p class="stat-line adv-explain" data-bot="quests-explain">A <b>quest</b> is a goal you keep until you tick it done (○ → ✓). It can take several scenes — a <b>scene</b> is just one place and moment.</p>`));
     const box = el(`<div class="j-box"></div>`);
     const render = () => {
       const st = this.load(); box.innerHTML = "";
@@ -750,10 +752,12 @@ export const Adventure = {
       return;
     }
     box.className = "adv-scene"; box.dataset.bot = "scene"; box.dataset.botPlace = sc.place;
-    box.innerHTML = `<span class="as-kicker">${icon("compass", "ic")} Day ${sc.day} · ${esc(SHIFTS[sc.shift] || "")}</span><h3 class="as-place">${esc(sc.place)}</h3>${sc.hook ? `<p class="as-hook">${esc(sc.hook)}</p>` : ""}`;
+    box.innerHTML = `<span class="as-kicker">${icon("compass", "ic")} Scene · Day ${sc.day} · ${esc(SHIFTS[sc.shift] || "")}</span><h3 class="as-place">${esc(sc.place)}</h3>${sc.hook ? `<p class="as-hook">${esc(sc.hook)}</p>` : ""}`;
     if (this.canRun()) { const b = el(`<button type="button" class="btn ghost as-end" data-bot="end-scene">End scene</button>`); b.onclick = () => this.endSceneDialog(); box.appendChild(b); }
     // A scene goal that isn't a quest yet gets a one-tap way into Quests.
-    if (sc.hook && !st.threads.some((t) => t.text.toLowerCase() === sc.hook.toLowerCase())) {
+    const isQuest = sc.hook && st.threads.some((t) => t.text.toLowerCase() === sc.hook.toLowerCase());
+    if (isQuest) box.appendChild(el(`<p class="as-quest-note" data-bot="scene-quest-note">${icon("thread", "ic")} Also your quest — it stays open when this scene ends.</p>`));
+    if (sc.hook && !isQuest) {
       const q = el(`<button type="button" class="btn ghost as-quest" data-bot="scene-make-quest">${icon("thread", "ic")} Make this a quest</button>`);
       q.onclick = () => this.addThread(sc.hook); box.appendChild(q);
     }

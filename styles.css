@@ -3117,3 +3117,6 @@ body.is-recording #app-nav [data-route="book"]::after { content: ""; position: a
 /* No zoom (owner's choice, 2026-12-26): double taps never zoom anywhere; pinch is blocked in src/main.js. */
 html { touch-action: manipulation; }
 .as-quest { margin-top: 10px; min-height: 40px; font-size: var(--fs-sm); }
+.adv-explain { margin: 0 0 10px; }
+.as-quest-note { display: flex; gap: 6px; align-items: center; margin: 8px 0 0; font-size: var(--fs-sm); color: var(--ink-soft, var(--ink)); }
+.as-quest-note .ic { width: 15px; height: 15px; flex: none; }

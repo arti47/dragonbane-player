@@ -37,6 +37,7 @@ module.exports = {
     t.ok("the scene card offers Make this a quest", await ev(() => !!document.querySelector("[data-bot=scene-make-quest]")));
     await ev(() => document.querySelector("[data-bot=scene-make-quest]").click()); await wait(200);
     t.ok("Make this a quest adds the scene's goal and the button goes", await ev(() => /Quests\s*1/.test(document.querySelector(".adv-chips [data-chip='quests']").textContent) && !document.querySelector("[data-bot=scene-make-quest]") && [...document.querySelectorAll(".adv-feed .ae")].some((e) => /New quest:/.test(e.textContent))));
+    t.ok("the card says its goal is also a quest that outlasts the scene", await ev(() => /stays open when this scene ends/.test(document.querySelector("[data-bot=scene-quest-note]")?.textContent || "") && /Scene · Day/.test(document.querySelector(".adv-scene .as-kicker").textContent)));
     t.ok("scene banner names the place", await ev(() => /The Ruined Watchtower/.test(document.querySelector(".adv-scene .as-place").textContent)));
     let tx = await texts();
     t.ok("session + scene written into the feed", tx.some((x) => /Session 1 begins/.test(x)) && tx.some((x) => x.startsWith("ae-scene") || /New scene/.test(x)));
@@ -76,6 +77,7 @@ module.exports = {
 
     // Quests.
     await ev(() => document.querySelector(".adv-chips [data-chip='quests']").click()); await wait(150);
+    t.ok("Quests says what a quest is (several scenes)", await ev(() => /several scenes/.test(document.querySelector("[data-bot=quests-explain]")?.textContent || "")));
     await ev(() => { const i = document.querySelector(".modal-card .inv-add input"); i.value = "Find the missing scout"; document.querySelector(".modal-card .inv-add button").click(); }); await wait(150);
     await ev(() => [...document.querySelectorAll(".modal-card .j-item")].find((x) => /Find the missing scout/.test(x.textContent)).querySelector(".skill-chip").click()); await wait(150);
     await closeModal();
