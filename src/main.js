@@ -9,6 +9,7 @@ import { Router } from './router.js';
 import { startIcons, icon } from './icons.js';
 import { Onboard } from './onboard.js';
 import { ruleCard } from './library.js';
+import { Report } from './report.js';
 
 export function init() {
     if (typeof Sync !== "undefined") Sync.init();
@@ -35,6 +36,7 @@ export function init() {
 
     Theme.init();
     startIcons();
+    Report.init();   // the opt-in tap recorder (off until the player switches it on)
     // Sticky tab bars sit just under the header; expose its live height.
     const hdr = document.querySelector(".app-header");
     const setHdr = () => { if (hdr) document.documentElement.style.setProperty("--header-h", hdr.offsetHeight + "px"); };

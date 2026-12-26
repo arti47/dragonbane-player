@@ -3096,3 +3096,9 @@ h3.q-head { margin: 0 0 6px; font-size: var(--fs-md); }
 .foe-make > summary { cursor: pointer; font-weight: 600; padding: 8px 0; }
 .sk-how { margin: 0 0 8px; font-size: var(--fs-sm); color: var(--ink-soft); }
 .resume-card.quiet { background: var(--bg-raised); box-shadow: none; }
+/* Problem report / tap recorder (2026-12-26): a red dot on the Book tab (Settings lives there) while recording. */
+body.is-recording #app-nav [data-route="book"] { position: relative; }
+body.is-recording #app-nav [data-route="book"]::after { content: ""; position: absolute; top: 6px; right: calc(50% - 18px); width: 10px; height: 10px; border-radius: 50%; background: var(--bad); box-shadow: 0 0 0 2px var(--bg-raised); }
+.rec-row { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.rec-row .tr-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rec-row .tr-desc { font-size: var(--fs-sm); color: var(--ink-soft); }

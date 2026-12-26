@@ -107,7 +107,7 @@ export const Table = {
     Object.keys(e).forEach((k) => e[k] == null && delete e[k]);
     try { window.dispatchEvent(new CustomEvent("adv:roll", { detail: { ...e } })); } catch (_) {} // the Adventure feed writes it as prose
     if (this.synced()) Sync.db.ref(`campaigns/${Sync.campaign.id}/rolls`).push(e).catch(() => {});
-    else { this.log.push({ id: uid(), ...e }); this.log = this.log.slice(-40); localStorage.setItem(this.LOG_KEY, JSON.stringify(this.log)); this.changed(); }
+    else { this.log.push({ id: uid(), ...e }); this.log = this.log.slice(-400); localStorage.setItem(this.LOG_KEY, JSON.stringify(this.log)); this.changed(); }
   },
   logLine(e) {
     if (e.kind === "solo") return `🧭 ${esc(e.hero)}: ${esc(e.text || "")}`;

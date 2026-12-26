@@ -37,6 +37,7 @@ export function modal(title) {
     const back = el(`<div class="modal-back"></div>`);
     const card = el(`<div class="modal-card" data-bot="dialog" role="dialog" aria-modal="true" aria-labelledby="${titleId}" tabindex="-1"></div>`);
     card.appendChild(el(`<div class="modal-head"><h3 id="${titleId}">${esc(title)}</h3></div>`));
+    try { window.dispatchEvent(new CustomEvent("ui:dialog", { detail: { title } })); } catch (_) {}   // the tap recorder (only when switched on)
     const x = el(`<button class="icon-btn modal-x" aria-label="Close dialog" data-bot="modal-close">✕</button>`);
     card.querySelector(".modal-head").appendChild(x);
     const body = el(`<div class="modal-body"></div>`);
@@ -100,6 +101,7 @@ export function modal(title) {
    * ================================================================= */
 
 export function showToast(msg, type) {
+    try { window.dispatchEvent(new CustomEvent("ui:toast", { detail: { msg, type } })); } catch (_) {}   // the tap recorder (only when switched on)
     const isErr = type === "error" || type === "warn";
     const t = el(`<div class="toast ${type ? "toast-" + type : ""}" data-bot="toast" data-bot-type="${esc(type || "")}" role="${isErr ? "alert" : "status"}">${esc(msg)}</div>`);
     // Stack multiple toasts so they don't overlap; tap an error toast to dismiss.

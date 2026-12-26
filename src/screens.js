@@ -1,5 +1,6 @@
 /* screens.js — Dragonbane Player (ES module split of the former app.js IIFE).
    See CLAUDE.md §5 for the module map. */
+import { Report } from './report.js';
 import { Table } from './table.js';
 import { $, CORE_SCHOOLS, DB, MAGICX, el, esc, glossLine, helpBox, sectionTitle } from './core.js';
 import { confirmModal, promptModal, showToast } from './ui.js';
@@ -204,7 +205,12 @@ export const Screens = {
             <div class="rest-row">
               <button class="btn secondary data-btn" id="btn-export">⬇ Export heroes (JSON)</button>
               <button class="btn secondary data-btn" id="btn-import">⬆ Import heroes (JSON)</button>
+              <button class="btn secondary data-btn" id="btn-report" data-bot="report-open">Make a problem report</button>
               <button class="btn danger-ghost data-btn" id="btn-clear">Clear all storage</button>
+            </div>
+            <div class="toggle-row rec-row">
+              <div class="tr-text"><b>Record my taps</b><span class="tr-desc">Keeps the screens you open, buttons you tap, messages and errors for a problem report — never what you type. Stays on this device. A red dot shows on the Book tab while it's on.</span></div>
+              <button type="button" class="toggle" role="switch" id="rec-taps" data-bot="record-taps" aria-checked="false" aria-label="Record my taps"><span class="knob"></span></button>
             </div>
             <input type="file" id="file-import" accept=".json" style="display:none">
           </div>
@@ -322,9 +328,11 @@ export const Screens = {
       root.querySelector("#btn-export").addEventListener("click", () => Screens.export());
       root.querySelector("#btn-import").addEventListener("click", () => root.querySelector("#file-import").click());
       root.querySelector("#file-import").addEventListener("change", (e) => Screens.importFile(e));
+      root.querySelector("#btn-report").addEventListener("click", () => Report.open());
+      { const sw = root.querySelector("#rec-taps"); const show = () => { const on = Report.recording(); sw.setAttribute("aria-checked", String(on)); sw.classList.toggle("on", on); }; show(); sw.onclick = () => { Report.setRecording(!Report.recording()); show(); }; }
       root.querySelector("#btn-clear").addEventListener("click", async () => {
         if (await confirmModal("Clear all locally saved heroes and reset the app? This cannot be undone.", { title: "Clear all storage", okText: "Clear everything", danger: true })) {
-          Store.clear(); Router.go("home");
+          Store.clear(); Report.clearRecord(); Router.go("home");
         }
       });
       return root;

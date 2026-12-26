@@ -96,7 +96,7 @@ export const Adventure = {
       adds.forEach((e) => { const { id, ...rest } = e; if (AT) rest.at = AT; Sync.db.ref(base + "/entries").push(rest).catch(() => {}); });
     } else {
       st.entries.push(...adds);
-      st.entries = st.entries.slice(-400);
+      st.entries = st.entries.slice(-2000);   // kept for the story and problem reports
       try { localStorage.setItem(this.key(), JSON.stringify(st)); } catch (_) {}
     }
     this.changed();
