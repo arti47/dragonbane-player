@@ -161,7 +161,7 @@ export const Adventure = {
     adds.push({ kind: e.kind || "note", text: e.text || "", mech: e.mech || null, tone: e.tone || null, hero: e.hero || null });
     this.write(st, adds, !had);
   },
-  startScene({ place, hook, passShift }) {
+  startScene({ place, hook, passShift, quest }) {
     const st = this.load(); const adds = [];
     const ses = this.openSession(st, adds);
     const old = this.scene(st);
@@ -173,6 +173,11 @@ export const Adventure = {
     const p = st.places.find((x) => x.name.toLowerCase() === place.toLowerCase());
     if (p) p.count = (p.count || 1) + 1; else st.places.push({ name: place, first: Date.now(), count: 1 });
     adds.push({ kind: "scene", sceneId: sc.id, text: place, mech: sc.hook || null });
+    // The scene's goal can become a quest in the same step (asked in New scene).
+    if (quest && sc.hook && !st.threads.some((t) => t.text.toLowerCase() === sc.hook.toLowerCase())) {
+      st.threads.push({ id: uid(), text: sc.hook, done: false, ts: Date.now() });
+      adds.push({ kind: "quest", sceneId: sc.id, text: `New quest: ${sc.hook}` });
+    }
     this.write(st, adds);
   },
   // "4 rolls · 1 Dragon · 7 damage taken · 2 foes down" for a scene.
@@ -596,11 +601,17 @@ export const Adventure = {
     const hook = el(`<textarea id="adv-hook" data-bot="scene-hook" rows="2" class="u-w100-mt1" placeholder="The hook — what you want, or what waits here"></textarea>`);
     m.body.appendChild(withSpark(hook, "scene-spark", "Idea words for what's going on (Inspiration table)", () => `${row(Dice.d(20)).action} · ${row(Dice.d(20)).attribute} · ${row(Dice.d(20)).thing}`));
     if (sparks) m.body.appendChild(el(`<p class="stat-line u-mt1only adv-spark-how">Stuck? 💡 puts a few words from the Inspiration table into that box — e.g. <i>Dangerous · Weapon</i> could become “an armoury”. Rewrite them into your own idea, or tap 💡 again.</p>`));
+    // A goal typed here can go straight into Quests (shown once there is text; ticked by default).
+    const questL = el(`<label class="adv-check u-mt1only" hidden><input type="checkbox" id="adv-quest" data-bot="scene-quest" checked> Add it to my Quests — a goal to finish</label>`);
+    m.body.appendChild(questL);
+    const showQuest = () => { questL.hidden = !hook.value.trim(); };
+    hook.addEventListener("input", showQuest);
+    m.body.querySelectorAll(".adv-spark").forEach((b) => b.addEventListener("click", showQuest));
     const passL = el(`<label class="adv-check u-mt2"><input type="checkbox" id="adv-pass" data-bot="scene-pass"> A shift has passed (${esc(SHIFTS[(st.clock.shift + 1) % 4])})</label>`);
     m.body.appendChild(passL);
     m.body.insertAdjacentHTML("beforeend", glossLine(["shift"]));
     const go = el(`<button class="btn block u-mt3" id="adv-scene-go" data-bot="scene-go">Begin the scene</button>`);
-    go.onclick = () => { m.close(); this.startScene({ place: place.value, hook: hook.value, passShift: passL.querySelector("input").checked }); };
+    go.onclick = () => { m.close(); this.startScene({ place: place.value, hook: hook.value, passShift: passL.querySelector("input").checked, quest: !questL.hidden && questL.querySelector("input").checked }); };
     place.onkeydown = (e) => { if (e.key === "Enter") go.click(); };
     m.body.appendChild(go);
     setTimeout(() => place.focus(), 60);
@@ -741,12 +752,17 @@ export const Adventure = {
     box.className = "adv-scene"; box.dataset.bot = "scene"; box.dataset.botPlace = sc.place;
     box.innerHTML = `<span class="as-kicker">${icon("compass", "ic")} Day ${sc.day} · ${esc(SHIFTS[sc.shift] || "")}</span><h3 class="as-place">${esc(sc.place)}</h3>${sc.hook ? `<p class="as-hook">${esc(sc.hook)}</p>` : ""}`;
     if (this.canRun()) { const b = el(`<button type="button" class="btn ghost as-end" data-bot="end-scene">End scene</button>`); b.onclick = () => this.endSceneDialog(); box.appendChild(b); }
+    // A scene goal that isn't a quest yet gets a one-tap way into Quests.
+    if (sc.hook && !st.threads.some((t) => t.text.toLowerCase() === sc.hook.toLowerCase())) {
+      const q = el(`<button type="button" class="btn ghost as-quest" data-bot="scene-make-quest">${icon("thread", "ic")} Make this a quest</button>`);
+      q.onclick = () => this.addThread(sc.hook); box.appendChild(q);
+    }
   },
   renderChips(box) {
     const st = this.load(); box.innerHTML = "";
     const open = st.threads.filter((t) => !t.done).length;
     [["quests", "thread", "Quests", open, () => this.questsDialog()], ["npcs", "people", "People", st.npcs.length, () => this.npcsDialog()], ["places", "compass", "Places", st.places.length, () => this.placesDialog()]].forEach(([k, ic, label, n, fn]) => {
-      const b = el(`<button type="button" class="solo-chip adv-chip" data-chip="${k}" data-bot="chip-${k}" data-bot-count="${n}">${icon(ic, "ic")} ${label} <b>${n}</b></button>`); b.onclick = fn; box.appendChild(b);
+      const b = el(`<button type="button" class="solo-chip adv-chip" data-chip="${k}" data-bot="chip-${k}" data-bot-count="${n}">${icon(ic, "ic")} ${k === "quests" && !n ? "Add a quest" : `${label} <b>${n}</b>`}</button>`); b.onclick = fn; box.appendChild(b);
     });
   },
   entryNode(e) {

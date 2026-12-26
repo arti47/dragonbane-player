@@ -3116,3 +3116,4 @@ body.is-recording #app-nav [data-route="book"]::after { content: ""; position: a
 .adv-field-spark .adv-spark { flex: 0 0 auto; min-width: 44px; min-height: 44px; padding: 0 10px; }
 /* No zoom (owner's choice, 2026-12-26): double taps never zoom anywhere; pinch is blocked in src/main.js. */
 html { touch-action: manipulation; }
+.as-quest { margin-top: 10px; min-height: 40px; font-size: var(--fs-sm); }

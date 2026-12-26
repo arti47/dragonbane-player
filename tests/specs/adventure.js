@@ -30,7 +30,13 @@ module.exports = {
     await ev(() => document.querySelector(".ab-chip[data-act='scene']").click()); await wait(150);
     await ev(() => { document.querySelector("#adv-place").value = "The Ruined Watchtower"; document.querySelector("[data-bot=scene-spark]").click(); });
     t.ok("spark rolls Action · Attribute · Thing into the hook", await ev(() => / · .+ · /.test(document.querySelector("#adv-hook").value)));
+    t.ok("a goal in the hook offers Add it to my Quests, ticked", await ev(() => { const l = document.querySelector("[data-bot=scene-quest]"); return !!l && !l.closest("label").hidden && l.checked; }));
+    await ev(() => { document.querySelector("[data-bot=scene-quest]").click(); });   // untick: the card offers it instead
     await ev(() => document.querySelector("#adv-scene-go").click()); await wait(200);
+    t.ok("an empty quest list reads Add a quest", await ev(() => /Add a quest/.test(document.querySelector(".adv-chips [data-chip='quests']").textContent)));
+    t.ok("the scene card offers Make this a quest", await ev(() => !!document.querySelector("[data-bot=scene-make-quest]")));
+    await ev(() => document.querySelector("[data-bot=scene-make-quest]").click()); await wait(200);
+    t.ok("Make this a quest adds the scene's goal and the button goes", await ev(() => /Quests\s*1/.test(document.querySelector(".adv-chips [data-chip='quests']").textContent) && !document.querySelector("[data-bot=scene-make-quest]") && [...document.querySelectorAll(".adv-feed .ae")].some((e) => /New quest:/.test(e.textContent))));
     t.ok("scene banner names the place", await ev(() => /The Ruined Watchtower/.test(document.querySelector(".adv-scene .as-place").textContent)));
     let tx = await texts();
     t.ok("session + scene written into the feed", tx.some((x) => /Session 1 begins/.test(x)) && tx.some((x) => x.startsWith("ae-scene") || /New scene/.test(x)));
@@ -71,7 +77,7 @@ module.exports = {
     // Quests.
     await ev(() => document.querySelector(".adv-chips [data-chip='quests']").click()); await wait(150);
     await ev(() => { const i = document.querySelector(".modal-card .inv-add input"); i.value = "Find the missing scout"; document.querySelector(".modal-card .inv-add button").click(); }); await wait(150);
-    await ev(() => document.querySelector(".modal-card .j-item .skill-chip").click()); await wait(150);
+    await ev(() => [...document.querySelectorAll(".modal-card .j-item")].find((x) => /Find the missing scout/.test(x.textContent)).querySelector(".skill-chip").click()); await wait(150);
     await closeModal();
     tx = await texts();
     t.ok("quest added and resolved, both in the story", tx.some((x) => /New quest: Find the missing scout/.test(x)) && tx.some((x) => /Quest resolved: Find the missing scout/.test(x)));
