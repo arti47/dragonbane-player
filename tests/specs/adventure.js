@@ -32,7 +32,15 @@ module.exports = {
     t.ok("spark rolls Action · Attribute · Thing into the hook", await ev(() => / · .+ · /.test(document.querySelector("#adv-hook").value)));
     t.ok("a goal in the hook offers Add it to my Quests, ticked", await ev(() => { const l = document.querySelector("[data-bot=scene-quest]"); return !!l && !l.closest("label").hidden && l.checked; }));
     await ev(() => { document.querySelector("[data-bot=scene-quest]").click(); });   // untick: the card offers it instead
-    await ev(() => document.querySelector("#adv-scene-go").click()); await wait(200);
+    // Guided scene: where the hero is + what you expect, checked by the oracle (a 2 = No → Inspiration words).
+    await ev(() => { const x = document.querySelector("#adv-expect"); x.value = "Hiding by the gate"; x.dispatchEvent(new Event("input", { bubbles: true })); });
+    t.ok("an expected scene offers the oracle check, ticked", await ev(() => { const c = document.querySelector("[data-bot=scene-check]"); return !!c && !c.closest("label").hidden && c.checked; }));
+    await ev(async () => { const { Dice } = await import("/src/core.js"); const d = Dice.d; let q = [2]; Dice.d = function (n) { if (n === 6 && q.length) return q.shift(); return d.call(Dice, n); }; window.__undoDice = () => { Dice.d = d; }; });
+    await ev(() => document.querySelector("#adv-scene-go").click()); await wait(250);
+    t.ok("the check answers No and gives words to change the scene", await ev(() => { const r = document.querySelector("[data-bot=scene-check-result]"); return !!r && r.dataset.botAnswer === "No" && / · .+ · /.test(r.querySelector(".sc-words")?.textContent || ""); }));
+    await ev(() => { window.__undoDice(); document.querySelector("#adv-moment").value = "A guard is already looking my way"; document.querySelector("[data-bot=scene-moment-go]").click(); }); await wait(250);
+    t.ok("the scene card says where the hero is now", await ev(() => /Now: A guard is already looking my way/.test(document.querySelector("[data-bot=scene-now]")?.textContent || "") && !!document.querySelector("[data-bot=scene-now-edit]")));
+    t.ok("the check and the moment are written into the story", await ev(() => { const t = [...document.querySelectorAll(".adv-feed .ae")].map((e) => e.textContent).join("|"); return /Does it go as expected\? → No/.test(t) && /A guard is already looking my way/.test(t); }));
     t.ok("an empty quest list reads Add a quest", await ev(() => /Add a quest/.test(document.querySelector(".adv-chips [data-chip='quests']").textContent)));
     t.ok("the scene card offers Make this a quest", await ev(() => !!document.querySelector("[data-bot=scene-make-quest]")));
     await ev(() => document.querySelector("[data-bot=scene-make-quest]").click()); await wait(200);
@@ -107,9 +115,12 @@ module.exports = {
 
     // End scene, end session (recap → advancement).
     await ev(() => document.querySelector(".as-end").click()); await wait(150);
+    t.ok("End scene wraps up: open quests to tick + someone to remember", await ev(() => document.querySelectorAll(".modal-card [data-bot=wrap-quest]").length === 1 && !!document.querySelector(".modal-card [data-bot=wrap-npc]")));
+    await ev(() => { document.querySelector(".modal-card [data-bot=wrap-quest]").click(); document.querySelector(".modal-card [data-bot=wrap-npc]").value = "Old Marta"; });
     await ev(() => { document.querySelector(".modal-input").value = "The tower is ours."; [...document.querySelectorAll(".modal-card .btn")].find((b) => /End scene/.test(b.textContent)).click(); }); await wait(250);
     tx = await texts();
     t.ok("scene end card with the summary", tx.some((x) => x.startsWith("k-sceneEnd") && /The tower is ours/.test(x)));
+    t.ok("the wrap-up resolved the quest and remembered the person", tx.some((x) => /Quest resolved:/.test(x) && / · .+ · /.test(x)) && await ev(() => JSON.parse(Object.entries(localStorage).find(([k]) => k.startsWith("dragonbane.adventure:"))[1]).npcs.some((n) => n.name === "Old Marta")));
     await ev(() => document.querySelector(".ab-chip[data-act='endsession']").click()); await wait(150);
     await ev(() => [...document.querySelectorAll(".modal-card .btn")].find((b) => /End session/.test(b.textContent)).click()); await wait(400);
     tx = await texts();

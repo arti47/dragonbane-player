@@ -3120,3 +3120,11 @@ html { touch-action: manipulation; }
 .adv-explain { margin: 0 0 10px; }
 .as-quest-note { display: flex; gap: 6px; align-items: center; margin: 8px 0 0; font-size: var(--fs-sm); color: var(--ink-soft, var(--ink)); }
 .as-quest-note .ic { width: 15px; height: 15px; flex: none; }
+/* Guided scene routine: where the hero is now, the oracle check on the expected scene. */
+.as-now { margin-top: 8px; }
+.as-now p { margin: 0; overflow-wrap: anywhere; }
+.as-now-btn { margin-top: 6px; min-height: 40px; font-size: var(--fs-sm); }
+.scene-check { display: flex; gap: 12px; align-items: flex-start; padding: 10px; background: var(--bg); border-radius: var(--r-sm); border-left: 4px solid var(--accent); }
+.scene-check p { margin: 4px 0 0; }
+.sc-die { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 2px solid var(--line); border-radius: var(--r-sm); font-size: var(--fs-xl); font-weight: 700; }
+.sc-words b { color: var(--accent-ink); }

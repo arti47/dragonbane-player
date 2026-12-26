@@ -312,7 +312,10 @@ async function startScene(ctx, bot, n) {
   if (await S.has("scene-spark")) { if (r.chance(0.6)) await S.tap("scene-spark"); }
   else await S.type("scene-hook", r.pick(["Find the missing scout", "Bandits on the road", "A strange light at night"]));
   if (r.chance(0.3)) await S.check("scene-pass", true);
+  if (r.chance(0.4) && (await S.has("scene-expect"))) await S.type("scene-expect", r.pick(["Watching from the treeline", "At the door, listening", "Walking in openly"]));
   await S.tap("scene-go"); await wait(ctx, 150);
+  // The guided scene check (oracle: does it go as expected?) — keep the moment and go on.
+  if (await S.waitFor("scene-moment-go", null, 600)) { await S.tap("scene-moment-go"); await wait(ctx, 150); }
   const sc = await S.read("scene");
   if (!sc || sc.place !== place) await ctx.find("stall", `Started a scene at ${place} but the banner shows ${sc ? sc.place : "nothing"}`, "", bot);
   stat(ctx, "scenes");

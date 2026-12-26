@@ -161,14 +161,14 @@ export const Adventure = {
     adds.push({ kind: e.kind || "note", text: e.text || "", mech: e.mech || null, tone: e.tone || null, hero: e.hero || null });
     this.write(st, adds, !had);
   },
-  startScene({ place, hook, passShift, quest }) {
+  startScene({ place, hook, passShift, quest, expect }) {
     const st = this.load(); const adds = [];
     const ses = this.openSession(st, adds);
     const old = this.scene(st);
     if (old) { old.endedAt = Date.now(); old.summary = old.summary || this.sceneStats(st, old); adds.push({ kind: "sceneEnd", sceneId: old.id, text: old.place, mech: old.summary }); }
     if (passShift) adds.push(this.advance(st));
     place = String(place || "").trim() || "Somewhere new";
-    const sc = { id: uid(), sessionId: ses.id, place, hook: String(hook || "").trim(), startedAt: Date.now(), day: st.clock.day, shift: st.clock.shift };
+    const sc = { id: uid(), sessionId: ses.id, place, hook: String(hook || "").trim(), moment: String(expect || "").trim(), startedAt: Date.now(), day: st.clock.day, shift: st.clock.shift };
     st.scenes.push(sc);
     const p = st.places.find((x) => x.name.toLowerCase() === place.toLowerCase());
     if (p) p.count = (p.count || 1) + 1; else st.places.push({ name: place, first: Date.now(), count: 1 });
@@ -178,7 +178,9 @@ export const Adventure = {
       st.threads.push({ id: uid(), text: sc.hook, done: false, ts: Date.now() });
       adds.push({ kind: "quest", sceneId: sc.id, text: `New quest: ${sc.hook}` });
     }
+    if (sc.moment) adds.push({ kind: "note", sceneId: sc.id, text: sc.moment, mech: "Where you are · what you expect" });
     this.write(st, adds);
+    return sc;
   },
   // "4 rolls · 1 Dragon · 7 damage taken · 2 foes down" for a scene.
   sceneStats(st, sc) {
@@ -194,6 +196,47 @@ export const Adventure = {
     if (dmg) bits.push(`${dmg} damage taken`);
     if (down) bits.push(`${down} foe${down > 1 ? "s" : ""} down`);
     return bits.join(" · ") || "a quiet scene";
+  },
+  // "Where is the hero now?" — the line the scene card shows; changing it writes a line.
+  setMoment(text) {
+    text = String(text || "").trim(); if (!text) return;
+    const st = this.load(); const sc = this.scene(st); if (!sc) return;
+    sc.moment = text;
+    this.write(st, [{ kind: "note", sceneId: sc.id, text, mech: "Where you are now" }]);
+  },
+  heroName() { const h = this.hero(); return h ? h.identity.name : "your hero"; },
+  async momentDialog() {
+    const st = this.load(); const sc = this.scene(st); if (!sc) return;
+    const v = await promptModal(`Where is ${this.heroName()} now, and what is happening?`, { title: "Where are you now?", defaultValue: sc.moment || "", placeholder: "e.g. Crouched by the tower gate, watching two guards", okText: "Save" });
+    if (v !== null) this.setMoment(v);
+  },
+  // The guided scene check: the official oracle (Even odds, 1D6) answers "does it go as you expect?".
+  // A no (or an extreme answer) brings Inspiration words to change the scene with. No new rules.
+  sceneCheck() {
+    const st = this.load(); const sc = this.scene(st); if (!sc) return;
+    const solo = typeof DRAGONBANE_SOLO !== "undefined" ? DRAGONBANE_SOLO : null;
+    if (!solo || !solo.fortune) return;
+    const n = Dice.d(6);
+    const row = solo.fortune.chart.find((r) => (r.d6 === "1" && n === 1) || (r.d6 === "6" && n === 6) || (r.d6 === "2-3" && (n === 2 || n === 3)) || (r.d6 === "4-5" && (n === 4 || n === 5))) || solo.fortune.chart[0];
+    const insp = solo.inspiration || [];
+    const pick = () => insp.find((x) => x.d20 === Dice.d(20)) || insp[0];
+    const words = n <= 3 || n === 6 ? `${pick().action} · ${pick().attribute} · ${pick().thing}` : "";
+    const say = { 1: "No — and worse. Something works against you.", 2: "Not quite — something is different.", 3: "Not quite — something is different.", 4: "Yes — it goes as you expect.", 5: "Yes — it goes as you expect.", 6: "Yes — and better. Something works in your favour." }[n];
+    const m = modal("Does it go as you expect?");
+    m.body.appendChild(el(`<div class="scene-check" data-bot="scene-check-result" data-bot-roll="${n}" data-bot-answer="${esc(row.yesNo)}"><span class="sc-die">${n}</span><div><b>${esc(row.yesNo)}</b><p>${esc(say)}</p>${words ? `<p class="sc-words">Use these words to say how: <b>${esc(words)}</b></p>` : ""}</div></div>`));
+    m.body.appendChild(el(`<p class="stat-line u-mt2">Oracle, even odds: 1D6 → ${n}. A 1 or 6 is an extreme answer.</p>`));
+    m.body.appendChild(el(`<label class="stat-line u-mt2" for="adv-moment">So where is ${esc(this.heroName())} now, and what is happening?</label>`));
+    const box = el(`<textarea id="adv-moment" data-bot="scene-moment" rows="2" class="u-w100-mt1" placeholder="Say what you see — change it if the answer was no"></textarea>`);
+    box.value = sc.moment || ""; m.body.appendChild(box);
+    const go = el(`<button class="btn block u-mt3" data-bot="scene-moment-go">Keep going</button>`);
+    go.onclick = () => {
+      const st2 = this.load(); const sc2 = this.scene(st2); if (!sc2) { m.close(); return; }
+      const adds = [{ kind: "oracle", sceneId: sc2.id, text: `Does it go as expected? → ${row.yesNo}`, mech: `Oracle · 1D6 ${n}${words ? " · " + words : ""}` }];
+      const v = box.value.trim();
+      if (v && v !== sc2.moment) { sc2.moment = v; adds.push({ kind: "note", sceneId: sc2.id, text: v, mech: "Where you are now" }); }
+      this.write(st2, adds); m.close();
+    };
+    m.body.appendChild(go);
   },
   endScene(summary) {
     const st = this.load(); const sc = this.scene(st); if (!sc) return;
@@ -608,20 +651,45 @@ export const Adventure = {
     const showQuest = () => { questL.hidden = !hook.value.trim(); };
     hook.addEventListener("input", showQuest);
     m.body.querySelectorAll(".adv-spark").forEach((b) => b.addEventListener("click", showQuest));
+    m.body.appendChild(el(`<label class="stat-line u-mt2" for="adv-expect">Where is ${esc(this.heroName())}, and what do you expect to happen? <small>(optional)</small></label>`));
+    const expect = el(`<textarea id="adv-expect" data-bot="scene-expect" rows="2" class="u-w100-mt1" placeholder="e.g. Hiding in the bushes by the gate, watching the guards"></textarea>`);
+    m.body.appendChild(expect);
+    const canCheck = sparks && DRAGONBANE_SOLO.fortune;
+    const checkL = el(`<label class="adv-check u-mt1only" hidden><input type="checkbox" id="adv-check" data-bot="scene-check" checked> Ask the oracle: does it go as I expect?</label>`);
+    if (canCheck) { m.body.appendChild(checkL); expect.addEventListener("input", () => { checkL.hidden = !expect.value.trim(); }); }
     const passL = el(`<label class="adv-check u-mt2"><input type="checkbox" id="adv-pass" data-bot="scene-pass"> A shift has passed (${esc(SHIFTS[(st.clock.shift + 1) % 4])})</label>`);
     m.body.appendChild(passL);
     m.body.insertAdjacentHTML("beforeend", glossLine(["shift"]));
     const go = el(`<button class="btn block u-mt3" id="adv-scene-go" data-bot="scene-go">Begin the scene</button>`);
-    go.onclick = () => { m.close(); this.startScene({ place: place.value, hook: hook.value, passShift: passL.querySelector("input").checked, quest: !questL.hidden && questL.querySelector("input").checked }); };
+    go.onclick = () => { m.close(); this.startScene({ place: place.value, hook: hook.value, passShift: passL.querySelector("input").checked, quest: !questL.hidden && questL.querySelector("input").checked, expect: expect.value });
+      if (canCheck && !checkL.hidden && checkL.querySelector("input").checked) this.sceneCheck(); };
     place.onkeydown = (e) => { if (e.key === "Enter") go.click(); };
     m.body.appendChild(go);
     setTimeout(() => place.focus(), 60);
   },
-  async endSceneDialog() {
+  // End of a scene: one line on how it ended, then a short wrap-up — quests done, people to remember.
+  endSceneDialog() {
     const st = this.load(); const sc = this.scene(st); if (!sc) return;
-    const v = await promptModal(`How did it end at ${sc.place}?`, { title: "End scene", defaultValue: this.sceneStats(st, sc), okText: "End scene" });
-    if (v === null) return;
-    this.endScene(v);
+    const m = modal("End scene");
+    m.body.appendChild(el(`<label class="stat-line" for="adv-end-line">How did it end at ${esc(sc.place)}?</label>`));
+    const line = el(`<input type="text" id="adv-end-line" class="modal-input" data-bot="prompt-input">`); line.value = this.sceneStats(st, sc); m.body.appendChild(line);
+    const open = st.threads.filter((t) => !t.done);
+    const ticks = [];
+    if (open.length) {
+      m.body.appendChild(el(`<p class="stat-line u-mt2"><b>Quests</b> — tick any you finished in this scene:</p>`));
+      open.forEach((t) => { const l = el(`<label class="adv-check"><input type="checkbox" data-bot="wrap-quest"> ${esc(t.text)}</label>`); ticks.push([t.id, l.querySelector("input")]); m.body.appendChild(l); });
+    }
+    m.body.appendChild(el(`<label class="stat-line u-mt2" for="adv-end-npc">Anyone new to remember? <small>(optional)</small></label>`));
+    const who = el(`<input type="text" id="adv-end-npc" data-bot="wrap-npc" placeholder="A name — they go into People">`); m.body.appendChild(who);
+    m.body.appendChild(el(`<p class="stat-line u-mt2">Next you start a new scene: where does ${esc(this.heroName())} go?</p>`));
+    const ok = el(`<button class="btn block u-mt3" data-bot="prompt-ok">End scene</button>`);
+    ok.onclick = () => {
+      ticks.forEach(([id, c]) => { if (c.checked) this.toggleThread(id); });
+      if (who.value.trim()) this.addNpc(who.value.trim(), `Met at ${sc.place}`);
+      this.endScene(line.value); m.close();
+    };
+    line.onkeydown = (e) => { if (e.key === "Enter") ok.click(); };
+    m.body.appendChild(ok);
   },
   questsDialog() {
     const m = modal("Quests");
@@ -757,6 +825,11 @@ export const Adventure = {
     // A scene goal that isn't a quest yet gets a one-tap way into Quests.
     const isQuest = sc.hook && st.threads.some((t) => t.text.toLowerCase() === sc.hook.toLowerCase());
     if (isQuest) box.appendChild(el(`<p class="as-quest-note" data-bot="scene-quest-note">${icon("thread", "ic")} Also your quest — it stays open when this scene ends.</p>`));
+    if (this.canRun() || sc.moment) {
+      const now = el(`<div class="as-now" data-bot="scene-now" data-bot-moment="${esc(sc.moment || "")}">${sc.moment ? `<p><b>Now:</b> ${esc(sc.moment)}</p>` : ""}</div>`);
+      if (this.canRun()) { const b = el(`<button type="button" class="btn ghost as-now-btn" data-bot="scene-now-edit">${icon("compass", "ic")} ${sc.moment ? "Where are you now?" : `Where is ${esc(this.heroName())}? Say it`}</button>`); b.onclick = () => this.momentDialog(); now.appendChild(b); }
+      box.appendChild(now);
+    }
     if (sc.hook && !isQuest) {
       const q = el(`<button type="button" class="btn ghost as-quest" data-bot="scene-make-quest">${icon("thread", "ic")} Make this a quest</button>`);
       q.onclick = () => this.addThread(sc.hook); box.appendChild(q);
