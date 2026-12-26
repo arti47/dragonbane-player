@@ -3111,5 +3111,6 @@ body.is-recording #app-nav [data-route="book"]::after { content: ""; position: a
   background-color: var(--bg-raised); color: var(--ink);
 }
 :where(textarea) { line-height: 1.4; }
-.adv-place-ex { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
-.adv-place-ex .stat-line { width: 100%; margin: 0; }
+.adv-field-spark { display: flex; gap: 8px; align-items: flex-start; }
+.adv-field-spark > :first-child { flex: 1; min-width: 0; }
+.adv-field-spark .adv-spark { flex: 0 0 auto; min-width: 44px; min-height: 44px; padding: 0 10px; }

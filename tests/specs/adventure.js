@@ -28,7 +28,7 @@ module.exports = {
     t.eq("context seal offers a Scene", await ev(() => document.querySelector("#ctx-action").textContent.trim()), "Scene");
     t.ok("prompt bar asks where the story goes, Start scene leads", await ev(() => /Where does the story go/.test(document.querySelector(".adv-bar").textContent) && document.querySelector(".ab-chip.primary").dataset.act === "scene"));
     await ev(() => document.querySelector(".ab-chip[data-act='scene']").click()); await wait(150);
-    await ev(() => { document.querySelector("#adv-place").value = "The Ruined Watchtower"; document.querySelector(".adv-spark").click(); });
+    await ev(() => { document.querySelector("#adv-place").value = "The Ruined Watchtower"; document.querySelector("[data-bot=scene-spark]").click(); });
     t.ok("spark rolls Action · Attribute · Thing into the hook", await ev(() => / · .+ · /.test(document.querySelector("#adv-hook").value)));
     await ev(() => document.querySelector("#adv-scene-go").click()); await wait(200);
     t.ok("scene banner names the place", await ev(() => /The Ruined Watchtower/.test(document.querySelector(".adv-scene .as-place").textContent)));

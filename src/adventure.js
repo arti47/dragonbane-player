@@ -577,33 +577,25 @@ export const Adventure = {
     const st = this.load();
     const m = modal("New scene");
     const dl = `adv-places-${Date.now()}`;
+    const insp = typeof DRAGONBANE_SOLO !== "undefined" ? DRAGONBANE_SOLO.inspiration || [] : [];
+    const sparks = insp.length && !(this.synced() && Table.isGm());
+    const row = (n) => insp.find((x) => x.d20 === n) || insp[0];
+    // A 💡 beside each box rolls the official Inspiration table into that box, as words to rewrite.
+    const withSpark = (box, bot, label, roll) => {
+      if (!sparks) return box;
+      const wrap = el(`<div class="adv-field-spark u-mt1only"></div>`);
+      const b = el(`<button type="button" class="btn ghost adv-spark" data-bot="${bot}" aria-label="${esc(label)}" title="${esc(label)}">💡</button>`);
+      b.onclick = () => { box.value = roll(); box.focus(); };
+      box.classList.remove("u-w100-mt1"); wrap.append(box, b); return wrap;
+    };
     m.body.appendChild(el(`<label class="stat-line" for="adv-place">Where are you?</label>`));
-    const place = el(`<input type="text" id="adv-place" data-bot="scene-place" class="input u-w100-mt1" list="${dl}" placeholder="Type a place, or tap an example below" autocomplete="off">`);
+    const place = el(`<input type="text" id="adv-place" data-bot="scene-place" class="input u-w100-mt1" list="${dl}" placeholder="e.g. The ruined watchtower" autocomplete="off">`);
     const list = el(`<datalist id="${dl}">${st.places.map((p) => `<option value="${esc(p.name)}">`).join("")}</datalist>`);
-    m.body.append(place, list);
-    // A few example places to tap (the solo rules have no table of places — these are only examples).
-    const ex = el(`<div class="adv-place-ex" data-bot="scene-place-examples"><span class="stat-line">Any place will do, for example:</span></div>`);
-    ["A ruined watchtower", "A roadside inn at dusk", "A cave behind a waterfall", "A forest road in the rain"].forEach((t) => {
-      const b = el(`<button type="button" class="skill-chip">${esc(t)}</button>`); b.onclick = () => { place.value = t; place.focus(); }; ex.appendChild(b);
-    });
-    m.body.appendChild(ex);
+    m.body.append(withSpark(place, "scene-spark-place", "Idea words for the place (Inspiration table)", () => `${row(Dice.d(20)).attribute} · ${row(Dice.d(20)).thing}`), list);
     m.body.appendChild(el(`<label class="stat-line u-mt2" for="adv-hook">What's going on? <small>(optional)</small></label>`));
     const hook = el(`<textarea id="adv-hook" data-bot="scene-hook" rows="2" class="u-w100-mt1" placeholder="The hook — what you want, or what waits here"></textarea>`);
-    m.body.appendChild(hook);
-    const insp = typeof DRAGONBANE_SOLO !== "undefined" ? DRAGONBANE_SOLO.inspiration || [] : [];
-    if (insp.length && !(this.synced() && Table.isGm())) {
-      // The spark only fills "What's going on?" — say so, before and after it is rolled.
-      const spHow = el(`<p class="stat-line u-mt1only adv-spark-how">Stuck for an idea? This rolls three words into <b>What's going on?</b> — turn them into what happens here (they can suggest where you are, too), or ignore them.</p>`);
-      const sp = el(`<button type="button" class="btn ghost block u-mt1only adv-spark" data-bot="scene-spark">💡 Give me an idea (Inspiration table)</button>`);
-      sp.onclick = () => {
-        const r = [Dice.d(20), Dice.d(20), Dice.d(20)];
-        const row = (n) => insp.find((x) => x.d20 === n) || insp[0];
-        hook.value = `${row(r[0]).action} · ${row(r[1]).attribute} · ${row(r[2]).thing}`;
-        sp.textContent = `💡 Another idea (rolled ${r.join(", ")})`;
-        spHow.innerHTML = `Three idea words are now in <b>What's going on?</b> — read them as one sentence; they can suggest where you are, too. Change or delete them freely.`;
-      };
-      m.body.append(spHow, sp);
-    }
+    m.body.appendChild(withSpark(hook, "scene-spark", "Idea words for what's going on (Inspiration table)", () => `${row(Dice.d(20)).action} · ${row(Dice.d(20)).attribute} · ${row(Dice.d(20)).thing}`));
+    if (sparks) m.body.appendChild(el(`<p class="stat-line u-mt1only adv-spark-how">Stuck? 💡 puts a few words from the Inspiration table into that box — e.g. <i>Dangerous · Weapon</i> could become “an armoury”. Rewrite them into your own idea, or tap 💡 again.</p>`));
     const passL = el(`<label class="adv-check u-mt2"><input type="checkbox" id="adv-pass" data-bot="scene-pass"> A shift has passed (${esc(SHIFTS[(st.clock.shift + 1) % 4])})</label>`);
     m.body.appendChild(passL);
     m.body.insertAdjacentHTML("beforeend", glossLine(["shift"]));
