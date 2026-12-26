@@ -3102,3 +3102,12 @@ body.is-recording #app-nav [data-route="book"]::after { content: ""; position: a
 .rec-row { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
 .rec-row .tr-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .rec-row .tr-desc { font-size: var(--fs-sm); color: var(--ink-soft); }
+/* Any text box without its own class gets the themed look and 16 px text (2026-12-26): an
+   unstyled box fell back to the phone's black default with small text, and iPhone zooms the page
+   in when you tap a box whose text is under 16 px. :where() keeps this weaker than every class rule. */
+:where(textarea, input[type="text"], input[type="number"], input[type="search"], input:not([type])) {
+  font: inherit; font-size: 1rem; padding: 8px 12px;
+  border: 1px solid var(--line); border-radius: var(--r-sm);
+  background-color: var(--bg-raised); color: var(--ink);
+}
+:where(textarea) { line-height: 1.4; }

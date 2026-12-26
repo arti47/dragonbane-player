@@ -586,14 +586,17 @@ export const Adventure = {
     m.body.appendChild(hook);
     const insp = typeof DRAGONBANE_SOLO !== "undefined" ? DRAGONBANE_SOLO.inspiration || [] : [];
     if (insp.length && !(this.synced() && Table.isGm())) {
-      const sp = el(`<button type="button" class="btn ghost block u-mt2 adv-spark" data-bot="scene-spark">💡 Give me an idea (Inspiration table)</button>`);
+      // The spark only fills "What's going on?" — say so, before and after it is rolled.
+      const spHow = el(`<p class="stat-line u-mt1only adv-spark-how">Stuck for an idea? This rolls three words into <b>What's going on?</b> — turn them into what happens here, or ignore them.</p>`);
+      const sp = el(`<button type="button" class="btn ghost block u-mt1only adv-spark" data-bot="scene-spark">💡 Give me an idea (Inspiration table)</button>`);
       sp.onclick = () => {
         const r = [Dice.d(20), Dice.d(20), Dice.d(20)];
         const row = (n) => insp.find((x) => x.d20 === n) || insp[0];
         hook.value = `${row(r[0]).action} · ${row(r[1]).attribute} · ${row(r[2]).thing}`;
-        sp.textContent = `💡 Spark (${r.join(", ")}) — roll again`;
+        sp.textContent = `💡 Another idea (rolled ${r.join(", ")})`;
+        spHow.innerHTML = `Three idea words are now in <b>What's going on?</b> — e.g. read them as one sentence. Change or delete them freely.`;
       };
-      m.body.appendChild(sp);
+      m.body.append(spHow, sp);
     }
     const passL = el(`<label class="adv-check u-mt2"><input type="checkbox" id="adv-pass" data-bot="scene-pass"> A shift has passed (${esc(SHIFTS[(st.clock.shift + 1) % 4])})</label>`);
     m.body.appendChild(passL);
