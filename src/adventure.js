@@ -578,23 +578,29 @@ export const Adventure = {
     const m = modal("New scene");
     const dl = `adv-places-${Date.now()}`;
     m.body.appendChild(el(`<label class="stat-line" for="adv-place">Where are you?</label>`));
-    const place = el(`<input type="text" id="adv-place" data-bot="scene-place" class="input u-w100-mt1" list="${dl}" placeholder="e.g. The ruined watchtower" autocomplete="off">`);
+    const place = el(`<input type="text" id="adv-place" data-bot="scene-place" class="input u-w100-mt1" list="${dl}" placeholder="Type a place, or tap an example below" autocomplete="off">`);
     const list = el(`<datalist id="${dl}">${st.places.map((p) => `<option value="${esc(p.name)}">`).join("")}</datalist>`);
     m.body.append(place, list);
+    // A few example places to tap (the solo rules have no table of places — these are only examples).
+    const ex = el(`<div class="adv-place-ex" data-bot="scene-place-examples"><span class="stat-line">Any place will do, for example:</span></div>`);
+    ["A ruined watchtower", "A roadside inn at dusk", "A cave behind a waterfall", "A forest road in the rain"].forEach((t) => {
+      const b = el(`<button type="button" class="skill-chip">${esc(t)}</button>`); b.onclick = () => { place.value = t; place.focus(); }; ex.appendChild(b);
+    });
+    m.body.appendChild(ex);
     m.body.appendChild(el(`<label class="stat-line u-mt2" for="adv-hook">What's going on? <small>(optional)</small></label>`));
     const hook = el(`<textarea id="adv-hook" data-bot="scene-hook" rows="2" class="u-w100-mt1" placeholder="The hook — what you want, or what waits here"></textarea>`);
     m.body.appendChild(hook);
     const insp = typeof DRAGONBANE_SOLO !== "undefined" ? DRAGONBANE_SOLO.inspiration || [] : [];
     if (insp.length && !(this.synced() && Table.isGm())) {
       // The spark only fills "What's going on?" — say so, before and after it is rolled.
-      const spHow = el(`<p class="stat-line u-mt1only adv-spark-how">Stuck for an idea? This rolls three words into <b>What's going on?</b> — turn them into what happens here, or ignore them.</p>`);
+      const spHow = el(`<p class="stat-line u-mt1only adv-spark-how">Stuck for an idea? This rolls three words into <b>What's going on?</b> — turn them into what happens here (they can suggest where you are, too), or ignore them.</p>`);
       const sp = el(`<button type="button" class="btn ghost block u-mt1only adv-spark" data-bot="scene-spark">💡 Give me an idea (Inspiration table)</button>`);
       sp.onclick = () => {
         const r = [Dice.d(20), Dice.d(20), Dice.d(20)];
         const row = (n) => insp.find((x) => x.d20 === n) || insp[0];
         hook.value = `${row(r[0]).action} · ${row(r[1]).attribute} · ${row(r[2]).thing}`;
         sp.textContent = `💡 Another idea (rolled ${r.join(", ")})`;
-        spHow.innerHTML = `Three idea words are now in <b>What's going on?</b> — e.g. read them as one sentence. Change or delete them freely.`;
+        spHow.innerHTML = `Three idea words are now in <b>What's going on?</b> — read them as one sentence; they can suggest where you are, too. Change or delete them freely.`;
       };
       m.body.append(spHow, sp);
     }
