@@ -113,16 +113,19 @@ export const SoloMode = {
         const ans = row[prop] || "—";
         const twist = used === 1 || used === 6;
 
+        const q = fPanel.querySelector("#solo-f-q").value.trim();
         fPanel.querySelector("#solo-f-out").innerHTML = `
           <div class="fortune deal has-seal" data-bot="oracle-answer" style="padding:10px;background:var(--bg);border-radius:var(--r-sm);border-left:4px solid ${twist ? "var(--accent)" : "var(--ok)"}">
             ${(() => { const a = String(ans).toLowerCase(); const k = /\b(and|but)\b/.test(a) && /^(yes|no)/.test(a) ? "and" : /^no\b/.test(a) ? "no" : /^yes\b/.test(a) ? "yes" : ""; return k ? oracleSeal(k, twist) : ""; })()}
+            ${q ? `<p class="oracle-q-shown" data-bot="oracle-question">“${esc(q)}”</p>` : ""}
             <p class="stat-line u-mb1only">Rolled ${rollText}</p>
             <p style="font-size:var(--fs-xl);font-weight:bold;margin:0;color:${twist ? "var(--accent-ink)" : "var(--ok)"}">${esc(ans)}</p>
             ${twist ? `<p class="stat-line" style="margin:4px 0 0 0;color:var(--accent-ink)" data-bot="oracle-twist">★ A ${used}: an extreme answer. Make it stronger than you expected, or add something unexpected. You decide what — for an idea, use Look for trouble (the Inspiration table).</p>` : ""}
           </div>`;
-        const q = fPanel.querySelector("#solo-f-q").value.trim();
         fPanel.querySelector("#solo-f-out").appendChild(resultBtns(`${q ? q + " → " : "Oracle: "}${ans}${twist ? " (extreme)" : ""}${colKey !== "yes/no" ? ` [${colKey}]` : ""}`, "oracle"));
         fPanel.querySelector("#solo-f-q").value = "";
+        // On the story feed: say what the answer means, then one way on (same as after a roll).
+        if (api.after) fPanel.querySelector("#solo-f-out").appendChild(api.after(/^no\b/i.test(String(ans))));
       };
 
       // 2. Inspiration Table

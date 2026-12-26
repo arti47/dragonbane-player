@@ -212,6 +212,10 @@ async function oracle(ctx, bot) {
   if (!(await ctx.need(bot, "oracle-ask", null, "Ask the oracle:"))) return;
   await wait(ctx, 100);
   if (!(await S.has("oracle-answer"))) await ctx.find("stall", "Asked the oracle but no answer appeared", "", bot);
+  if (r.chance(0.5) && (await S.has("oracle-continue"))) {   // the way on: say what happens, Continue
+    if (await S.has("oracle-what")) await S.type("oracle-what", r.pick(["We move on.", "Quiet again."]));
+    await S.tap("oracle-continue");
+  }
   await S.closeDialogs(); await wait(ctx, 120);
   const after = await feed(ctx);
   if (!after.slice(-3).some((e) => e.kind === "oracle" && e.text.includes(q.replace("?", "")))) await ctx.find("invariant", "The oracle's answer did not land in the story with the question", `${before} → ${after.length} lines`, bot);

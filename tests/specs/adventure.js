@@ -156,7 +156,10 @@ module.exports = {
     t.ok("solo: Ask / Look for trouble / Twist / Mission +5 chips", await e2(() => ["ask", "inspire", "twist", "mission"].every((k) => !!document.querySelector(`.ab-chip[data-act='${k}']`))));
     await e2(() => document.querySelector(".ab-chip[data-act='ask']").click()); await p2.waitForTimeout(150);
     await e2(() => { document.querySelector("#solo-f-q").value = "Is the bridge guarded?"; document.querySelector("#solo-f-roll").click(); }); await p2.waitForTimeout(150);
-    await e2(() => document.querySelector(".modal-x").click()); await p2.waitForTimeout(150);
+    t.ok("solo: the answer shows the question it answers", await e2(() => /“Is the bridge guarded\?”/.test(document.querySelector("[data-bot=oracle-question]")?.textContent || "")));
+    t.ok("solo: the answer has So what happens? + Continue", await e2(() => !!document.querySelector(".modal-card [data-bot=oracle-what]") && !!document.querySelector(".modal-card [data-bot=oracle-continue]")));
+    await e2(() => { document.querySelector(".modal-card [data-bot=oracle-what]").value = "I cross while the guard dozes"; document.querySelector(".modal-card [data-bot=oracle-continue]").click(); }); await p2.waitForTimeout(250);
+    t.ok("solo: Continue closes and the answer becomes the Now: line", await e2(() => !document.querySelector(".modal-card") && /Now: I cross while the guard dozes/.test(document.querySelector("[data-bot=scene-now]")?.textContent || "")));
     t.ok("solo: the oracle answer lands in the feed with the question", await e2(() => { const e = [...document.querySelectorAll(".adv-feed .ae.k-oracle")].pop(); return !!e && /Is the bridge guarded\? →/.test(e.textContent); }));
     t.ok("solo: the oracle panel returns to its shelf", await e2(() => !!document.querySelector(".solo-shelf #solo-f-roll")));
     await e2(() => document.querySelector(".ab-chip[data-act='travel']").click()); await p2.waitForTimeout(150);

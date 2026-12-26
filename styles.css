@@ -3131,3 +3131,4 @@ html { touch-action: manipulation; }
 /* After a roll in a scene: what happens next (+ the solo Dragon/Demon twist). */
 .roll-after { margin: 12px 0 0; }
 .roll-twist-out { margin: 8px 0 0; padding: 8px 10px; background: var(--bg); border-radius: var(--r-sm); border-left: 4px solid var(--accent); }
+.oracle-q-shown { margin: 0 0 4px; font-style: italic; overflow-wrap: anywhere; }
