@@ -37,6 +37,10 @@ export function init() {
     Theme.init();
     startIcons();
     Report.init();   // the opt-in tap recorder (off until the player switches it on)
+    // No zooming (owner's choice): iPhone ignores user-scalable=no for pinches, so stop its pinch gesture
+    // and a two-finger touch move. Text size still follows the phone's own text-size setting.
+    ["gesturestart", "gesturechange"].forEach((t) => document.addEventListener(t, (e) => e.preventDefault(), { passive: false }));
+    document.addEventListener("touchmove", (e) => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
     // Sticky tab bars sit just under the header; expose its live height.
     const hdr = document.querySelector(".app-header");
     const setHdr = () => { if (hdr) document.documentElement.style.setProperty("--header-h", hdr.offsetHeight + "px"); };
