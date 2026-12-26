@@ -55,8 +55,13 @@ module.exports = {
     // Try something → a skill roll writes prose + the numbers.
     await ev(() => document.querySelector(".ab-chip[data-act='try']").click()); await wait(150);
     await ev(() => document.querySelector(".modal-card .db-tile").click()); await wait(200);
+    await ev(async () => { const { Settings } = await import("/src/settings.js"); window.__solo0 = Settings.soloMode; Settings.soloMode = () => true; const { Dice } = await import("/src/core.js"); const d = Dice.d; let q = [1]; Dice.d = function (n) { if (n === 20 && q.length) return q.shift(); return d.call(Dice, n); }; window.__undoDice = () => { Dice.d = d; Settings.soloMode = window.__solo0; }; });
     await ev(() => (document.querySelector(".modal-card .roll-go") || [...document.querySelectorAll(".modal-card button")].find((b) => /^Roll/.test(b.textContent.trim()))).click()); await wait(900);
-    await closeModal(); await wait(150);
+    t.ok("after a roll in a scene: So what happens? box + (Dragon, Solo) a twist button", await ev(() => !!document.querySelector(".modal-card [data-bot=roll-what]") && !!document.querySelector(".modal-card [data-bot=roll-twist]")));
+    await ev(() => document.querySelector(".modal-card [data-bot=roll-twist]").click()); await wait(200);
+    t.ok("the Dragon twist rolls the official solo table into the dialog and the story", await ev(() => /Dragon twist \(D6: \d\)/.test(document.querySelector(".modal-card [data-bot=roll-twist-out]")?.textContent || "") && [...document.querySelectorAll(".adv-feed .ae")].some((e) => /Dragon twist:/.test(e.textContent))));
+    await ev(() => { window.__undoDice(); document.querySelector(".modal-card [data-bot=roll-what]").value = "Past the guards, at the foot of the stairs"; document.querySelector(".modal-card [data-bot=roll-continue]").click(); }); await wait(300);
+    t.ok("Continue makes the answer the scene's Now: line", await ev(() => /Now: Past the guards, at the foot of the stairs/.test(document.querySelector("[data-bot=scene-now]")?.textContent || "") && !document.querySelector(".modal-card")));
     tx = await texts();
     const roll = tx.find((x) => x.startsWith("k-roll"));
     t.ok(`a skill roll becomes a story line with the numbers (${roll && roll.slice(0, 70)})`, !!roll && / vs \d+ · (success|failure|Dragon|Demon)/.test(roll));

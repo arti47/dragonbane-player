@@ -12,6 +12,7 @@ import { Store } from './store.js';
 import { SpellAutomation } from './spell-automation.js';
 import { Sheet } from './sheet.js';
 import { Combat } from './combat.js';
+import { Adventure } from './adventure.js';
 
 export const Roller = {
     // Roll a d20 honoring a net boon/bane (+ = boon → take lowest; − = bane → take
@@ -48,7 +49,7 @@ export const Roller = {
     // Pushing, resolving a failure or rolling damage stay as the other choices; ✕ still just closes.
     nextStep(out) {
       const card = out && out.closest(".modal-card"); if (!card) return;
-      card.querySelectorAll(".roll-next").forEach((n) => n.remove());
+      card.querySelectorAll(".roll-next, .roll-after").forEach((n) => n.remove());
       // Damage to apply first: Apply is the next step; Continue follows once it's done.
       const apply = out.querySelector("[data-bot=apply-damage]");
       if (apply && !apply.disabled) { apply.addEventListener("click", () => setTimeout(() => this.nextStep(out), 0), { once: true }); requestAnimationFrame(() => { try { apply.scrollIntoView({ block: "center" }); } catch (_) {} }); return; }
@@ -56,9 +57,14 @@ export const Roller = {
       let touring = false; try { const c = localStorage.getItem("dragonbane.coach"); touring = c != null && c !== "done"; } catch (_) {}
       const toStory = !touring && !["adventure", "story", "party", "gm"].includes(route);
       const wrap = el(`<div class="roll-next"><p class="rn-saved">${icon("check", "ic")} Written into your story</p><button type="button" class="btn block rn-go" data-bot="roll-continue">${toStory ? "Continue the story →" : "Continue"}</button></div>`);
+      // In a scene: say what happens next (it becomes the scene's Now: line). A Dragon or Demon in
+      // Solo offers the official solo twist table (D6) for the extra good or bad turn. Both optional.
+      const after = this.afterBox(out);
       const shownAt = performance.now();
       wrap.querySelector(".rn-go").onclick = (e) => {
         if (ghostTap(shownAt, e)) return;   // the second half of a double tap on Roll isn't a Continue
+        const what = after && after.querySelector("[data-bot=roll-what]");
+        if (what && what.value.trim()) Adventure.setMoment(what.value);
         const x = card.querySelector("[data-bot=modal-close]"); if (x) x.click();
         if (toStory) document.dispatchEvent(new CustomEvent("db:go", { detail: "adventure" }));
       };
@@ -67,6 +73,28 @@ export const Roller = {
       const outs = out.querySelectorAll(".outcome");
       const anchor = (apply && apply.parentElement) || outs[outs.length - 1] || out.querySelector(".roll-why") || out.querySelector(".roll-stage");
       if (anchor) anchor.after(wrap); else (card.querySelector(".modal-body") || card).appendChild(wrap);
+      if (after) wrap.before(after);
+    },
+    afterBox(out) {
+      let sc = null; try { const st = Adventure.load(); sc = Adventure.scene(st); } catch (_) {}
+      if (!sc || !Adventure.canRun()) return null;
+      const kind = out.querySelector(".roll-stage")?.dataset.botOutcome || "";
+      const box = el(`<div class="roll-after"><label class="stat-line" for="roll-what-${Date.now()}">So what happens? <small>(optional — it becomes where you are now)</small></label></div>`);
+      const ta = el(`<textarea data-bot="roll-what" rows="2" class="u-w100-mt1" placeholder="${kind === "ok" || kind === "dragon" ? "e.g. I slip past the guards and reach the stairs" : "e.g. A guard turns — I freeze in the shadows"}"></textarea>`);
+      ta.id = box.querySelector("label").htmlFor; box.appendChild(ta);
+      const tw = typeof DRAGONBANE_SOLO !== "undefined" ? DRAGONBANE_SOLO.dragonDemonEffects : null;
+      if ((kind === "dragon" || kind === "demon") && Settings.soloMode() && tw && tw.length) {
+        const name = kind === "dragon" ? "Dragon" : "Demon";
+        const b = el(`<button type="button" class="btn ghost u-mt1only" data-bot="roll-twist">${kind === "dragon" ? "🐉" : "😈"} Roll a ${name} twist — what extra ${kind === "dragon" ? "good" : "bad"} happens?</button>`);
+        b.onclick = () => {
+          const n = Dice.d(6); const row = tw.find((r) => r.d6 === n) || tw[0]; const text = row[kind];
+          b.replaceWith(el(`<p class="roll-twist-out" data-bot="roll-twist-out"><b>${name} twist (D6: ${n}):</b> ${esc(text)}</p>`));
+          Adventure.post({ kind: "twist", text: `${name} twist: ${text}`, mech: `Solo twist table · D6 ${n}` });
+          if (!ta.value.trim()) ta.placeholder = "Say how that happens…";
+        };
+        box.appendChild(b);
+      }
+      return box;
     },
     netLabel(net) { return net > 0 ? `Boon ×${net}` : net < 0 ? `Bane ×${-net}` : "Even"; },
     // ---- Dice table (presentation only) ----
