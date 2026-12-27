@@ -166,6 +166,8 @@ export const SoloMode = {
           </div>`;
         const plain = mode === "all" ? `${row1.action} · ${row2.attribute} · ${row3.thing}` : mode === "act" ? row1.action : mode === "att" ? row2.attribute : row3.thing;
         iPanel.querySelector("#solo-i-out").appendChild(resultBtns(`Inspiration: ${plain}`, "inspire"));
+        // On the story feed: turn the words into what happens, then one way on (as after the oracle).
+        if (api.after) iPanel.querySelector("#solo-i-out").appendChild(api.after(false, false, "inspire"));
       };
       iPanel.querySelector("#solo-i-all").onclick = () => doInsp("all");
       iPanel.querySelector("#solo-i-act").onclick = () => doInsp("act");

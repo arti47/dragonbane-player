@@ -169,6 +169,11 @@ module.exports = {
     t.ok("solo: an extreme answer asks What extra happens?", await e2(() => /What extra happens\?/.test(document.querySelector(".modal-card .oracle-after")?.textContent || "")));
     await e2(() => document.querySelector(".modal-card [data-bot=oracle-continue]").click()); await p2.waitForTimeout(200);
     t.ok("solo: the twist words are written into the story", await e2(() => { const e = [...document.querySelectorAll(".adv-feed .ae.k-oracle")].pop(); return !!e && /extreme: \S/.test(e.textContent); }));
+    await e2(() => document.querySelector(".ab-chip[data-act='inspire']").click()); await p2.waitForTimeout(150);
+    await e2(() => document.querySelector(".modal-card [data-bot=inspire-roll]").click()); await p2.waitForTimeout(150);
+    t.ok("solo: Surprise me has What happens? + Continue", await e2(() => !!document.querySelector(".modal-card [data-bot=inspire-what]") && !!document.querySelector(".modal-card [data-bot=inspire-continue]")));
+    await e2(() => { document.querySelector(".modal-card [data-bot=inspire-what]").value = "A cloaked thief slips in ahead of me"; document.querySelector(".modal-card [data-bot=inspire-continue]").click(); }); await p2.waitForTimeout(250);
+    t.ok("solo: Surprise me's answer becomes the Now: line", await e2(() => !document.querySelector(".modal-card") && /Now: A cloaked thief slips in ahead of me/.test(document.querySelector("[data-bot=scene-now]")?.textContent || "")));
     t.ok("solo: the button reads Surprise me", await e2(() => /Surprise me/.test(document.querySelector(".ab-chip[data-act='inspire']")?.textContent || "")));
     await e2(() => document.querySelector(".ab-chip[data-act='travel']").click()); await p2.waitForTimeout(150);
     await e2(() => [...document.querySelectorAll(".modal-card .btn")].find((b) => /Travel one shift/.test(b.textContent)).click()); await p2.waitForTimeout(200);

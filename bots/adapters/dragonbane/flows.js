@@ -228,6 +228,10 @@ async function inspire(ctx, bot) {
   if (!(await S.has("act-inspire"))) return;
   await S.tap("act-inspire");
   await ctx.need(bot, "inspire-roll", null, "Surprise me:");
+  if (ctx.rng.chance(0.5) && (await S.has("inspire-continue"))) {   // turn the words into what happens, Continue
+    if (await S.has("inspire-what")) await S.type("inspire-what", `${bot.mem.heroName || bot.name} spots something odd.`);
+    await S.tap("inspire-continue"); await wait(ctx, 100);
+  }
   await S.closeDialogs(); await wait(ctx, 100);
 }
 

@@ -205,16 +205,19 @@ export const Adventure = {
     this.write(st, [{ kind: "note", sceneId: sc.id, text, mech: "Where you are now" }]);
   },
   // After an oracle answer in a dialog: "So what happens?" (becomes the Now: line) and Continue (closes).
-  afterAnswer(no, extreme) {
-    const wrap = el(`<div class="roll-after oracle-after"></div>`);
+  afterAnswer(no, extreme, kind = "oracle") {
+    const insp = kind === "inspire";
+    const wrap = el(`<div class="roll-after ${insp ? "inspire-after" : "oracle-after"}"></div>`);
     const sc = this.scene(this.load());
     let ta = null;
     if (sc && this.canRun()) {
-      wrap.appendChild(el(`<p class="stat-line">${extreme ? "What extra happens?" : "So what happens?"} <small>(optional — it becomes where you are now)</small></p>`));
-      ta = el(`<textarea data-bot="oracle-what" rows="2" class="u-w100-mt1" aria-label="So what happens?" placeholder="${no ? "e.g. He shrugs and turns away" : "e.g. He shouts for the others"}"></textarea>`);
+      const q = insp ? "What happens? Turn the words into it." : extreme ? "What extra happens?" : "So what happens?";
+      const ph = insp ? "e.g. A cloaked thief slips through the door ahead of me" : no ? "e.g. He shrugs and turns away" : "e.g. He shouts for the others";
+      wrap.appendChild(el(`<p class="stat-line">${q} <small>(optional — it becomes where you are now)</small></p>`));
+      ta = el(`<textarea data-bot="${kind}-what" rows="2" class="u-w100-mt1" aria-label="${q}" placeholder="${ph}"></textarea>`);
       wrap.appendChild(ta);
     }
-    const go = el(`<button type="button" class="btn block u-mt2" data-bot="oracle-continue">Continue</button>`);
+    const go = el(`<button type="button" class="btn block u-mt2" data-bot="${kind}-continue">Continue</button>`);
     go.onclick = () => {
       if (ta && ta.value.trim()) this.setMoment(ta.value);
       const x = go.closest(".modal-card")?.querySelector("[data-bot=modal-close]"); if (x) x.click();
@@ -796,7 +799,7 @@ export const Adventure = {
     this._shelf = shelf;
     // The solo tools (Solo mode) and the journey tools (everyone) — results go into the story.
     const hero0 = this.hero();
-    const all = SoloMode.buildTools({ hero: Settings.soloMode() ? hero0 : null, log: (text, kind) => this.post({ kind, text }), thread: (t) => this.addThread(t), npc: (n, note) => this.addNpc(n, note), after: (no, extreme) => this.afterAnswer(no, extreme), fight: (f) => { if (Settings.soloMode() && !this.hero()) showToast("Pick who you play first."); this.startFight(f); closeAllModals(); } });
+    const all = SoloMode.buildTools({ hero: Settings.soloMode() ? hero0 : null, log: (text, kind) => this.post({ kind, text }), thread: (t) => this.addThread(t), npc: (n, note) => this.addNpc(n, note), after: (no, extreme, kind) => this.afterAnswer(no, extreme, kind), fight: (f) => { if (Settings.soloMode() && !this.hero()) showToast("Pick who you play first."); this.startFight(f); closeAllModals(); } });
     this._tools = Settings.soloMode() ? all : { travel: all.travel };
     Object.values(this._tools).forEach((n) => n && shelf.appendChild(n));
     let shown = 80;
