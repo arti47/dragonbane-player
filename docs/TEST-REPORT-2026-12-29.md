@@ -173,4 +173,5 @@ Ranked as in Part 1 step 7: lost work first, then play stops, then rules, then c
 | 9 · G7 | Closing *Who is in this story?* (✕, Escape, outside) changes nothing: same hero, same story, no new story for the other hero. v130. | `guidefix` 5 checks — 3 failed with the fix undone |
 | 10 · G5 | New scene's *Also make it a quest* and *Ask the oracle* boxes show only once their text box has text (`.adv-check[hidden]`). v131. | `guidefix` 3 checks — 2 failed with the fix undone |
 | 11 · G5 | Book search hides glossary words that don't match (`.rl-gloss > .rl-row[hidden]`). v132. | `guidefix` 1 check — failed with the fix undone |
+| 12 · G3 | One bright button per moment: Journey (Travel one shift), the oracle and Surprise me answers (Continue, scrolled into view), the fight picker (the open way in), the wizard (Roll, then Next), the fight (the hero's action; End turn / Next turn quiet). v133. | `guidefix` 7 checks — 6 failed with the fix undone |
 

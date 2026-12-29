@@ -167,7 +167,7 @@ export const Wizard = {
       if (sum) nav.appendChild(el(`<div class="wiz-summary" aria-live="polite">${sum}</div>`));
       if (this.s.step > 0) { const b = el(`<button class="btn ghost">Back</button>`); b.onclick = () => { this.s.step--; this.render(); }; nav.appendChild(b); }
       const isLast = step === "review";
-      const next = el(`<button class="btn" data-bot="wiz-next">${isLast ? "Create hero" : "Next"}</button>`);
+      const next = el(`<button class="btn${step === "attributes" && !this.s.rolled ? " secondary" : ""}" data-bot="wiz-next">${isLast ? "Create hero" : "Next"}</button>`);
       next.onclick = () => { const err = this.validate(step); if (err) { showToast(err); return; } if (isLast) { this.save(); } else { this.s.step++; this.render(); } };
       nav.appendChild(next);
       root.appendChild(nav);
@@ -215,7 +215,7 @@ export const Wizard = {
     step_attributes() {
       const wrap = el(`<div class="panel"></div>`);
       wrap.appendChild(el(`<p class="stat-line wiz-tip">4D6 six times, lowest die dropped. Tap a score, then an attribute. Age adjusts them later.</p>`));
-      const rollBtn = el(`<button class="btn block" data-bot="wiz-roll" style="margin-bottom:14px">${this.s.rolled ? "Re-roll all" : "Roll attributes"}</button>`);
+      const rollBtn = el(`<button class="btn block${this.s.rolled ? " secondary" : ""}" data-bot="wiz-roll" style="margin-bottom:14px">${this.s.rolled ? "Re-roll all" : "Roll attributes"}</button>`);
       const grid = el(`<div class="attr-grid${window._wizManual ? " manual" : ""}"></div>`);
       const renderGrid = () => {
         grid.innerHTML = "";
@@ -254,7 +254,7 @@ export const Wizard = {
         man.onclick = () => { window._wizManual = !grid.classList.contains("manual"); grid.classList.toggle("manual", window._wizManual); renderGrid(); };
         grid.appendChild(man);
       };
-      rollBtn.onclick = () => { this._pick = null; this.s.rolledDice = []; this.s.rolled = [0,0,0,0,0,0].map(() => { const v = Dice.attribute(); this.s.rolledDice.push(Dice.lastAttr.slice()); return v; }); this.s.assign = { STR:null,CON:null,AGL:null,INT:null,WIL:null,CHA:null }; renderGrid(); };
+      rollBtn.onclick = () => { this._pick = null; this.s.rolledDice = []; this.s.rolled = [0,0,0,0,0,0].map(() => { const v = Dice.attribute(); this.s.rolledDice.push(Dice.lastAttr.slice()); return v; }); this.s.assign = { STR:null,CON:null,AGL:null,INT:null,WIL:null,CHA:null }; renderGrid(); rollBtn.classList.add("secondary"); rollBtn.textContent = "Re-roll all"; document.querySelector("[data-bot=wiz-next]")?.classList.remove("secondary"); };
       renderGrid();
       wrap.appendChild(rollBtn); wrap.appendChild(grid);
       return wrap;

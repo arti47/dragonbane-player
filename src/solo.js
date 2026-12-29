@@ -219,7 +219,7 @@ export const SoloMode = {
               <label class="stat-line" for="solo-n-name">Name <small>(optional)</small></label><br>
               <div class="name-gen" style="display:flex;gap:4px;margin-top:4px">
                 <input type="text" id="solo-n-name" class="input u-f1" placeholder="e.g. Deepfall Goblin Scout">
-                <button type="button" class="btn step" id="solo-n-gen" title="Roll random D20 NPC name">🎲</button>
+                <button type="button" class="btn step secondary" id="solo-n-gen" title="Roll random D20 NPC name">🎲</button>
               </div>
             </div>
           </div>
@@ -364,13 +364,13 @@ export const SoloMode = {
         campOut.appendChild(box);
       };
       if (hero) {
-        const campBtn = el(`<button class="btn u-mt15">🎲 Roll Bushcraft <span class="stat-line" style="color:inherit;opacity:.85">(${esc(hero.identity.name)} · ${(Store.get(hero.id) || hero).skills.Bushcraft ? (Store.get(hero.id) || hero).skills.Bushcraft.level : "—"})</span></button>`);
+        const campBtn = el(`<button class="btn secondary u-mt15">🎲 Roll Bushcraft <span class="stat-line" style="color:inherit;opacity:.85">(${esc(hero.identity.name)} · ${(Store.get(hero.id) || hero).skills.Bushcraft ? (Store.get(hero.id) || hero).skills.Bushcraft.level : "—"})</span></button>`);
         campBtn.onclick = () => Roller.skill(hero.id, "Bushcraft", { onRoll: (success) => renderCampResult(success) });
         campSec.append(campBtn, campOut);
       } else {
         const campRow = el(`<div class="u-row-wrap-mt"><span class="stat-line">Bushcraft ≤</span></div>`);
         const campSkill = el(`<input type="number" class="input" style="width:64px" value="10" min="1" max="18" title="your Bushcraft level">`);
-        const campBtn = el(`<button class="btn">🎲 Roll Bushcraft</button>`);
+        const campBtn = el(`<button class="btn secondary">🎲 Roll Bushcraft</button>`);
         campBtn.onclick = () => {
           const lvl = Math.max(1, Math.min(20, parseInt(campSkill.value, 10) || 10));
           const r = Dice.d(20), dragon = r === 1, demon = r === 20, ok = r <= lvl;
@@ -407,15 +407,15 @@ export const SoloMode = {
       if (hero) {
         const h = () => Store.get(hero.id) || hero;
         const lv = (sk) => (h().skills[sk] ? h().skills[sk].level : "—");
-        const fb = el(`<button class="btn">🍄 Forage <span class="stat-line" style="color:inherit;opacity:.85">(Bushcraft ${lv("Bushcraft")})</span></button>`);
-        const hb = el(`<button class="btn">🏹 Hunt <span class="stat-line" style="color:inherit;opacity:.85">(Hunting &amp; Fishing ${lv("Hunting & Fishing")})</span></button>`);
+        const fb = el(`<button class="btn secondary">🍄 Forage <span class="stat-line" style="color:inherit;opacity:.85">(Bushcraft ${lv("Bushcraft")})</span></button>`);
+        const hb = el(`<button class="btn secondary">🏹 Hunt <span class="stat-line" style="color:inherit;opacity:.85">(Hunting &amp; Fishing ${lv("Hunting & Fishing")})</span></button>`);
         fb.onclick = () => Roller.skill(hero.id, "Bushcraft", { onRoll: (ok) => renderForage(ok) });
         hb.onclick = () => Roller.skill(hero.id, "Hunting & Fishing", { onRoll: (ok) => renderHunt(ok) });
         forageRow.append(fb, hb);
       } else {
         const lvl = el(`<input type="number" class="input" style="width:64px" value="10" min="1" max="18" title="your skill level">`);
         const roll = (fn) => () => { const L = Math.max(1, Math.min(20, parseInt(lvl.value, 10) || 10)); fn(Dice.d(20) <= L); };
-        const fb = el(`<button class="btn">🍄 Forage</button>`), hb = el(`<button class="btn">🏹 Hunt</button>`);
+        const fb = el(`<button class="btn secondary">🍄 Forage</button>`), hb = el(`<button class="btn secondary">🏹 Hunt</button>`);
         fb.onclick = roll(renderForage); hb.onclick = roll(renderHunt);
         forageRow.append(el(`<span class="stat-line">Skill ≤</span>`), lvl, fb, hb);
       }
@@ -424,7 +424,7 @@ export const SoloMode = {
 
       // 🌩️ Journey Mishap (D12) — roll & show the result
       const mishapSec = el(`<div style="border-top:1px solid var(--border);padding-top:10px"><p class="stat-line" style="margin:0 0 8px 0"><b>🌩️ Journey Mishap:</b> Bad luck befalls the party while travelling or resting.</p></div>`);
-      const mishapBtn = el(`<button class="btn" style="background:var(--bad-fill);color:var(--on-fill)">🎲 Roll Journey Mishap (D12)</button>`);
+      const mishapBtn = el(`<button class="btn danger-ghost">🎲 Roll Journey Mishap (D12)</button>`);
       const mishapOut = el(`<div></div>`);
       mishapBtn.onclick = () => { mishapOut.innerHTML = ""; mishapOut.appendChild(mishapNode(rollMishap())); };
       mishapSec.append(mishapBtn, mishapOut);

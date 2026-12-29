@@ -129,6 +129,33 @@ module.exports = {
     t.ok(`search 'boon': only matching glossary words show (${gl.join(", ")})`, gl.length > 0 && gl.length < 16 && gl.includes("Boon") && !gl.some((w) => /^HP$|^WP$/.test(w.trim())));
     await page.fill("#rules-search", ""); await wait(300);
 
+    // 12 · One bright button per moment.
+    const bright12 = () => ev(() => { const sc = [...document.querySelectorAll(".modal-card")].pop() || document.querySelector("#screen");
+      return [...sc.querySelectorAll("button")].filter((b) => b.getClientRects().length && getComputedStyle(b).visibility !== "hidden" && !b.closest("details:not([open]) > :not(summary)") && (b.matches(".btn:not(.secondary):not(.ghost):not(.danger):not(.danger-ghost):not(.modal-x)") || b.matches(".ta-btn:first-child"))).map((b) => b.textContent.replace(/\s+/g, " ").trim()); });
+    await go("adventure");
+    await ev(async () => { const { Adventure } = await import("/src/adventure.js"); Adventure.openTool("travel"); }); await wait(300);
+    const j12 = await bright12(); t.ok(`Journey: one bright button (${j12.join(" | ")})`, j12.length === 1 && /Travel one shift/.test(j12[0]));
+    await closeAll();
+    await ev(async () => { const { Adventure } = await import("/src/adventure.js"); Adventure.openTool("ask"); }); await wait(300);
+    await ev(() => { document.querySelector("#solo-f-q").value = "Is anyone here?"; document.querySelector("#solo-f-roll").click(); }); await wait(300);
+    const o12 = await bright12(); t.ok(`oracle answer: Continue is the one bright button (${o12.join(" | ")})`, o12.length === 1 && o12[0] === "Continue");
+    await closeAll();
+    await ev(async () => { const { Adventure } = await import("/src/adventure.js"); Adventure.openTool("inspire"); }); await wait(300);
+    await ev(() => document.querySelector(".modal-card [data-bot=inspire-roll]").click()); await wait(300);
+    const i12 = await bright12(); t.ok(`Surprise me answer: Continue is the one bright button (${i12.join(" | ")})`, i12.length === 1 && i12[0] === "Continue");
+    await closeAll();
+    await ev(async () => { const { Adventure } = await import("/src/adventure.js"); Adventure.fightPicker(); }); await wait(300);
+    const f12 = await bright12(); t.ok(`fight picker: one bright button (${f12.join(" | ")})`, f12.length === 1 && /Start the fight/.test(f12[0]));
+    await ev(() => { const d = document.querySelector("[data-bot=foe-make]"); d.open = true; }); await wait(300);
+    const f12b = await bright12(); t.ok(`fight picker, foe maker open: its Fight it is the bright one (${f12b.join(" | ")})`, f12b.length === 1 && /Fight it/.test(f12b[0]));
+    await closeAll();
+    await go("home"); await ev(() => document.querySelector("[data-bot=build-hero]").click()); await wait(400);
+    await ev(() => document.querySelector("[data-bot=confirm-cancel]")?.click()); await wait(300);
+    const w12 = await bright12(); t.ok(`wizard before rolling: Roll attributes is the bright one (${w12.join(" | ")})`, w12.length === 1 && /Roll attributes/.test(w12[0]));
+    await ev(() => document.querySelector("[data-bot=wiz-roll]").click()); await wait(300);
+    const w12b = await bright12(); t.ok(`wizard after rolling: Next is the bright one (${w12b.join(" | ")})`, w12b.length === 1 && w12b[0] === "Next");
+    await ev(async () => { const { Wizard } = await import("/src/wizard.js"); Wizard.clearDraft && Wizard.clearDraft(); localStorage.removeItem("dragonbane.wizardDraft"); });
+
     await page.close();
 
     // 2 · A hero being built survives a reload: same step, same rolls (they can't be re-rolled).

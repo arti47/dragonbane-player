@@ -286,6 +286,12 @@ export const Adventure = {
       const x = go.closest(".modal-card")?.querySelector("[data-bot=modal-close]"); if (x) x.click();
     };
     wrap.appendChild(go);
+    // One bright button: once answered, Continue is the next step (Ask / Roll stay, quiet), and it comes into view.
+    setTimeout(() => {
+      const card = go.closest(".modal-card"); if (!card) return;
+      card.querySelectorAll("[data-bot=oracle-ask], [data-bot=inspire-roll]").forEach((b) => b.classList.add("secondary"));
+      try { go.scrollIntoView({ block: "nearest" }); } catch (_) {}
+    }, 0);
     return wrap;
   },
   heroName() { const h = this.hero(); return h ? h.identity.name : "your hero"; },
@@ -688,6 +694,10 @@ export const Adventure = {
       const d = el(`<details class="foe-make u-mt3" data-bot="foe-make"><summary>Or make your own foe</summary></details>`);
       m.body.appendChild(d);
       const node = this._tools.foe; d.appendChild(node);
+      // One bright button: the open way in (Start the fight, or the foe maker's Fight it once it is opened).
+      const mk = node.querySelector("#solo-n-fight");
+      const sync = () => { go.classList.toggle("secondary", d.open); if (mk) mk.classList.toggle("secondary", !d.open); };
+      sync(); d.addEventListener("toggle", sync);
       const prev = m.back._onClose; m.back._onClose = () => { if (this._shelf) this._shelf.appendChild(node); if (prev) prev(); };
     }
   },
@@ -1027,7 +1037,7 @@ export const Adventure = {
         body.appendChild(el(`<p class="af-who"><b>${esc(h.identity.name)}'s ${cur.isArmyOfOneSecondary ? "second turn" : "turn"}</b>${cur.isArmyOfOneSecondary ? " (Army of One)" : ""} — a move and one action.</p>`));
         if (h.state.hp <= 0) { const d = el(`<button class="btn block danger-ghost" data-bot="death-roll">${icon("skull", "ic")} Death roll</button>`); d.onclick = () => Sheet.deathRollModal(h.id); body.appendChild(d); }
         else body.appendChild(Combat.turnActions(cur, h));
-        const end = el(`<button type="button" class="btn block af-end" data-bot="end-turn">✓ End turn</button>`); end.onclick = () => Combat.endTurn(cur.id); body.appendChild(end);
+        const end = el(`<button type="button" class="btn secondary block af-end" data-bot="end-turn">✓ End turn</button>`); end.onclick = () => Combat.endTurn(cur.id); body.appendChild(end);
       }
     } else if (cur.kind !== "hero" && gm) {
       // Two weapons = the GM's choice: ask it as a question; otherwise just say who acts.
@@ -1036,7 +1046,7 @@ export const Adventure = {
       const acts = el(`<div class="af-acts"></div>`);
       if (cur.hp != null && cur.hp <= 0) acts.appendChild(el(`<span class="stat-line">Down.</span>`));
       else if (cur.kind === "monster" && (cur.attacks || []).length) { const b = el(`<button class="btn" data-bot="foe-attack">🎲 ${esc(cur.name)} attacks${(cur.ferocity || 1) > 1 ? ` ×${cur.ferocity}` : ""}</button>`); b.onclick = () => Roller.monsterTableRoll(cur); acts.appendChild(b); }
-      else (cur.weapons || []).slice(0, 2).forEach((w) => { const b = el(`<button class="btn" data-bot="foe-attack">⚔ ${esc(w.name)}</button>`); b.onclick = () => Roller.npcAttack(cur.name, w, cur.id); acts.appendChild(b); });
+      else (cur.weapons || []).slice(0, 2).forEach((w) => { const b = el(`<button class="btn${two ? " secondary" : ""}" data-bot="foe-attack">⚔ ${esc(w.name)}</button>`); b.onclick = () => Roller.npcAttack(cur.name, w, cur.id); acts.appendChild(b); });
       const nx = el(`<button class="btn secondary af-next" data-bot="next-turn">Next turn</button>`); nx.onclick = () => Combat.nextTurn(); acts.appendChild(nx);
       body.appendChild(acts);
     } else body.appendChild(el(`<p class="af-who">Waiting for <b>${esc(cur.name)}</b>.</p>`));

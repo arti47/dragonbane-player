@@ -397,7 +397,7 @@ export const Combat = {
       const btns = el(`<div class="round-actions"></div>`);
       const drawBtn = el(`<button class="btn ${s.round ? "ghost" : ""}">${s.round ? "Re-draw" : "Draw initiative"}</button>`);
       drawBtn.onclick = () => this.guardGm(() => this.mutate((st) => { this.draw(st); if (!st.round) st.round = 1; }));
-      const nextTurn = el(`<button class="btn ${s.round ? "" : "ghost"}">Next turn</button>`);
+      const nextTurn = el(`<button class="btn ${s.round ? "secondary" : "ghost"}">Next turn</button>`);   // the card's ✓ End turn is the bright one
       nextTurn.onclick = () => this.nextTurn();
       const nextRound = el(`<button class="btn secondary">Next round</button>`);
       nextRound.onclick = () => this.guardGm(() => this.mutate((st) => { this.draw(st); st.round = (st.round || 0) + 1; st.combatants.forEach(c => { c.done = false; c.acted = false; }); }));
@@ -711,7 +711,7 @@ export const Combat = {
         }
 
         if (isCur && !isDefeated) {
-          const et = el(`<button type="button" class="btn block end-turn">✓ End turn</button>`);
+          const et = el(`<button type="button" class="btn secondary block end-turn">✓ End turn</button>`);
           et.onclick = () => this.endTurn(cb.id);
           body.appendChild(et);
         }
