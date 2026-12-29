@@ -32,6 +32,35 @@ const SHIFTS = ["Morning", "Day", "Evening", "Night"];
 const SHIFT_LINE = ["Morning comes.", "The day wears on.", "Evening falls.", "Night closes in."];
 const blank = () => ({ v: 1, sessions: [], scenes: [], entries: [], clock: { day: 1, shift: 0 }, threads: [], npcs: [], places: [], party: [], fight: null });
 const memo2 = (raw, names, party) => ({ raw, names, party });
+// ---- Synced meta: one key per item ----
+const BY_ID = ["sessions", "scenes", "threads", "npcs"];
+const fbKey = (s) => encodeURIComponent(String(s)).replace(/\./g, "%2E").replace(/[#$\[\]]/g, (c) => "%" + c.charCodeAt(0).toString(16).toUpperCase());
+const itemKey = (k, x) => (k === "places" ? fbKey(String(x.name || "").toLowerCase()) : k === "party" ? fbKey(x) : fbKey(x.id));
+const numericKeys = (o) => Object.keys(o).every((x) => /^\d+$/.test(x));
+function listOf(k, o) {
+  const ents = Object.entries(o).filter(([, v]) => v != null);
+  if (numericKeys(o)) return ents.sort((a, b) => a[0] - b[0]).map(([, v]) => v);   // older plain list
+  if (k === "party") return ents.map(([key, v]) => (v === true ? decodeURIComponent(key) : v));
+  const vals = ents.map(([, v]) => v);
+  if (k === "places") return vals.sort((a, b) => (a.first || 0) - (b.first || 0));
+  return vals.sort((a, b) => String(a.id).localeCompare(String(b.id)));   // ids start with their creation time
+}
+// What changed between two metas, as an update of separate paths (null = removed).
+function metaChanges(prev, next, legacy) {
+  const ups = {}, J = (v) => JSON.stringify(v ?? null), clean = (v) => (v == null ? null : JSON.parse(JSON.stringify(v)));
+  Object.keys({ ...prev, ...next }).forEach((k) => {
+    if (k === "entries") return;
+    const isList = BY_ID.includes(k) || k === "places" || k === "party";
+    if (!isList) { if (J(prev[k]) !== J(next[k])) ups[k] = clean(next[k]); return; }
+    const toMap = (arr) => { const m = {}; (arr || []).forEach((x) => { if (x != null && (k === "party" || k === "places" || x.id)) m[itemKey(k, x)] = k === "party" ? true : x; }); return m; };
+    const b = toMap(next[k]);
+    if (legacy && legacy[k]) { ups[k] = Object.keys(b).length ? clean(b) : null; return; }   // rewrite an older plain list once
+    const a = toMap(prev[k]);
+    Object.keys(b).forEach((x) => { if (J(a[x]) !== J(b[x])) ups[k + "/" + x] = clean(b[x]); });
+    Object.keys(a).forEach((x) => { if (!(x in b)) ups[k + "/" + x] = null; });
+  });
+  return ups;
+}
 const LISTS = ["sessions", "scenes", "entries", "threads", "npcs", "places", "party"];
 const pick = (arr, seed) => arr[Math.abs(seed | 0) % arr.length];
 const ini = (n) => { const w = String(n || "?").trim().split(/\s+/); return (w.length > 1 ? w[0][0] + w[w.length - 1][0] : w[0].slice(0, 2)).toUpperCase(); };
@@ -79,7 +108,10 @@ export const Adventure = {
   norm(st) {
     const b = blank();
     Object.keys(b).forEach((k) => { if (st[k] == null) st[k] = b[k]; });
-    LISTS.forEach((k) => { if (!Array.isArray(st[k])) st[k] = st[k] && typeof st[k] === "object" ? Object.values(st[k]) : []; });
+    // A synced story keeps each list item under its own key (scenes, quests, people… by id, places by
+    // name, the party as {heroId: true}) so two phones' changes never overwrite each other. Older
+    // campaigns stored plain lists (index keys); both read the same.
+    LISTS.forEach((k) => { if (!Array.isArray(st[k])) st[k] = st[k] && typeof st[k] === "object" ? listOf(k, st[k]) : []; });
     st.clock = { day: +st.clock.day || 1, shift: +st.clock.shift || 0, restIdx: st.clock.restIdx ?? null };
     // A synced story comes back from Firebase without its empty lists (a fight with nobody down yet).
     if (st.fight) ["heroes", "foes", "downed"].forEach((k) => { if (!Array.isArray(st.fight[k])) st.fight[k] = st.fight[k] && typeof st.fight[k] === "object" ? Object.values(st.fight[k]) : []; });
@@ -112,7 +144,13 @@ export const Adventure = {
     adds.forEach((e) => { e.id = e.id || uid(); e.ts = e.ts || Date.now(); if (!e.sceneId && sc) e.sceneId = sc.id; if (Sync && Sync.uid) e.by = Sync.uid; Object.keys(e).forEach((k) => e[k] == null && delete e[k]); });
     if (this.synced()) {
       const base = `campaigns/${Sync.campaign.id}/adventure`;
-      if (meta) { const m = { ...st }; delete m.entries; this.remote = { ...st, entries: (this.remote && this.remote.entries) || [] }; Sync.db.ref(base + "/meta").set(JSON.parse(JSON.stringify(m))).catch(() => {}); }
+      if (meta) {
+        const m = { ...st }; delete m.entries;
+        const ups = metaChanges(this._metaSeen || {}, m, this._legacy);
+        this._legacy = null; this._metaSeen = JSON.parse(JSON.stringify(m));
+        this.remote = { ...st, entries: (this.remote && this.remote.entries) || [] };
+        if (Object.keys(ups).length) Sync.db.ref(base + "/meta").update(ups).catch(() => {});
+      }
       // Shared story lines carry the server's time (at), so a phone whose clock is off can't put its lines out of order.
       const AT = window.firebase && firebase.database && firebase.database.ServerValue ? firebase.database.ServerValue.TIMESTAMP : null;
       adds.forEach((e) => { const { id, ...rest } = e; if (AT) rest.at = AT; Sync.db.ref(base + "/entries").push(rest).catch(() => {}); });
@@ -129,12 +167,15 @@ export const Adventure = {
     const base = `campaigns/${Sync.campaign.id}/adventure`;
     this.remote = blank();
     const me = Sync.db.ref(base + "/meta");
-    me.on("value", (s) => { const ents = (this.remote && this.remote.entries) || []; this.remote = { ...this.norm(s.val() || {}), entries: ents }; this.clockSeen(this.remote.clock); this.changed(); });
+    me.on("value", (s) => { const ents = (this.remote && this.remote.entries) || []; const raw = s.val() || {};
+      this._legacy = {}; [...BY_ID, "places", "party"].forEach((k) => { if (raw[k] && typeof raw[k] === "object" && numericKeys(raw[k])) this._legacy[k] = true; });
+      const nm = this.norm(JSON.parse(JSON.stringify(raw))); delete nm.entries; this._metaSeen = JSON.parse(JSON.stringify(nm));
+      this.remote = { ...this.norm(raw), entries: ents }; this.clockSeen(this.remote.clock); this.changed(); });
     const en = Sync.db.ref(base + "/entries").limitToLast(300);
     en.on("value", (s) => { const l = []; s.forEach((x) => { const v = x.val() || {}; l.push({ id: x.key, ...v, ts: typeof v.at === "number" ? v.at : v.ts }); }); l.sort((a, b) => a.ts - b.ts); this.remote = { ...(this.remote || blank()), entries: l }; this.changed(); });
     this.refs = [me, en];
   },
-  detach() { this.refs.forEach((r) => r.off()); this.refs = []; this.remote = null; this._clockIdx = null; },
+  detach() { this.refs.forEach((r) => r.off()); this.refs = []; this.remote = null; this._clockIdx = null; this._metaSeen = null; this._legacy = null; },
   changed() {
     try { window.dispatchEvent(new Event("adventure:changed")); } catch (_) {}
     if (this._refresh && $("#screen").dataset.route === "adventure") this._refresh();

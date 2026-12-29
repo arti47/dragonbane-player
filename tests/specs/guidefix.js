@@ -1,5 +1,9 @@
 /* guidefix.js — fixes from the testing-guide checklist run (docs/TEST-REPORT-2026-12-29.md),
    each checked the way a player meets it: through the screen, with a reload where it matters. */
+const path = require("path");
+const ff = require("play-bots/core/fakefire");
+const T = require("play-bots/core/fakefire/tree");
+
 module.exports = {
   name: "guidefix",
   async run({ baseURL, newPage, t }) {
@@ -100,5 +104,37 @@ module.exports = {
     t.ok("the expectation is no longer shown as Now:", !(await e3(() => /Now:/.test(document.querySelector("[data-bot=scene-now]")?.textContent || ""))));
     t.ok("the scene card asks where the hero is now", /So where is [^?]*Aodhan[^?]* now\?/.test(await e3(() => document.querySelector("[data-bot=scene-now-edit]")?.textContent || "")));
     await p3.close();
+
+    // 4 · Two phones change the shared story at the same moment: neither change is lost.
+    const hub = ff.createHub({ rulesFile: path.resolve(__dirname, "../../database.rules.json"), latency: [10, 30] });
+    const phone = async () => { const p = await newPage({}, { width: 390, height: 844 }); await ff.install(p, hub); await p.goto(baseURL + "/index.html", { waitUntil: "load" }); await p.waitForFunction(() => window.__fakefire && window.__fakefire.ready, null, { timeout: 5000 }); return p; };
+    const gm = await phone(), pl = await phone();
+    const code = await gm.evaluate(async () => { const { Sync } = await import("/src/sync.js"); await Sync.createCampaign("Test"); return Sync.campaign.joinCode; });
+    pl.evaluate(async (c) => { const { Sync } = await import("/src/sync.js"); Sync.joinCampaign(c); }, code);
+    await pl.waitForSelector("[data-bot=prompt-ok]"); await pl.fill("[data-bot=prompt-input]", "Sam"); await pl.click("[data-bot=prompt-ok]");
+    await pl.waitForFunction(async () => { const { Sync } = await import("/src/sync.js"); return !!Sync.campaign; });
+    await gm.evaluate(async () => { const { Adventure } = await import("/src/adventure.js"); Adventure.startScene({ place: "The Ford" }); Adventure.addThread("Find the lost lamb"); });
+    await ff.settle(hub, [gm, pl], { quietMs: 300 });
+    const story = (p) => p.evaluate(async () => { const { Adventure } = await import("/src/adventure.js"); const st = Adventure.load(); return { quests: st.threads.map((x) => x.text).sort(), people: st.npcs.map((x) => x.name), scene: (Adventure.scene(st) || {}).place || null, places: st.places.map((x) => x.name) }; });
+    // Both phones offline, each changes something, then both come back.
+    await ff.setOnline(gm, false); await ff.setOnline(pl, false);
+    await gm.evaluate(async () => { const { Adventure } = await import("/src/adventure.js"); Adventure.addNpc("Old Bera", "the ferry keeper"); });
+    await pl.evaluate(async () => { const { Adventure } = await import("/src/adventure.js"); Adventure.addThread("Cross before dark"); });
+    await ff.setOnline(pl, true); await ff.settle(hub, [gm, pl], { quietMs: 200 }); await ff.setOnline(gm, true);
+    await ff.settle(hub, [gm, pl], { quietMs: 400 });
+    const sg = await story(gm), sp = await story(pl);
+    t.eq("two phones' changes at once: the GM's phone has both", [sg.quests, sg.people], [["Cross before dark", "Find the lost lamb"], ["Old Bera"]]);
+    t.eq("…and so has the player's phone", [sp.quests, sp.people], [["Cross before dark", "Find the lost lamb"], ["Old Bera"]]);
+    t.ok("…the scene is still open on both", sg.scene === "The Ford" && sp.scene === "The Ford");
+    // An older campaign that stored plain lists keeps its items when a phone changes one of them.
+    await gm.evaluate(async () => { const { Sync } = await import("/src/sync.js"); await firebase.database().ref(`campaigns/${Sync.campaign.id}/adventure/meta`).set({ v: 1, clock: { day: 2, shift: 1 }, threads: [{ id: "c0old1", text: "Old quest A", done: false }, { id: "c0old2", text: "Old quest B", done: false }], places: [{ name: "Old Mill", first: 1, count: 1 }], party: ["h1"] }); });
+    await ff.settle(hub, [gm, pl], { quietMs: 300 });
+    await pl.evaluate(async () => { const { Adventure } = await import("/src/adventure.js"); const st = Adventure.load(); Adventure.toggleThread(st.threads[0].id); Adventure.addThread("New quest C"); });
+    await ff.settle(hub, [gm, pl], { quietMs: 400 });
+    const old = await gm.evaluate(async () => { const { Adventure } = await import("/src/adventure.js"); const st = Adventure.load(); return { q: st.threads.map((x) => x.text + (x.done ? " ✓" : "")), places: st.places.map((x) => x.name), party: st.party, day: st.clock.day }; });
+    t.eq("an older campaign's quests stay, once each, with the change", old.q, ["Old quest A ✓", "Old quest B", "New quest C"]);
+    t.ok("…its places, party and clock too", old.places.join() === "Old Mill" && old.party.join() === "h1" && old.day === 2);
+    t.eq("no write refused by the app's own rules", hub.denials.map((d) => d.path), []);
+    await gm.close(); await pl.close(); hub.close();
   },
 };
