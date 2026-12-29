@@ -440,7 +440,8 @@ export const Adventure = {
     const busy = st.entries.length > 0 && cur.startsWith("hero:") && cur !== "hero:" + id;
     if (inStory || !busy) { SoloMode.setHero(id); setScope(inStory ? cur : "hero:" + id); return; }
     const c = Store.get(id), name = c ? c.identity.name : "This hero";
-    const join = await confirmModal(`${name} is not in this story yet. Play together (one shared story), or open ${name}'s own story?`, { title: "Who is in this story?", okText: "Play together", cancelText: "Own story" });
+    const join = await confirmModal(`${name} is not in this story yet. Play together (one shared story), or open ${name}'s own story?`, { title: "Who is in this story?", okText: "Play together", cancelText: "Own story", dismissValue: null });
+    if (join === null) return;   // closed (✕, Escape, outside): nothing changes
     SoloMode.setHero(id);
     if (join) { st.party.push(id); setScope(cur); this.write(st, [{ kind: "note", text: `${name} joins the party.` }]); }
     else setScope("hero:" + id);

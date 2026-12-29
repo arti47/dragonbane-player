@@ -178,5 +178,17 @@
   "heapMB": 4.3,
   "storageKB": 136,
   "fails": 0
+ },
+ {
+  "at": "2026-12-29",
+  "loadMs": 3637,
+  "fcp": 1508,
+  "bytes": 575791,
+  "requests": 46,
+  "sessions": 20,
+  "msPerSession": 31770,
+  "heapMB": 4.3,
+  "storageKB": 143,
+  "fails": 0
  }
 ]

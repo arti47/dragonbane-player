@@ -93,6 +93,25 @@ module.exports = {
     t.ok("choosing one clears the note", !(await owed()));
     await closeAll();
 
+    // 9 · Closing "Who is in this story?" changes nothing (it used to open the other hero's own story).
+    const ids9 = await ev(async () => {
+      const { Store } = await import("/src/store.js"); const { Wizard } = await import("/src/wizard.js");
+      const a = Store.list().find((c) => /Aodhan/.test(c.identity.name)); Wizard.quick();
+      const b = Store.list().find((c) => c.id !== a.id && !JSON.parse(localStorage.getItem("dragonbane.advHome") || "{}")[c.id] && !/Aodhan|Orla|Makander/.test(c.identity.name));
+      localStorage.setItem("dragonbane.soloHeroId", a.id); localStorage.setItem("dragonbane.advScope", "hero:" + a.id);
+      return { a: a.id, b: b.id };
+    });
+    await go("adventure");
+    t.ok("Aodhan's story is on screen", /The Old Mill/.test(await place()));
+    await ev((b) => { const s = document.querySelector("[data-bot=hero-select]"); s.value = b; s.dispatchEvent(new Event("change")); }, ids9.b); await wait(300);
+    t.ok("switching hero asks who is in this story", await ev(() => /Who is in this story/.test(document.querySelector(".modal-card")?.textContent || "")));
+    await page.keyboard.press("Escape"); await wait(500);
+    const st9 = await ev(() => ({ hero: localStorage.getItem("dragonbane.soloHeroId"), scope: localStorage.getItem("dragonbane.advScope"), home: JSON.parse(localStorage.getItem("dragonbane.advHome") || "{}") }));
+    t.ok("closing it keeps the hero you had", st9.hero === ids9.a);
+    t.ok("…and the story you were in", st9.scope === "hero:" + ids9.a && /The Old Mill/.test(await place()));
+    t.ok("…and gives the other hero no story", !st9.home[ids9.b]);
+    await closeAll();
+
     await page.close();
 
     // 2 · A hero being built survives a reload: same step, same rolls (they can't be re-rolled).
