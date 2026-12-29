@@ -70,5 +70,17 @@
   "bytes": 553035,
   "requests": 45,
   "fails": 0
+ },
+ {
+  "at": "2026-12-29",
+  "loadMs": 3631,
+  "fcp": 1528,
+  "bytes": 572507,
+  "requests": 46,
+  "sessions": 20,
+  "msPerSession": 20571,
+  "heapMB": 4.2,
+  "storageKB": 123,
+  "fails": 0
  }
 ]

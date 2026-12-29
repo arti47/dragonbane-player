@@ -31,6 +31,7 @@ import { openChapter } from './library.js';
 const SHIFTS = ["Morning", "Day", "Evening", "Night"];
 const SHIFT_LINE = ["Morning comes.", "The day wears on.", "Evening falls.", "Night closes in."];
 const blank = () => ({ v: 1, sessions: [], scenes: [], entries: [], clock: { day: 1, shift: 0 }, threads: [], npcs: [], places: [], party: [], fight: null });
+const memo2 = (raw, names, party) => ({ raw, names, party });
 const LISTS = ["sessions", "scenes", "entries", "threads", "npcs", "places", "party"];
 const pick = (arr, seed) => arr[Math.abs(seed | 0) % arr.length];
 const ini = (n) => { const w = String(n || "?").trim().split(/\s+/); return (w.length > 1 ? w[0][0] + w[w.length - 1][0] : w[0].slice(0, 2)).toUpperCase(); };
@@ -48,8 +49,29 @@ export const Adventure = {
   scope() {
     if (this.synced()) return "camp:" + Sync.campaign.id;
     // Solo mode: the story you are in (a hero's own, or one a co-op party shares) — see setHero().
-    if (Settings.soloMode()) { let s = null; try { s = localStorage.getItem(this.SCOPE_KEY); } catch (_) {} if (s) return s; if (SoloMode.heroId()) return "hero:" + SoloMode.heroId(); }
+    if (Settings.soloMode()) {
+      let s = null; try { s = localStorage.getItem(this.SCOPE_KEY); } catch (_) {} if (s) return s;
+      if (SoloMode.heroId()) return "hero:" + SoloMode.heroId();
+      // No hero picked yet: the hero you play has their own story. A hero already named in the
+      // older shared ("local") story keeps it, so no game is lost; a new hero starts empty.
+      const h = this.hero();
+      if (h && !this.inLocal(h)) return "hero:" + h.id;
+    }
     return "local";
+  },
+  // Does the shared "local" story already belong to this hero (they play in it)?
+  inLocal(h) {
+    let raw = null; try { raw = localStorage.getItem("dragonbane.adventure:local"); } catch (_) {}
+    if (!raw) return false;
+    const memo = this._localMemo;
+    if (!memo || memo.raw !== raw) {
+      let st = null; try { st = JSON.parse(raw); } catch (_) { st = null; }
+      const ents = (st && Array.isArray(st.entries)) ? st.entries : [];
+      this._localMemo = memo2(raw, new Set(ents.map((e) => e && e.hero).filter(Boolean)), new Set((st && Array.isArray(st.party)) ? st.party : []));
+    }
+    const m = this._localMemo;
+    // A story that names no hero yet (only a scene so far) belongs to whoever plays it now.
+    return m.names.has(h.identity && h.identity.name) || m.party.has(h.id) || (!m.names.size && !m.party.size);
   },
   key() { return "dragonbane.adventure:" + this.scope(); },
   // Who runs scenes, the clock and sessions: the GM in a synced campaign, anyone otherwise.

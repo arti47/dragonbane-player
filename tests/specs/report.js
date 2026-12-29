@@ -71,7 +71,7 @@ module.exports = {
     // The raw save, loaded into a spare copy, is the same game.
     const save = txt.split("----- RAW SAVE BEGIN -----\n")[1].split("\n----- RAW SAVE END -----")[0];
     const before = await ev(async () => { const { Adventure } = await import("/src/adventure.js"); const { Store } = await import("/src/store.js"); return { heroes: Store.list().map((c) => c.identity.name + ":" + c.state.hp), entries: Adventure.load().entries.length }; });
-    const spare = await newPage({}, { width: 390, height: 844 });
+    const spare = await newPage(null, { width: 390, height: 844 });   // no forced settings: the save brings its own
     await spare.goto(baseURL + "/index.html", { waitUntil: "networkidle" });
     await spare.evaluate((s) => window.__loadGameSave(s), save); await spare.waitForTimeout(400);
     await spare.waitForLoadState("networkidle"); await spare.waitForTimeout(300);
