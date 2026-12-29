@@ -674,6 +674,8 @@ export const Sheet = {
           if (before < 18 && sk.level === 18) reached18.push(n);
           results.push({ name: n, roll, before, level: sk.level, improved });
         });
+        // A skill reaching 18 owes a free heroic ability until it is chosen (kept on the sheet, not only in this dialog).
+        if (reached18.length) ch.state.owedAbilities = [...(ch.state.owedAbilities || []), ...reached18];
         // Overcoming a weakness: play one full session without one, then choose a new one (Rulebook p.29).
         ch.state.weaknessCooldown = ch.state.weaknessCooldown === true ? "next" : false;
       });
@@ -705,7 +707,7 @@ export const Sheet = {
         if (owned.has(ab.name)) return;
         const met = heroicReqMet(c, ab.req);
         const card = el(`<button class="card ${met ? "" : "locked"}" data-bot="heroic-card" data-bot-name="${esc(ab.name)}" data-bot-locked="${met ? "" : "1"}" style="${met ? "" : "opacity:0.5;cursor:not-allowed"}"><h3>${esc(ab.name)} ${met ? "" : "🔒"}<span class="tag">${esc(ab.req || "No req")}</span> <span class="tag">${ab.wp == null ? "No WP" : "WP " + ab.wp}</span></h3><div class="meta">${esc(ab.text)}</div></button>`);
-        if (met) card.onclick = () => { this.mutate((ch) => ch.abilities.push({ name: ab.name, source: "heroic", wp: ab.wp, text: ab.text })); m.close(); this.toast("Gained " + ab.name + "."); if (times > 1) this.gainHeroicAbility(times - 1); };
+        if (met) card.onclick = () => { this.mutate((ch) => { ch.abilities.push({ name: ab.name, source: "heroic", wp: ab.wp, text: ab.text }); if ((ch.state.owedAbilities || []).length) ch.state.owedAbilities = ch.state.owedAbilities.slice(1); }); m.close(); this.toast("Gained " + ab.name + "."); if (times > 1) this.gainHeroicAbility(times - 1); };
         (met ? grid : lockedGrid).appendChild(card);
       });
       m.body.appendChild(grid);
@@ -740,7 +742,7 @@ export const Sheet = {
         if (c.state.teacherTrained && c.state.teacherTrained[n]) { showToast("This teacher has already raised that skill.", "error"); return; }
         btn.disabled = true; btn.style.opacity = "0.4";
         let roll, improved, reached18 = false, newLvl;
-        this.mutate((ch) => { const sk = ch.skills[n]; const before = sk.level; roll = Dice.d(20); improved = roll > sk.level && sk.level < 18; if (improved) sk.level = Math.min(18, sk.level + 1); newLvl = sk.level; ch.state.teacherTrained[n] = true; if (before < 18 && sk.level === 18) reached18 = true; });
+        this.mutate((ch) => { const sk = ch.skills[n]; const before = sk.level; roll = Dice.d(20); improved = roll > sk.level && sk.level < 18; if (improved) sk.level = Math.min(18, sk.level + 1); newLvl = sk.level; ch.state.teacherTrained[n] = true; if (before < 18 && sk.level === 18) { reached18 = true; ch.state.owedAbilities = [...(ch.state.owedAbilities || []), n]; } });
         out.innerHTML = `<p class="outcome ${improved ? "ok" : "bad"}">Rolled ${roll} → ${improved ? `improved to ${newLvl}` : `no change (${newLvl})`}</p>`;
         if (reached18) { const cont = el(`<button class="btn block u-mt2">★ Reached 18 — choose a free heroic ability</button>`); cont.onclick = () => { m.close(); this.gainHeroicAbility(1); }; out.appendChild(cont); }
       };
@@ -759,7 +761,7 @@ export const Sheet = {
         const n = sel.value; if (!n) return;
         btn.disabled = true; btn.style.opacity = "0.4";
         let roll, improved, reached18 = false, newLvl;
-        this.mutate((ch) => { const sk = ch.skills[n]; const before = sk.level; roll = Dice.d(20); improved = roll > sk.level && sk.level < 18; if (improved) sk.level = Math.min(18, sk.level + 1); newLvl = sk.level; if (before < 18 && sk.level === 18) reached18 = true; });
+        this.mutate((ch) => { const sk = ch.skills[n]; const before = sk.level; roll = Dice.d(20); improved = roll > sk.level && sk.level < 18; if (improved) sk.level = Math.min(18, sk.level + 1); newLvl = sk.level; if (before < 18 && sk.level === 18) { reached18 = true; ch.state.owedAbilities = [...(ch.state.owedAbilities || []), n]; } });
         out.innerHTML = `<p class="outcome ${improved ? "ok" : "bad"}">Rolled ${roll} → ${improved ? `improved to ${newLvl}` : `no change (${newLvl})`}</p>`;
         if (reached18) { const cont = el(`<button class="btn block u-mt2">★ Reached 18 — choose a free heroic ability</button>`); cont.onclick = () => { m.close(); this.gainHeroicAbility(1); }; out.appendChild(cont); }
       };
@@ -949,6 +951,14 @@ export const Sheet = {
       restRow.appendChild(playBtn);
       const vit = top.querySelector(":scope > .hc-core");   // right under HP · crest · WP
       if (vit && vit.parentElement === top) vit.after(restRow); else top.appendChild(restRow);
+      // A free heroic ability still owed (a skill reached 18): stays here until it is chosen.
+      const owed = c.state.owedAbilities || [];
+      if (owed.length) {
+        const ow = el(`<div class="notice owed-ab u-mt2" data-bot="owed-ability" data-bot-n="${owed.length}"><span>★ Owed: ${owed.length > 1 ? owed.length + " free heroic abilities" : "1 free heroic ability"} (${esc([...new Set(owed)].join(", "))} reached 18)</span></div>`);
+        const go = el(`<button class="btn" type="button" data-bot="owed-choose">Choose now</button>`);
+        go.onclick = () => this.gainHeroicAbility(owed.length);
+        ow.appendChild(go); restRow.after(ow);
+      }
       root.appendChild(top);
 
       // Movement — folded away out of combat; opens by itself while a fight is running.

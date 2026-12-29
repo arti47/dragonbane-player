@@ -77,6 +77,22 @@ module.exports = {
     t.ok("Rest anyway takes it (used this shift)", await usedNow("round"));
     await closeAll();
 
+    // 8 · A skill reaching 18 owes a free heroic ability: the sheet keeps saying so until it is chosen.
+    await ev(async (id) => { const { Store } = await import("/src/store.js"); const { Sheet } = await import("/src/sheet.js"); Store.update(id, (c) => { c.skills.Swords = c.skills.Swords || { level: 17, trained: true }; c.skills.Swords.level = 17; c.skills.Swords.mark = true; Object.keys(c.skills).forEach((k) => { if (k !== "Swords") c.skills[k].mark = false; }); }); Sheet.open(id); }, mk.id); await wait(400);
+    await ev(async (id) => { const { Dice } = await import("/src/core.js"); const d = Dice.d; Dice.d = function (n) { if (n === 20) { Dice.d = d; return 20; } return d.call(Dice, n); }; const { Sheet } = await import("/src/sheet.js"); Sheet.use(id); Sheet.rollAdvancement(); }, mk.id); await wait(400);
+    t.ok("advancement offers the free ability", !!(await ev(() => document.querySelector("[data-bot=free-ability]"))));
+    await closeAll();
+    const owed = () => ev(() => document.querySelector("[data-bot=owed-ability]")?.textContent.replace(/\s+/g, " ") || "");
+    await ev(async (id) => { const { Sheet } = await import("/src/sheet.js"); Sheet.open(id); }, mk.id); await wait(400);
+    t.ok("closing it leaves an 'owed' note on the sheet", /Owed: 1 free heroic ability \(Swords reached 18\)/.test(await owed()));
+    await page.reload({ waitUntil: "networkidle" }); await wait(400);
+    await ev(async (id) => { const { Sheet } = await import("/src/sheet.js"); Sheet.open(id); }, mk.id); await wait(400);
+    t.ok("…still there after a reload", /Owed: 1/.test(await owed()));
+    await ev(() => document.querySelector("[data-bot=owed-choose]").click()); await wait(300);
+    await ev(() => [...document.querySelectorAll("[data-bot=heroic-card]")].find((c) => !c.dataset.botLocked).click()); await wait(400);
+    t.ok("choosing one clears the note", !(await owed()));
+    await closeAll();
+
     await page.close();
 
     // 2 · A hero being built survives a reload: same step, same rolls (they can't be re-rolled).
