@@ -112,6 +112,16 @@ module.exports = {
     t.ok("…and gives the other hero no story", !st9.home[ids9.b]);
     await closeAll();
 
+    // 10 · New scene: the quest / oracle boxes show only once their text box has text.
+    await go("adventure");
+    await ev(async () => { const { Adventure } = await import("/src/adventure.js"); Adventure.sceneDialog(); }); await wait(300);
+    const shown10 = (b) => ev((x) => { const i = document.querySelector(`[data-bot=${x}]`); return !!i && i.closest("label").getClientRects().length > 0; }, b);
+    t.ok("empty boxes: no 'Also make it a quest' showing", !(await shown10("scene-quest")));
+    t.ok("empty boxes: no 'Ask the oracle' showing", !(await shown10("scene-check")));
+    await page.fill("#adv-hook", "Find the lost bell"); await page.fill("#adv-expect", "Walking in openly"); await wait(200);
+    t.ok("after typing, both show", (await shown10("scene-quest")) && (await shown10("scene-check")));
+    await closeAll();
+
     await page.close();
 
     // 2 · A hero being built survives a reload: same step, same rolls (they can't be re-rolled).
