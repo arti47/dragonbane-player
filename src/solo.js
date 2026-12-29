@@ -137,10 +137,10 @@ export const SoloMode = {
       const insp = solo.inspiration || [];
       const iPanel = el(`
         <div class="panel">
-          <h3>💡 Inspiration Table</h3>
+          <h3>💡 Surprise me</h3>
           <p class="stat-line" data-bot="inspire-explain">No GM to surprise you? Roll three words (the solo rules' Inspiration table, 3D20) and turn them into something that happens. The game also does this by itself when the oracle answers 1 or 6.</p>
           <div style="display:flex;gap:6px;margin:10px 0;flex-wrap:wrap">
-            <button class="btn block" id="solo-i-all" data-bot="inspire-roll" style="flex:1 1 100%">🎲 Roll Phrase (3D20)</button>
+            <button class="btn block" id="solo-i-all" data-bot="inspire-roll" style="flex:1 1 100%">🎲 Surprise me</button>
             <button class="btn ghost u-f1" id="solo-i-act">Action</button>
             <button class="btn ghost u-f1" id="solo-i-att">Attribute</button>
             <button class="btn ghost u-f1" id="solo-i-thg">Thing</button>

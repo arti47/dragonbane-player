@@ -28,7 +28,7 @@ module.exports = {
       async run({ page, arg, press }) {
         const map = { hero: "Hero", fight: "Fight", story: "Story", book: "Book", adventure: "Story", gm: "Story" };
         let out = await press(map[arg] || arg);
-        if (arg === "gm" || arg === "adventure") { await page.waitForTimeout(200); out += "\n" + (await press(arg === "gm" ? "GM" : "Adventure")); }
+        if (arg === "gm" || arg === "adventure") { await page.waitForTimeout(200); out += "\n" + (arg === "gm" ? await press("GM") : await page.evaluate(() => { const b = document.querySelector("[data-bot=mode-adventure]"); if (b) b.click(); return "Story"; })); }
         return out;
       },
     },

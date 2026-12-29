@@ -293,8 +293,8 @@ export const Combat = {
       const s = this.load();
       const root = el(`<div></div>`);
       if (typeof renderPartyBanner === "function") { const pb = renderPartyBanner(); if (pb) root.appendChild(pb); }
-      root.appendChild(el(sectionTitle("Combat tracker")));
-      root.appendChild(helpBox("Combat tracker", [
+      root.appendChild(el(sectionTitle("Fight")));
+      root.appendChild(helpBox("Fight", [
         "<b>＋ Add combatants</b> (the drawer at the bottom): heroes, Bestiary monsters, rulebook NPCs or a custom foe. Adding a fighter draws initiative automatically (cards 1–10; low acts first).",
         "The <b>card strip</b> shows the turn order — tap a card to look at that fighter.",
         "On a hero's card: <b>Attack · Cast · Move · Other</b>, then <b>✓ End turn</b>. Monsters roll their D6 attack table.",

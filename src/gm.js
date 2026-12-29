@@ -160,7 +160,7 @@ export const GM = {
       }
 
       // ---- Drop into combat -------------------------------------------
-      const dPanel = el(`<div class="panel"><h3>Drop into combat</h3><p class="stat-line">Adds a combatant to the shared Combat tracker.</p></div>`);
+      const dPanel = el(`<div class="panel"><h3>Drop into combat</h3><p class="stat-line">Adds a combatant to the shared fight (the Fight tab).</p></div>`);
       const monsters = typeof DRAGONBANE_MONSTERS !== "undefined" ? DRAGONBANE_MONSTERS : [];
       const npcs = typeof DRAGONBANE_NPCS !== "undefined" ? DRAGONBANE_NPCS : [];
       const addRow = (label, list, kind) => {

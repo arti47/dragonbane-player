@@ -23,7 +23,7 @@ const d6 = (rows) => `<div class="d6-list">${rows.map(([n, x]) => `<p class="d6-
 
 // ---- Guides ----------------------------------------------------------------
 function howToPlay() {
-  const intro = `<p class="rl-intro">Combined rules primer + how to drive this app. Four tabs: <b>Hero</b> (your heroes and sheet), <b>Fight</b> (initiative and combat), <b>Story</b> (the Adventure feed, plus the GM screen), <b>Book</b> (these rules + Settings). The round seal in the middle always shows your next move.</p>`;
+  const intro = `<p class="rl-intro">Combined rules primer + how to drive this app. Four tabs: <b>Hero</b> (your heroes and sheet), <b>Fight</b> (initiative and combat), <b>Story</b> (the story feed, plus the GM screen), <b>Book</b> (these rules + Settings). The round seal in the middle always shows your next move.</p>`;
   const first = entry("🎬 Your first session — Start → Keep playing → End well", "",
     block("START.", steps([
       ["①", `On <b>Hero</b>, tap <b>Quick hero</b> (one tap), <b>Pre-made</b> (a Core Set hero) or <b>Build</b> (step by step).`],
@@ -87,7 +87,7 @@ function howToPlay() {
     `Sheets, party HP/WP/conditions, and the combat tracker sync live.`,
     `The GM opens <b>Story → GM</b>: a phase wheel, the party as crests (tap one to deal damage, set a condition, run a fear attack, open the sheet), and tiles to ask for rolls, call rests, drop monsters into the fight, message players and roll the GM tables.`,
     `Combat controls (initiative/turns/reset) are GM-locked in a synced campaign.`,
-    `Everyone's rolls, wounds, loot and fights write themselves into one shared <b>Adventure</b> feed on the Story tab. The GM starts and ends scenes, turns the shift clock and ends the session there.`,
+    `Everyone's rolls, wounds, loot and fights write themselves into one shared story on the <b>Story</b> tab. The GM starts and ends scenes, turns the shift clock and ends the session there.`,
   ]) + `<p class="rl-sub">Loop:</p>` + flow([`GM frames a scene`, `players roll skills`, `combat as needed`, `rest`, `end-of-session advancement.`]), { cls: "rl-guide" });
   const solo = entry("🧭 Running a SOLO game (no GM)", "", ul([
     `Pick the <b>Solo</b> preset (Book → Settings); creation then grants a 2nd free heroic ability (Army of One / Sole Survivor).`,
@@ -290,7 +290,7 @@ export function rulesScreen() {
       <div id="rules-acc-wrap"></div>
       <button type="button" class="rl-top" aria-label="Back to top" hidden>↑ Top</button>
     </div>`);
-  root.insertBefore(helpBox("Rules library", [
+  root.insertBefore(helpBox("The Book", [
     "Tap a <b>chapter</b> to open it; <b>← All chapters</b> goes back.",
     "Type in the <b>search</b> box to find any rule, spell or item across every chapter.",
     "Anywhere in the app, <b>press and hold</b> a condition, attribute, skill, ability or spell to see its rule card.",

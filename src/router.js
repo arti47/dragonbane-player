@@ -20,8 +20,8 @@ import { Sheet } from './sheet.js';
 import { icon } from './icons.js';
 
 export const GROUPS = {
-  story: [["adventure", "Adventure", "scroll"], ["gm", "GM", "dice"]],
-  book: [["rules", "Rules", "book"], ["about", "Settings", "gear"]],
+  story: [["adventure", "Story", "scroll"], ["gm", "GM", "dice"]],
+  book: [["rules", "Book", "book"], ["about", "Settings", "gear"]],
 };
 const groupOf = (route) => Object.keys(GROUPS).find((g) => g === route || GROUPS[g].some(([r]) => r === route)) || (route === "sheet" ? "home" : route);
 const allowed = (route) => route === "gm" ? GM.enabled() : true;

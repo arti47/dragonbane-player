@@ -156,6 +156,17 @@ module.exports = {
     const w12b = await bright12(); t.ok(`wizard after rolling: Next is the bright one (${w12b.join(" | ")})`, w12b.length === 1 && w12b[0] === "Next");
     await ev(async () => { const { Wizard } = await import("/src/wizard.js"); Wizard.clearDraft && Wizard.clearDraft(); localStorage.removeItem("dragonbane.wizardDraft"); });
 
+    // 13 · One name per thing: screen titles match their tab, Surprise me is called that.
+    const title13 = () => ev(() => (document.querySelector("#screen h2")?.textContent || "").replace(/\s+/g, " ").trim());
+    await go("adventure"); const st13 = await title13(); const sw13 = await ev(() => document.querySelector("[data-bot=mode-adventure]")?.textContent.trim());
+    t.ok(`Story tab: title and switch say Story (${st13} · ${sw13})`, /^Story\b/.test(st13) && sw13 === "Story");
+    await go("party"); const ft13 = await title13(); t.ok(`Fight tab: title says Fight (${ft13})`, /^Fight\b/.test(ft13));
+    await go("rules"); const bk13 = await ev(() => document.querySelector("[data-bot=mode-rules]")?.textContent.trim()); t.ok(`Book tab: switch says Book (${bk13})`, bk13 === "Book");
+    await go("adventure"); await ev(async () => { const { Adventure } = await import("/src/adventure.js"); Adventure.openTool("inspire"); }); await wait(300);
+    const sm13 = await ev(() => document.querySelector(".modal-card [data-bot=inspire-roll]")?.textContent.replace(/\s+/g, " ").trim());
+    t.ok(`Surprise me's button says Surprise me (${sm13})`, /Surprise me/.test(sm13) && !/Phrase/.test(sm13));
+    await closeAll();
+
     await page.close();
 
     // 2 · A hero being built survives a reload: same step, same rolls (they can't be re-rolled).

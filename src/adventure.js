@@ -858,8 +858,8 @@ export const Adventure = {
   // ---- The screen -------------------------------------------------------------
   view() {
     const root = el(`<div class="adv"></div>`);
-    root.appendChild(el(sectionTitle("Adventure")));
-    const help = root.appendChild(helpBox("Adventure", [
+    root.appendChild(el(sectionTitle("Story")));
+    const help = root.appendChild(helpBox("Story", [
       "Everything you do lands here as a story: rolls, damage, conditions, loot, rests and fights write themselves in.",
       "<b>Start a scene</b>: name the place (and roll a spark if you like). <b>End scene</b> writes a one-line summary.",
       "The bar at the bottom asks <b>What do you do?</b> — try a skill, ask the oracle, fight, travel, rest or write a note.",

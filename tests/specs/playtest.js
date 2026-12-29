@@ -87,7 +87,7 @@ module.exports = {
 
     // F3: combat help text corrected.
     const help = await page.evaluate(() => {
-      const w = [...document.querySelectorAll(".help-wrap")].find((d) => /How to use — Combat/i.test(d.textContent));
+      const w = [...document.querySelectorAll(".help-wrap")].find((d) => /How to use — Fight/i.test(d.textContent));
       return w ? w.textContent : "";
     });
     t.ok("F3: help no longer says 'Tap Draw initiative'", !/Tap\s+Draw initiative/i.test(help));
