@@ -11,7 +11,31 @@ import { Router } from './router.js';
 
 export const Wizard = {
     s: null,
-    start() {
+    // A hero being built is kept until it is saved or discarded, so a reload (or leaving the
+    // screen) comes back to the same step with the same rolls — they can't be re-rolled.
+    DRAFT: "dragonbane.wizardDraft",
+    saveDraft() {
+      if (!this.s) return;
+      try { localStorage.setItem(this.DRAFT, JSON.stringify({ ...this.s, trained: [...(this.s.trained || [])] })); localStorage.setItem("dragonbane.lastPlace", "wizard"); } catch (_) {}
+    },
+    clearDraft() { try { localStorage.removeItem(this.DRAFT); } catch (_) {} },
+    draft() {
+      let d = null; try { d = JSON.parse(localStorage.getItem(this.DRAFT)); } catch (_) { d = null; }
+      if (!d || typeof d !== "object" || !d.identity) return null;
+      d.trained = new Set(Array.isArray(d.trained) ? d.trained : []);
+      return d;
+    },
+    resume() { const d = this.draft(); if (!d) return false; this.s = d; this.s.step = Math.min(Math.max(0, +d.step || 0), this.steps().length - 1); this.render(); return true; },
+    async start(opts = {}) {
+      if (!opts.fresh && this.draft()) {
+        const go = await confirmModal("You were making a hero. Carry on where you left off, or start a new one? (Starting again discards that hero and its rolls.)", { title: "Hero in progress", okText: "Carry on", cancelText: "Start again", dismissValue: null });
+        if (go === null) return;            // closed the question: nothing changes
+        if (go) { this.resume(); return; }
+      }
+      this.clearDraft();
+      this.fresh();
+    },
+    fresh() {
       this.s = {
         step: 0,
         rolled: null,            // six rolled attribute values
@@ -35,7 +59,7 @@ export const Wizard = {
     quick() {
       const pick = (a) => a[Math.floor(Math.random() * a.length)];
       const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-      this.start();
+      this.fresh();
       const s = this.s;
       s.kin = pick(DB.kin || []).key;
       const prof = pick(DB.professions || []); s.profession = prof.key;
@@ -81,6 +105,7 @@ export const Wizard = {
       if (bad) { s.step = this.steps().indexOf(bad); this.render(); showToast("Finish this step to complete your hero.", "warn"); return null; }
       const c = this.build();
       const list = Store.list(); list.push(c); Store.save(list);
+      this.clearDraft();
       Sheet.open(c.id);
       this.forged(c);
       return c;
@@ -148,7 +173,11 @@ export const Wizard = {
       root.appendChild(nav);
 
       mountScreen(root);
-      root.querySelector("#wiz-cancel").onclick = async () => { if (await confirmModal("Discard this character?", { title: "Discard character", okText: "Discard", danger: true })) Router.go("home"); };
+      this.saveDraft();
+      root.addEventListener("input", () => this.saveDraft());   // after the field's own handler has updated the state
+      root.addEventListener("change", () => this.saveDraft());
+      root.addEventListener("click", () => this.saveDraft());   // a roll or a tap-to-assign that redraws only part of the step
+      root.querySelector("#wiz-cancel").onclick = async () => { if (await confirmModal("Discard this character?", { title: "Discard character", okText: "Discard", danger: true })) { this.clearDraft(); Router.go("home"); } };
     },
     // Small emblem for the current step (decorative).
     stepArt(step) {
@@ -539,6 +568,7 @@ export const Wizard = {
     save() {
       const c = this.build();
       const list = Store.list(); list.push(c); Store.save(list);
+      this.clearDraft();
       Sheet.open(c.id);
       this.forged(c);
     },

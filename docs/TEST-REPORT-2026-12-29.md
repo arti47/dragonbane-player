@@ -69,6 +69,7 @@ Ranked as in Part 1 step 7: lost work first, then play stops, then rules, then c
 | 17 | G4 | 320 px phone | Skill names break mid-word in the roll picker, Skills tab and Mission +5: *Elementalis / m*, *Awarenes / s*. | Polish | `styles.css` tiles | Smaller text or hyphenation in narrow tiles |
 | 18 | K8 | Docs | No list of things to try on a real phone before a release (status bar, autofill, copy / save a file, keyboard timing). | Process | — | Add the list to `docs/` |
 | 19 | K3 | Tests | Fixes have not routinely been proved by undoing them and watching the test fail. | Process | — | Do it for each new fix from now on |
+| 20 | G12 | Long play (found by the old-saves check after the run) | Sessions slow down the longer you play: 17 s → 34 s per bot session in one run, not repeated on the next run (it also climbed on 2026-12-13: 16.6 s → 45.7 s over 20 sessions). | Polish → play stops later | not yet found | Profile a long story (2000 lines): what is redrawn per line |
 
 **Spot problems not given their own row** (each counts under a test above):
 - C2: on the oracle answer, Continue is below the screen edge (row 12).
@@ -159,4 +160,8 @@ Ranked as in Part 1 step 7: lost work first, then play stops, then rules, then c
 
 ## Fixes made
 
-None. Every fix above waits for your answer, one at a time.
+| Finding | Fix | Test (fails with the fix undone?) |
+|---|---|---|
+| 1 · B1 | A new hero starts with their own empty story (Solo); a hero already in the older shared story keeps it; a story that names no hero yet stays with whoever plays it. v123. | `guidefix` 6 checks — 2 failed with the fix undone ✓ |
+| 2 · B2 | A hero being built is kept: same step and rolls after a reload; Build asks *Carry on / Start again*; closing that question changes nothing. The attribute step's own *Re-roll all* button is unchanged (it was there before). v124. | `guidefix` +8 — 5 failed with the fix undone ✓ |
+

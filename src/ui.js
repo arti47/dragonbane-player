@@ -133,7 +133,7 @@ export function showUndoToast(msg, onUndo) {
     t.appendChild(b);
     return t;
   }
-  // Promise<boolean>. opts: { title, okText, cancelText, danger }
+  // Promise<boolean | dismissValue>. opts: { title, okText, cancelText, danger, dismissValue }
 
 export function confirmModal(message, opts) {
     opts = opts || {};
@@ -145,7 +145,9 @@ export function confirmModal(message, opts) {
       const ok = el(`<button class="btn ${opts.danger ? "danger" : "block"}" data-bot="confirm-ok">${esc(opts.okText || "OK")}</button>`);
       let done = false;
       const finish = (v) => { if (done) return; done = true; m.close(); resolve(v); };
-      m.back._onClose = () => finish(false);
+      // ✕ / Escape / the backdrop answer opts.dismissValue (default false = Cancel). A question whose
+      // cancel button does something (e.g. "Start again") passes null, so closing it changes nothing.
+      m.back._onClose = () => finish(opts.dismissValue !== undefined ? opts.dismissValue : false);
       cancel.onclick = () => finish(false);
       ok.onclick = () => finish(true);
       row.append(cancel, ok);

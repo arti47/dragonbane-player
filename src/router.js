@@ -14,6 +14,7 @@ import { Store } from './store.js';
 import { Combat } from './combat.js';
 import { Sync } from './sync.js';
 import { Action } from './action.js';
+import { Wizard } from './wizard.js';
 import { Adventure } from './adventure.js';
 import { Sheet } from './sheet.js';
 import { icon } from './icons.js';
@@ -128,6 +129,7 @@ export const Router = {
       let place = null; try { place = localStorage.getItem("dragonbane.lastPlace"); } catch (_) {}
       const sheetId = place && place.startsWith("sheet:") ? place.slice(6) : null;
       if (sheetId && Store.get(sheetId)) { Sheet.open(sheetId); return; }
+      if (place === "wizard") { this.go("home"); if (Wizard.resume()) return; }   // a hero being built comes back at the same step
       let story = false; try { story = Adventure.hasStory() && Store.list().length > 0; } catch (_) {}
       if (story) { this.go("story"); return; }
       const back = ["adventure", "gm", "party", "rules", "about"].includes(place) && Store.list().length > 0 ? place : null;
