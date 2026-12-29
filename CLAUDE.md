@@ -213,6 +213,8 @@ Built for a storytelling GM with beginner players, each on their own phone in a 
 | `.claude/agents/solo-rpg-playtester.md` | Installed subagent (from play-bots `init`): plays a full session — solo, or a seated table (Mode TABLE: 2–4 players, GM or oracle) through `npx play-bots drive` — and reports where play stalls or confuses (not code correctness). Dev-only. `.playtest/` (its own driver + artifacts, when it builds one) is gitignored. | ✅ installed |
 | `.claude/skills/play-bots/SKILL.md` | Project skill (from play-bots `init`): tells Claude how the bots run here, how to read the report, extend the adapter and update play-bots. | ✅ installed |
 | `docs/PROBLEM-REPORTS.md` | How to read a player's problem report and load its raw save into a spare copy. | ✅ |
+| `docs/game-app-testing-guide.md` | The owner's testing guide (method, 84-test checklist, templates). Run its checklist before big releases. | ✅ |
+| `docs/TEST-REPORT-2026-12-29.md` | The checklist run at v122: 51 pass · 23 fail · 10 can't tell, ranked findings, rules question. Nothing fixed yet. | ✅ |
 | `CLAUDE.md` | This file — canonical spec, kept in sync with code | ✅ active |
 
 *(Update this table's Status column as files are created/changed.)*
@@ -869,6 +871,7 @@ audit's prompts (illustrative only) is in [`docs/audit-2026-06-29-queries.md`](d
 
 | Date | Changes |
 |---|---|
+| 2026-12-29 | **Testing-guide checklist run (no app change).** Owner stopped the coached game and asked for the guide's checklist. Added `docs/game-app-testing-guide.md` and `docs/TEST-REPORT-2026-12-29.md`: a screen sweep (58 screens and dialogs × 390/320 × light/dark), flow scripts (switch hero, reload mid-moment, Escape, win a fight, cross-tab fight) and code reading → 51 pass, 23 fail, 10 can't tell. Top findings: a new hero lands in the last hero's story; the wizard and a pending scene check are lost on reload; the synced story's meta is one whole write; the turn dock covers the Fight tab; heroic abilities can't be used (no WP spend). Fixes wait for the owner, one at a time. |
 | 2026-12-27 | **Surprise me ends with a way on (coached game).** `solo.js`: the Inspiration result calls `api.after(…, "inspire")`; `Adventure.afterAnswer(no, extreme, kind)` gives *What happens? Turn the words into it.* + Continue. Bots: `flows.inspire` sometimes writes it and taps Continue. `adventure` spec +2. SW cache v122. |
 | 2026-12-26 | **Surprise by chance (coached game, owner chose the official rule).** `solo.js`: an oracle 1 or 6 rolls Inspiration words into the answer and the story; `api.after(no, extreme)` → *What extra happens?*. *Look for trouble* → **Surprise me** with an explaining line (`adventure.js`, `library.js`, bot flows, walkthrough). `adventure` spec +4. SW cache v121. |
 | 2026-12-26 | **Oracle answer follow-up (coached game, "fix that").** `solo.js`: the answer card shows the question; `api.after` adds *So what happens?* + Continue (`Adventure.afterAnswer`). Bots: `flows.oracle` sometimes writes the answer and taps Continue. `adventure` spec +3. SW cache v120. |

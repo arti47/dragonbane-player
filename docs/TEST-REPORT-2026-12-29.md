@@ -1,0 +1,162 @@
+# Test report — the game-app testing guide, Part 3 checklist (2026-12-29)
+
+**What was tested and how.** The app at v122, against all 84 tests in [`game-app-testing-guide.md`](game-app-testing-guide.md). Methods:
+- **Screen sweep:** a browser script opened 58 screens and dialogs, at 390×844 and 320×568, in light and dark (232 views), using the New level in Solo mode with the pre-made mage Aodhan. On each view it checked:
+  - `[object`, `undefined`, `NaN`, `null` and HTML entities in the text;
+  - sideways spill;
+  - text boxes under 16 px;
+  - how many buttons are bright red;
+  - duplicate button labels;
+  - `hidden` items that still show;
+  - words split across lines;
+  - words above the first button.
+
+  Every flag was checked by eye on a screenshot.
+- **Flow scripts:**
+  - switch hero by Quick hero, Pre-made, the sheet and the *Playing as* picker;
+  - reload at each pending moment;
+  - Escape on all 11 Story dialogs, then reopen each;
+  - win a fight through the real attack → damage → apply path;
+  - start a fight on the Fight tab and see it on Story;
+  - odd hero and place names.
+- **Code reading** for sync, listeners and the service worker.
+- **The full suite:** 1,013 checks, all green; the quick bots are clean.
+- **Earlier work:** results from the bots, the UX / understanding rounds and our coached game (stopped at core loop 2).
+
+All of this ran headless in Chromium, with no real phone and no real Firebase.
+
+**Summary:** 84 tests. **51 pass, 23 fail, 10 can't tell.** Nothing is changed yet; each fix waits for your answer.
+
+## Translation table (Part 3, top)
+
+| TOR2E example | Here |
+|---|---|
+| Hero, roster | Hero; the Heroes list, the crest strip on the sheet, *Playing as* on Story |
+| Endurance, Hope, Shadow | HP, WP; conditions; death rolls |
+| Attribute TN, Parry | Skill level (base chance ×2 trained), movement, damage bonus, carrying limit |
+| Journey → place → Fellowship Phase | Session → scene → End scene → End session (advancement) |
+| Council, Skill Endeavour, Battle | Fight (initiative cards), rests, journeys (travel a shift, camp, forage) |
+| Oracle, Lore Table, foe suggester | Oracle (Fortune chart), Surprise me (Inspiration 3D20), Dragon/Demon twist, foe maker |
+| Foe, Fell ability | Monsters / NPCs, Ferocity, monster attack tables |
+| Rune, Eye, ✦ | Dragon (1), Demon (20) |
+| Wounded, Dying, Miserable | The six conditions, 0 HP (dying), dead |
+| Chronicle / journal | The Story feed (and the roll log) |
+| Loremaster, table play | GM screen, synced campaign, a phone each |
+| Strider / Moria Mode | Solo mode, Book of Magic, GM automation |
+
+## What failed, ranked
+
+Ranked as in Part 1 step 7: lost work first, then play stops, then rules, then confusing, then polish.
+
+| # | Test | Screen | What a player sees | Severity | Where | Smallest fix |
+|---|---|---|---|---|---|---|
+| 1 | B1 | Heroes → Quick hero / Pre-made, then Story (Solo, no hero picked yet) | The new hero lands **inside the last hero's story** with no question: Heroes offers *Continue adventure — The Old Mill* to a hero who was never there, and their rolls are written into it. | Lost / mixed progress | `adventure.js` `scope()` falls back to one shared story when no hero is linked | A new hero starts with no story (or gets the *Who is in this story?* question) |
+| 2 | B2 | New hero wizard | Reloading mid-way loses the hero being built, and the attributes can be rolled again. | Lost work | `wizard.js` keeps state in memory only | Keep the wizard's state until the hero is saved |
+| 3 | B2 · B4 | New scene → oracle check result | Reload before **Keep going**: the oracle's *No* and its Inspiration words are never written; the scene carries on with the expectation as its **Now:** line, as if the answer were yes. | Lost result | `adventure.js` `sceneCheck` writes only after Keep going | Write the check line when it is rolled |
+| 4 | H3 | Synced campaign, two phones | Quests, people, places, clock and scenes are saved as one whole object, so two phones changing them at once keep only the last change. | Lost work (can't be seen in one-device tests) | `adventure.js` `write`: `meta.set(...)` | Write only the changed part, or use a transaction |
+| 5 | G1 · D5 · A3 | Fight tab, Solo on one device, New level | The docked **Your turn** card covers the tracker (at 320×568 the whole screen, at 390 the turn order and focus card). It is a third copy of the turn actions (Attack · Cast · Move · Dash · Help/Rally · Something else) beside the fight card's Attack · Cast · Move · Other, so the Fight tab shows **Next turn** twice. | Play hard to follow | `table.js` `renderTurn` (hidden on Story, not on Fight) | Hide the dock on the Fight tab too; one set of turn actions (`Combat.turnActions`) |
+| 6 | D7 · E4 | Hero sheet → Abilities | Heroic abilities with a WP cost (e.g. Berserker, Massive Blow, Defensive) have no **Use** button: nothing spends the WP or reminds you at the moment. Only Veteran and Lightning Fast are wired into the fight. | Rule not applied | `sheet.js` ability rows are text only | A **Use (n WP)** button that spends the WP and writes a story line |
+| 7 | E6 | Rest picker | **Round rest** is offered at full WP (and stretch at full HP/WP). Taking it writes *+0 WP (rolled 1, already at full)* and uses up that shift's round rest. | Wasted allowance | `action.js` / `adventure.js` rest pickers | Say *"WP already full — this would use your round rest for nothing"* before it is spent |
+| 8 | B6 | End-of-session advancement | A skill reaching 18 owes a free heroic ability, but this is shown only in that dialog. Close it and nothing reminds you; the way back is the Edit layer's **Gain ability**. | Owed thing lost | `sheet.js` `rollAdvancement` | Keep an *"owed: 1 heroic ability"* note on the sheet until it is taken |
+| 9 | G7 | Story → *Playing as* another hero → *Who is in this story?* | ✕, Escape or tapping outside counts as **Own story** and opens a new empty story for that hero. It should cancel. | Confusing | `adventure.js` `setHero` (`confirmModal` resolves false on close) | Dismiss = stay as you were |
+| 10 | G5 | New scene | *Also make it a quest* and *Ask the oracle: does it go as I expect?* show (ticked) while their boxes are empty: `.adv-check { display: flex }` beats `hidden`. | Confusing | `styles.css` `.adv-check`; `adventure.js` | `.adv-check[hidden] { display: none }` |
+| 11 | G5 | Book → search | Glossary rows that don't match the search still show: `.rl-gloss > .rl-row { display: grid }` beats `hidden`. | Confusing | `styles.css` | `[hidden]` rule for `.rl-row` |
+| 12 | G3 · C2 | Several dialogs | More than one bright button: **Journey** (Travel one shift, Roll Bushcraft, Forage, Hunt); the **oracle answer** (Ask stays bright and Continue is below the screen edge); **Surprise me** (Roll Phrase + Continue); the **wizard** (Roll attributes + Next); the **fight card** (Attack + End turn). | Confusing | various | One bright button per moment; after an answer, Continue becomes the bright one and scrolls into view |
+| 13 | F1 | Tabs and titles | One thing has two names: *Story* tab / *Adventure* title and switch; *Fight* tab / *Combat tracker*; *Book* tab / *Rules*; *Surprise me* / *Inspiration* / *Roll Phrase (3D20)*. | Confusing | `router.js`, titles | One name each (your choice) |
+| 14 | F2 | New scene; Fight tab; Story with a scene | Two 💡 buttons with no words (which box does each fill?); **Next turn** ×2 on the Fight tab; **End scene** ×2 (scene card and prompt bar). | Confusing | `adventure.js`, `table.js` | Name the 💡 buttons (*Idea for the place* / *Idea for what's going on*); remove the duplicates |
+| 15 | F8 | Dialogs | More than 25 words before the first button: scene check 43, roll result 36, Surprise me 38, End scene 37, problem report 34, Quests 29. | Confusing | various | Shorter lead lines; fold the rest under *Why?* |
+| 16 | B5 · G9 · D4 | From our coached game (still open) | (a) The level question let a newcomer end up on Veteran. (b) The prompt bar's chips (Try something · Ask · Surprise me · Twist…) don't say what each is for. (c) The tour's practice roll starts a session and story before any scene. (d) An old shared story showed when Solo mode was off. | Confusing | `onboard.js`, `adventure.js` | Recommend New for newcomers; a second line on chips at New level; the tour's roll outside the story |
+| 17 | G4 | 320 px phone | Skill names break mid-word in the roll picker, Skills tab and Mission +5: *Elementalis / m*, *Awarenes / s*. | Polish | `styles.css` tiles | Smaller text or hyphenation in narrow tiles |
+| 18 | K8 | Docs | No list of things to try on a real phone before a release (status bar, autofill, copy / save a file, keyboard timing). | Process | — | Add the list to `docs/` |
+| 19 | K3 | Tests | Fixes have not routinely been proved by undoing them and watching the test fail. | Process | — | Do it for each new fix from now on |
+
+**Spot problems not given their own row** (each counts under a test above):
+- C2: on the oracle answer, Continue is below the screen edge (row 12).
+- D5: End scene appears twice (row 14).
+- A3: the turn actions exist in a third copy (row 5).
+
+## Can't tell from here
+
+| Test | What would settle it |
+|---|---|
+| H1 every write allowed by the real server rules | The stand-in Firebase enforces `database.rules.json` as written; whether the latest rules are **deployed** can only be seen on the real server (redeploy after pulling). |
+| H2 a GM hand-out applies exactly once | Two real phones: hand out damage, reload and reconnect the player's phone. |
+| B7 deleting really deletes everywhere | A synced campaign on two real devices: delete a hero, sign in on the other. |
+| G2 / G10 status bar, autofill, pinch, swipe, hold-to-repeat | A real phone (no zoom is turned off on purpose; the 16 px rule keeps iPhone from zooming). |
+| E8 tables against the printed page | The fear D8, journey mishaps D12, hunting D6, Inspiration D20, oracle chart and Demon tables came through NotebookLM, not from page images. See Rules questions. |
+| G6 / G8 a dialog over a dialog; core actions keep their place | Not exercised beyond the bots; one pass opening every dialog from inside each other dialog. |
+| E9 a rules source asked one question at a time | Past NotebookLM audits are not on record per question. |
+| J2 a first fight every starting hero survives | A simulation of each pre-made / Quick hero against the practice goblin scout. |
+| F10 newcomers reading the new screens | The scene routine, *So what happens?* after a roll, the oracle and Surprise me follow-ups came after the last readers (v110). Two fresh readers on those screens would settle it. |
+
+## What passed
+
+- **A · A session can be played**
+  - A1: bots play whole campaigns, and so did our game.
+  - A2: a fight started on Story shows on the Fight tab, and the other way round.
+  - A5: ways out exist (dying → Death roll, dead → make a new hero, no WP → Power from the Body, over-encumbered → Roll STR).
+  - A6: scenes and fights start again cleanly.
+  - A7: killing the last foe ends the fight with a summary card.
+  - A4: a process point, not checkable afterwards.
+- **B · What the app remembers**
+  - B3: no state is written back after a reset; the bots run many sessions in a row.
+  - B8: a fresh install makes no blank heroes.
+- **C · Order and timing**
+  - C1: the roll dialog, the story line and the log agree.
+  - C2: the newest story line is in view above the prompt bar after six rolls.
+  - C3: the last result of a fight or session is still shown.
+  - C4: whose turn it is is always named.
+  - C5 / C6: once-per-shift and once-per-round flags reset (rules bots).
+  - C7: no delayed prompt fires for another hero.
+  - C8: Escape closes all 11 Story dialogs without writing anything, and each opens again.
+  - C9: the ghost-tap guard.
+- **D · Guiding a newcomer**
+  - D1 / D2: the Story feed does the steps, and the levels change what is shown.
+  - D3: *So what happens?* follows the newest roll.
+  - D6: the app never marks a quest done for you.
+  - D8: sparks beside each box.
+  - D9: warnings carry their way out.
+- **E · Rules**
+  - E2: conditions and armor banes are applied, not only shown.
+  - E3: every roll goes through one `Roller`.
+  - E5: spot checks.
+  - E7: the §7C audits against the notebook.
+  - E10: the rules referee caught 8 of 9 planted bugs (the miss was an untried AGL 10–12 band).
+  - E1: not checked exhaustively; spot checks only.
+- **F · Words**
+  - F3: results say what they mean.
+  - F4: names with quotes, apostrophes and `<b>` come out right.
+  - F5: no flavour lines invent scenery.
+  - F6: no `[object` / `undefined` / `NaN` / `null` / entities on 232 views.
+  - F7: the walkthrough reached every item.
+  - F9: no dialog repeats its screen.
+- **G · Layout and the device**
+  - G2: every text box is ≥ 16 px.
+  - G11: the service worker is network-first for every file.
+  - G12: a 3.5 s first load with compression.
+  - (G1 fails on the turn card, row 5, though no view scrolls sideways; the spell deck's swipe is by design.)
+- **H · Several players**
+  - H4: dice choices and views stay on each phone.
+  - H5: no two modules listen on the same path, so `off()` removes only their own.
+  - H6: each fight has an id.
+- **J · Content**
+  - J1: the generators are the official random tables by design.
+  - J3: every kin, profession, spell, monster and NPC is reachable.
+  - J4: the rules table lists its 8 unchecked rules with reasons.
+  - J5: rests say what was actually healed.
+- **K · How to test**
+  - K1: a person has played.
+  - K2: the specs press controls.
+  - K4: no test waits on a dialog.
+  - K5: measurements settle first.
+  - K6 / K7: process points.
+
+## Rules questions for the owner
+
+> **Q1.** *What the app does:* uses tables read through NotebookLM: fear (D8), journey mishaps (D12), hunting (D6), the Inspiration table (D20 × 3), the Fortune chart, Demon fumbles (D6), leaving the site (D6).
+> *What the guide warns:* AI readings of tables can come back "too neat".
+> *Question:* can you send a photo of each printed table (or the page numbers), so I can check every row against the page?
+
+## Fixes made
+
+None. Every fix above waits for your answer, one at a time.
