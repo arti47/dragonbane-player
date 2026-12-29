@@ -73,5 +73,32 @@ module.exports = {
     await e2(() => document.querySelector("[data-bot=quick-hero]").click()); await w2(600);
     t.ok("Quick hero makes a hero and leaves no draft", !(await e2(() => localStorage.getItem("dragonbane.wizardDraft"))) && !!(await e2(() => document.querySelector("[data-bot=hero-stats]"))));
     await p2.close();
+
+    // 3 · The scene check's answer is written at once: a reload before Keep going keeps it.
+    const p3 = await newPage({ soloMode: true, level: "beginner" }, { width: 390, height: 844 });
+    await p3.addInitScript(() => { if (!localStorage.getItem("__gf")) { localStorage.setItem("__gf", "1"); localStorage.setItem("dragonbane.editMode", "0"); localStorage.setItem("dragonbane.coach", "done"); localStorage.setItem("dragonbane.onboardStep", "done"); } });
+    await p3.goto(baseURL + "/index.html", { waitUntil: "networkidle" }); await p3.waitForTimeout(300);
+    const e3 = (f, a) => p3.evaluate(f, a), w3 = (ms) => p3.waitForTimeout(ms);
+    await e3(() => window.__go("home")); await w3(300);
+    await e3(() => document.querySelector("[data-bot=use-pregen]").click()); await w3(250);
+    await e3(() => [...document.querySelectorAll("[data-bot=pregen-card]")].find((c) => /Aodhan/.test(c.dataset.botName || c.textContent)).click()); await w3(500);
+    await e3(() => window.__go("adventure")); await w3(350);
+    await e3(() => document.querySelector(".ab-chip[data-act='scene']").click()); await w3(300);
+    await e3(async () => {
+      const { Dice } = await import("/src/core.js"); const d = Dice.d; Dice.d = (n) => (n === 6 ? 2 : d.call(Dice, n));
+      const set = (sel, v) => { const x = document.querySelector(sel); x.value = v; x.dispatchEvent(new Event("input", { bubbles: true })); };
+      set("#adv-place", "The Ruined Tower"); set("#adv-expect", "Sneaking up the stairs unseen");
+      document.querySelector("#adv-scene-go").click(); Dice.d = d;
+    });
+    await w3(500);
+    t.ok("the oracle answers No (rolled 2)", (await e3(() => document.querySelector("[data-bot=scene-check-result]")?.dataset.botRoll)) === "2");
+    await p3.reload({ waitUntil: "networkidle" }); await w3(500);
+    await e3(() => window.__go("adventure")); await w3(400);
+    const feed3 = await e3(() => document.querySelector(".adv-feed")?.textContent.replace(/\s+/g, " ") || "");
+    t.ok("after a reload the oracle's No is in the story", /Does it go as expected\? → No/.test(feed3));
+    t.ok("…with the words to change the scene", /Oracle · 1D6 2 · \S/.test(feed3));
+    t.ok("the expectation is no longer shown as Now:", !(await e3(() => /Now:/.test(document.querySelector("[data-bot=scene-now]")?.textContent || ""))));
+    t.ok("the scene card asks where the hero is now", /So where is [^?]*Aodhan[^?]* now\?/.test(await e3(() => document.querySelector("[data-bot=scene-now-edit]")?.textContent || "")));
+    await p3.close();
   },
 };

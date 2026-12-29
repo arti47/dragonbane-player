@@ -250,7 +250,7 @@ export const Adventure = {
   heroName() { const h = this.hero(); return h ? h.identity.name : "your hero"; },
   async momentDialog() {
     const st = this.load(); const sc = this.scene(st); if (!sc) return;
-    const v = await promptModal(`Where is ${this.heroName()} now, and what is happening?`, { title: "Where are you now?", defaultValue: sc.moment || "", placeholder: "e.g. Crouched by the tower gate, watching two guards", okText: "Save" });
+    const v = await promptModal(`Where is ${this.heroName()} now, and what is happening?`, { title: "Where are you now?", defaultValue: sc.moment || sc.expect || "", placeholder: "e.g. Crouched by the tower gate, watching two guards", okText: "Save" });
     if (v !== null) this.setMoment(v);
   },
   // The guided scene check: the official oracle (Even odds, 1D6) answers "does it go as you expect?".
@@ -265,19 +265,24 @@ export const Adventure = {
     const pick = () => insp.find((x) => x.d20 === Dice.d(20)) || insp[0];
     const words = n <= 3 || n === 6 ? `${pick().action} · ${pick().attribute} · ${pick().thing}` : "";
     const say = { 1: "No — and worse. Something works against you.", 2: "Not quite — something is different.", 3: "Not quite — something is different.", 4: "Yes — it goes as you expect.", 5: "Yes — it goes as you expect.", 6: "Yes — and better. Something works in your favour." }[n];
+    // The answer is written into the story at once (a reload before Keep going must not lose it).
+    // When it doesn't go as expected, the expectation stops being the Now: line until you say what you see.
+    const asExpected = n === 4 || n === 5;
+    sc.expect = sc.expect || sc.moment || "";
+    if (!asExpected) sc.moment = "";
+    this.write(st, [{ kind: "oracle", sceneId: sc.id, text: `Does it go as expected? → ${row.yesNo}`, mech: `Oracle · 1D6 ${n}${words ? " · " + words : ""}` }]);
     const m = modal("Does it go as you expect?");
     m.body.appendChild(el(`<div class="scene-check" data-bot="scene-check-result" data-bot-roll="${n}" data-bot-answer="${esc(row.yesNo)}"><span class="sc-die">${n}</span><div><b>${esc(row.yesNo)}</b><p>${esc(say)}</p>${words ? `<p class="sc-words">Use these words to say how: <b>${esc(words)}</b></p>` : ""}</div></div>`));
     m.body.appendChild(el(`<p class="stat-line u-mt2">Oracle, even odds: 1D6 → ${n}. A 1 or 6 is an extreme answer.</p>`));
     m.body.appendChild(el(`<label class="stat-line u-mt2" for="adv-moment">So where is ${esc(this.heroName())} now, and what is happening?</label>`));
     const box = el(`<textarea id="adv-moment" data-bot="scene-moment" rows="2" class="u-w100-mt1" placeholder="Say what you see — change it if the answer was no"></textarea>`);
-    box.value = sc.moment || ""; m.body.appendChild(box);
+    box.value = sc.moment || sc.expect || ""; m.body.appendChild(box);
     const go = el(`<button class="btn block u-mt3" data-bot="scene-moment-go">Keep going</button>`);
     go.onclick = () => {
       const st2 = this.load(); const sc2 = this.scene(st2); if (!sc2) { m.close(); return; }
-      const adds = [{ kind: "oracle", sceneId: sc2.id, text: `Does it go as expected? → ${row.yesNo}`, mech: `Oracle · 1D6 ${n}${words ? " · " + words : ""}` }];
       const v = box.value.trim();
-      if (v && v !== sc2.moment) { sc2.moment = v; adds.push({ kind: "note", sceneId: sc2.id, text: v, mech: "Where you are now" }); }
-      this.write(st2, adds); m.close();
+      if (v && v !== sc2.moment) { sc2.moment = v; this.write(st2, [{ kind: "note", sceneId: sc2.id, text: v, mech: "Where you are now" }]); }
+      m.close();
     };
     m.body.appendChild(go);
   },
@@ -870,7 +875,7 @@ export const Adventure = {
     if (isQuest) box.appendChild(el(`<p class="as-quest-note" data-bot="scene-quest-note">${icon("thread", "ic")} Also your quest — it stays open when this scene ends.</p>`));
     if (this.canRun() || sc.moment) {
       const now = el(`<div class="as-now" data-bot="scene-now" data-bot-moment="${esc(sc.moment || "")}">${sc.moment ? `<p><b>Now:</b> ${esc(sc.moment)}</p>` : ""}</div>`);
-      if (this.canRun()) { const b = el(`<button type="button" class="btn ghost as-now-btn" data-bot="scene-now-edit">${icon("compass", "ic")} ${sc.moment ? "Where are you now?" : `Where is ${esc(this.heroName())}? Say it`}</button>`); b.onclick = () => this.momentDialog(); now.appendChild(b); }
+      if (this.canRun()) { const b = el(`<button type="button" class="btn ghost as-now-btn" data-bot="scene-now-edit">${icon("compass", "ic")} ${sc.moment ? "Where are you now?" : sc.expect ? `So where is ${esc(this.heroName())} now? Say it` : `Where is ${esc(this.heroName())}? Say it`}</button>`); b.onclick = () => this.momentDialog(); now.appendChild(b); }
       box.appendChild(now);
     }
     if (sc.hook && !isQuest) {
