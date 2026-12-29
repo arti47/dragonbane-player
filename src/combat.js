@@ -159,6 +159,7 @@ export const Combat = {
       ];
       if (has("Veteran") && cb.init != null) items.push(["♻ Veteran · 1 WP", "Keep last round's card", () => this.useVeteran(cb.id)]);
       if (has("Lightning Fast") && cb.init != null) items.push(["⚡ Lightning Fast · 2 WP", "Draw a second card, keep one", () => this.useLightningFast(cb.id)]);
+      (h.abilities || []).filter((a) => Sheet.usable(a)).forEach((a) => items.push([`✦ ${a.name} · ${a.wp} WP`, (h.state.wp || 0) < a.wp ? `Needs ${a.wp} WP` : "Spend the WP, then apply its effect", () => Sheet.useAbility(h.id, a.name)]));
       if (cb.init != null) items.push(["⇅ Wait / swap", "Trade initiative cards", () => this.swapInit(cb.id)]);
       items.push(["↗ Open sheet", "", () => Sheet.open(h.id)]);
       this.pick(`${h.identity.name} — other actions`, items);

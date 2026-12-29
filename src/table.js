@@ -247,9 +247,10 @@ export const Table = {
     const { s, cur, isMine, myCbs } = this.myCombatant();
     d.innerHTML = "";
     if (!s) { d.hidden = true; return; }
-    // The Story feed's fight card already shows your turn (Attack · Cast · Move · Other · End turn):
-    // a second turn card docked on top of it would cover its buttons.
-    if (($("#screen") || {}).dataset?.route === "adventure") { d.hidden = true; document.documentElement.style.setProperty("--dock-h", "0px"); return; }
+    // The Story feed's fight card and the Fight tracker already show your turn (Attack · Cast · Move ·
+    // Other · End turn, and Parry / Dodge on the hero's card): a second turn card docked on top of
+    // them would cover their buttons. It shows on the other tabs, to bring you back to your turn.
+    if (["adventure", "party"].includes(($("#screen") || {}).dataset?.route)) { d.hidden = true; document.documentElement.style.setProperty("--dock-h", "0px"); return; }
     if (isMine) {
       const c = Store.get(cur.charId); if (!c) { d.hidden = true; return; }
       const key = `${s.round}:${cur.id}`;

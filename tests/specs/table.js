@@ -74,6 +74,9 @@ module.exports = {
     // Put the hero first in the order so it's their turn.
     await page.evaluate(async () => { const { Combat } = await import("/src/combat.js"); const st = Combat.load(); st.combatants.forEach((c) => { c.init = c.kind === "hero" ? 1 : 5; c.done = false; }); Combat.save(st); Combat.rerender(); });
     await page.waitForTimeout(200);
+    // On the Fight tab the hero's own card has the turn (no dock over it); elsewhere the dock brings you back.
+    t.ok("turn: no docked card over the Fight tracker (the hero's card has End turn)", await page.evaluate(() => { const d = document.querySelector("#turn-dock"); return (!d || d.hidden) && !!document.querySelector(".end-turn, .turn-acts"); }));
+    await nav("home"); await page.waitForTimeout(200);
     const tc = await page.evaluate(() => { const d = document.querySelector("#turn-dock"); return { shown: d && !d.hidden, title: d ? d.querySelector(".tc-title")?.textContent : "", acts: d ? d.querySelectorAll(".tc-act").length : 0, tips: d ? d.querySelectorAll(".tc-act small").length : 0 }; });
     t.ok(`turn: 'Your turn' card (${tc.title})`, tc.shown && /Your turn/.test(tc.title));
     t.eq("turn: six actions, each explained (beginner)", `${tc.acts}/${tc.tips}`, "6/6");
@@ -82,6 +85,7 @@ module.exports = {
     const after = await page.evaluate(() => ({ done: JSON.parse(localStorage.getItem("dragonbane.combat")).combatants.find((c) => c.kind === "hero").done, card: !!document.querySelector("#turn-dock .turn-card") }));
     t.ok("turn: End my turn marks the hero done and hides the card", after.done && !after.card);
 
+    await nav("party"); await page.waitForTimeout(200);
     // Foe HP as bands for a non-GM viewer.
     const bands = await page.evaluate(async () => {
       const { Sync } = await import("/src/sync.js"); const { Combat } = await import("/src/combat.js");

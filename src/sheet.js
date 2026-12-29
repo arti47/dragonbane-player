@@ -5,6 +5,7 @@ import { Table } from './table.js';
 import { DOLL, SHIELD_BG, abilityGlyph, coinStack, crest, emblem, footTrack, illo, itemGlyph, laurel, mantling, mottoScroll, rankStars, setRing, slotSquares, vitalRings } from './graphics.js';
 import { $, CORE_SCHOOLS, DB, Dice, MAGICX, el, esc, gloss, glossHtml, helpBox, uid } from './core.js';
 import { confirmModal, modal, promptModal, showToast, showUndoToast, focusScreen } from './ui.js';
+import { Adventure } from './adventure.js';
 import { Calc, classifyItem, heroicReqMet, normName, resolveArmorItem, resolveEquippedWeapons, resolveHelmetItem } from './rules.js';
 import { applyFearResult, applyInvoluntaryConditionTo, damageHero, effHpMax, effWpMax, encLimit, encUsed, isConcentration, isSummonSpell, isTrackableSpell, lightDieFor, normalizeInventory } from './derived.js';
 import { Magic, Settings } from './settings.js';
@@ -32,6 +33,22 @@ export const Sheet = {
     // Point the sheet's actions (rest, advancement, mission marks) at a hero
     // without showing the sheet — the Adventure feed uses this so play stays on the feed.
     use(id) { this.id = id; },
+    // Abilities the app already spends WP for at the right moment (fight cards, pushing).
+    AUTO_ABILITIES: ["Veteran", "Lightning Fast", "Sole Survivor"],
+    usable(a) { return a && typeof a.wp === "number" && a.wp > 0 && !this.AUTO_ABILITIES.includes(a.name); },
+    // Use a heroic / kin ability with a WP cost: spend the WP and write it into the story.
+    // The effect itself is the player's to apply (the rules text is shown with the button).
+    useAbility(id, name) {
+      const c = Store.get(id); if (!c) return false;
+      const a = (c.abilities || []).find((x) => x.name === name); if (!this.usable(a)) return false;
+      if ((c.state.wp || 0) < a.wp) { showToast(`Not enough WP for ${a.name} (needs ${a.wp}, you have ${c.state.wp || 0}).`, "warn"); return false; }
+      Store.update(id, (ch) => { ch.state.wp = Math.max(0, (ch.state.wp || 0) - a.wp); });
+      Adventure._quiet[id] = Date.now() + 2500;   // the ability line says it; no separate "WP down" line
+      try { window.dispatchEvent(new CustomEvent("adv:line", { detail: { kind: "adv", hero: id, text: `${c.identity.name} uses ${a.name}.`, mech: `${a.name} · −${a.wp} WP` } })); } catch (_) {}
+      showToast(`${a.name}: −${a.wp} WP. Apply its effect now.`, "success");
+      if (this.id === id) this.render();
+      return true;
+    },
     mutate(fn) {
       const c = Store.get(this.id);
       const inPartyCamp = typeof Sync !== "undefined" && Sync.enabled && Sync.campaign;
@@ -1134,7 +1151,8 @@ export const Sheet = {
       skPanel.appendChild(advRow); skPanel.appendChild(advMore); panes.skills.appendChild(skPanel);
 
       // Abilities
-      const abPanel = el(`<div class="panel"><h3>Abilities</h3>${c.abilities.map((x) => `<details class="ab-row" data-rule="ability:${esc(x.name)}"><summary>${x.source === "kin" ? emblem("kin", c.identity.kin, "emb ab-glyph") : abilityGlyph(x)}<b>${esc(x.name)}</b><span class="tag">${x.source === "kin" ? "Kin" : "Heroic"}</span>${x.wp == null ? "" : `<span class="wp-gem" title="Costs ${x.wp} WP">${x.wp}</span>`}</summary><p class="stat-line">${esc(x.text || "")}</p></details>`).join("") || '<p class="stat-line">—</p>'}</div>`);
+      const abPanel = el(`<div class="panel"><h3>Abilities</h3>${c.abilities.map((x) => `<details class="ab-row" data-rule="ability:${esc(x.name)}"><summary>${x.source === "kin" ? emblem("kin", c.identity.kin, "emb ab-glyph") : abilityGlyph(x)}<b>${esc(x.name)}</b><span class="tag">${x.source === "kin" ? "Kin" : "Heroic"}</span>${x.wp == null ? "" : `<span class="wp-gem" title="Costs ${x.wp} WP">${x.wp}</span>`}</summary><p class="stat-line">${esc(x.text || "")}</p>${this.usable(x) ? `<button type="button" class="btn secondary ab-use" data-bot="use-ability" data-ab="${esc(x.name)}"${(c.state.wp || 0) < x.wp ? ` disabled title="Needs ${x.wp} WP"` : ""}>Use · ${x.wp} WP</button>` : ""}</details>`).join("") || '<p class="stat-line">—</p>'}</div>`);
+      abPanel.querySelectorAll(".ab-use").forEach((b) => { b.onclick = () => this.useAbility(c.id, b.dataset.ab); });
       panes.overview.appendChild(abPanel);
       { const gmp = panes.overview.querySelector(":scope > .gm-auto"); if (gmp) panes.overview.appendChild(gmp); } // closed GM disclosure goes last
 

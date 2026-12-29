@@ -38,6 +38,27 @@ module.exports = {
     t.ok("the first hero's story is still theirs", /The Old Mill/.test(await place()));
     await page.reload({ waitUntil: "networkidle" }); await wait(400); await go("adventure");
     t.ok("…and after a reload", /The Old Mill/.test(await place()));
+    // 6 · A heroic ability with a WP cost has a Use button: it spends the WP and the story says so.
+    await pregen("Makander");
+    const mk = await ev(async () => { const { Store } = await import("/src/store.js"); const h = Store.list().find((x) => /Makander/.test(x.identity.name)); Store.update(h.id, (c) => { c.abilities.push({ name: "Berserker", wp: 3, source: "heroic", text: "Go berserk." }); c.state.wp = Math.min(c.state.wp, 10); }); return { id: h.id, wp: Store.get(h.id).state.wp }; });
+    await ev(async (id) => { const { Sheet } = await import("/src/sheet.js"); Sheet.open(id); }, mk.id); await wait(400);
+    const useBtn = () => ev(() => { const b = [...document.querySelectorAll("[data-bot=use-ability]")].find((x) => x.dataset.ab === "Berserker"); return b ? { text: b.textContent.trim(), dis: b.disabled } : null; });
+    t.eq("the sheet's Berserker row has a Use · 3 WP button", (await useBtn()) && (await useBtn()).text, "Use · 3 WP");
+    await ev(() => { const b = [...document.querySelectorAll("[data-bot=use-ability]")].find((x) => x.dataset.ab === "Berserker"); b.closest("details").open = true; b.click(); }); await wait(500);
+    t.eq("using it spends 3 WP", await ev(async (id) => { const { Store } = await import("/src/store.js"); return Store.get(id).state.wp; }, mk.id), mk.wp - 3);
+    t.ok("…and the story says so", await ev(async () => { const { Adventure } = await import("/src/adventure.js"); return Adventure.load().entries.some((e) => /uses Berserker/.test(e.text) && /−3 WP/.test(e.mech || "")); }));
+    await ev(async (id) => { const { Store } = await import("/src/store.js"); const { Sheet } = await import("/src/sheet.js"); Store.update(id, (c) => { c.state.wp = 2; }); Sheet.open(id); }, mk.id); await wait(400);
+    t.ok("with too little WP the button is greyed out", (await useBtn()).dis === true);
+    t.ok("Veteran / Lightning Fast keep their own fight buttons (no second Use)", await ev(async () => { const { Sheet } = await import("/src/sheet.js"); return !Sheet.usable({ name: "Veteran", wp: 1 }) && !Sheet.usable({ name: "Lightning Fast", wp: 2 }) && Sheet.usable({ name: "Massive Blow", wp: 3 }); }));
+    // In a fight, the hero's Other menu offers it too.
+    await ev(async (id) => { const { Store } = await import("/src/store.js"); const { Combat } = await import("/src/combat.js"); Store.update(id, (c) => { c.state.wp = 8; }); const h = Store.get(id); Combat.save({ round: 1, combatants: [{ id: "hm", name: h.identity.name, kind: "hero", charId: id, init: 1, done: false, hp: h.state.hp, maxHp: h.state.hp, armor: 0 }, { id: "fg", name: "Goblin", kind: "npc", init: 2, done: false, hp: 5, maxHp: 5, armor: 0 }] }); }, mk.id);
+    await go("party"); await wait(300);
+    await ev(() => document.querySelector("[data-bot=turn-other]").click()); await wait(300);
+    t.ok("the fight's Other menu offers Berserker · 3 WP", await ev(() => [...document.querySelectorAll("[data-bot=pick-row]")].some((r) => /Berserker · 3 WP/.test(r.textContent))));
+    await ev(() => [...document.querySelectorAll("[data-bot=pick-row]")].find((r) => /Berserker/.test(r.textContent)).click()); await wait(400);
+    t.eq("…and using it there spends the WP", await ev(async (id) => { const { Store } = await import("/src/store.js"); return Store.get(id).state.wp; }, mk.id), 5);
+    await closeAll();
+
     await page.close();
 
     // 2 · A hero being built survives a reload: same step, same rolls (they can't be re-rolled).
