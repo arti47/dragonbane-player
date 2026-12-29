@@ -172,4 +172,5 @@ Ranked as in Part 1 step 7: lost work first, then play stops, then rules, then c
 | 8 · B6 | A skill reaching 18 (end of session, teacher or library) keeps *★ Owed: 1 free heroic ability (Swords reached 18) — Choose now* on the hero card until an ability is chosen; it survives a reload. v129. | `guidefix` 4 checks — 2 failed with the fix undone |
 | 9 · G7 | Closing *Who is in this story?* (✕, Escape, outside) changes nothing: same hero, same story, no new story for the other hero. v130. | `guidefix` 5 checks — 3 failed with the fix undone |
 | 10 · G5 | New scene's *Also make it a quest* and *Ask the oracle* boxes show only once their text box has text (`.adv-check[hidden]`). v131. | `guidefix` 3 checks — 2 failed with the fix undone |
+| 11 · G5 | Book search hides glossary words that don't match (`.rl-gloss > .rl-row[hidden]`). v132. | `guidefix` 1 check — failed with the fix undone |
 

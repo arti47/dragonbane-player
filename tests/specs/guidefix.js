@@ -122,6 +122,13 @@ module.exports = {
     t.ok("after typing, both show", (await shown10("scene-quest")) && (await shown10("scene-check")));
     await closeAll();
 
+    // 11 · Book search hides glossary words that don't match.
+    await go("rules"); await wait(300);
+    await page.fill("#rules-search", "boon"); await wait(500);
+    const gl = await ev(() => [...document.querySelectorAll(".rl-gloss > .rl-row")].filter((r) => r.getClientRects().length > 0).map((r) => r.querySelector("dt").textContent));
+    t.ok(`search 'boon': only matching glossary words show (${gl.join(", ")})`, gl.length > 0 && gl.length < 16 && gl.includes("Boon") && !gl.some((w) => /^HP$|^WP$/.test(w.trim())));
+    await page.fill("#rules-search", ""); await wait(300);
+
     await page.close();
 
     // 2 · A hero being built survives a reload: same step, same rolls (they can't be re-rolled).

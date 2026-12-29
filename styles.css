@@ -1632,6 +1632,7 @@ img.hc-mono { width: 46px; height: 54px; margin: 5px 5px 0; }
 .rl-gloss { display: flex; flex-direction: column; gap: 0; }
 .rl-gloss > .rl-row { display: grid; grid-template-columns: 8.5em minmax(0, 1fr); gap: 10px; padding: 6px 0; border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent); }
 .rl-gloss > .rl-row:last-child { border-bottom: 0; }
+.rl-gloss > .rl-row[hidden] { display: none; }
 @media (max-width: 400px) { .rl-dl { grid-template-columns: 1fr; gap: 0 0; } .rl-dl dd { margin-bottom: 6px; } .rl-gloss > .rl-row { grid-template-columns: 1fr; gap: 0; } }
 
 /* Heroic abilities: filter + A–Z */
