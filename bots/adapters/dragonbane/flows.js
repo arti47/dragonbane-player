@@ -282,6 +282,8 @@ async function rest(ctx, bot, kind) {
   if (!pickK) { const free = []; for (const k of ["round", "stretch"]) { const b = await S.read(`rest-${k}`); if (b && !b.disabled) free.push(k); } pickK = r.pick(free) || "shift"; }
   const vBefore = await S.read("hero-vitals");
   await S.tap(`rest-${pickK}`); await wait(ctx, 150);
+  // A rest that would heal nothing asks first: the bot rests anyway.
+  if (await S.waitFor("confirm-ok", null, 300)) { await S.tap("confirm-ok"); await wait(ctx, 150); }
   if (pickK === "stretch") {
     if (await S.waitFor("stretch-go", null, 800)) {
       if (r.chance(0.3)) await S.check("stretch-assist", true);

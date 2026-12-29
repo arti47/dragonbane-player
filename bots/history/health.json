@@ -130,5 +130,41 @@
   "heapMB": 4.2,
   "storageKB": 133,
   "fails": 0
+ },
+ {
+  "at": "2026-12-29",
+  "loadMs": 3659,
+  "fcp": 1520,
+  "bytes": 575424,
+  "requests": 46,
+  "sessions": 20,
+  "msPerSession": 20881,
+  "heapMB": 4.5,
+  "storageKB": 147,
+  "fails": 1
+ },
+ {
+  "at": "2026-12-29",
+  "loadMs": 3639,
+  "fcp": 1512,
+  "bytes": 575424,
+  "requests": 46,
+  "sessions": 20,
+  "msPerSession": 21702,
+  "heapMB": 4.5,
+  "storageKB": 151,
+  "fails": 1
+ },
+ {
+  "at": "2026-12-29",
+  "loadMs": 3630,
+  "fcp": 1516,
+  "bytes": 575424,
+  "requests": 46,
+  "sessions": 20,
+  "msPerSession": 25060,
+  "heapMB": 4.4,
+  "storageKB": 157,
+  "fails": 0
  }
 ]

@@ -59,6 +59,24 @@ module.exports = {
     t.eq("…and using it there spends the WP", await ev(async (id) => { const { Store } = await import("/src/store.js"); return Store.get(id).state.wp; }, mk.id), 5);
     await closeAll();
 
+    // 7 · A rest that would heal nothing says so and asks before it is spent (round / stretch are once per shift).
+    await ev(async (id) => { const { Store } = await import("/src/store.js"); const { Combat } = await import("/src/combat.js"); const { effHpMax, effWpMax } = await import("/src/derived.js"); Combat.save({ round: 1, combatants: [] }); Store.update(id, (c) => { c.state.wp = effWpMax(c); c.state.hp = effHpMax(c) - 2; c.state.conditions = {}; c.state.roundRestUsed = false; c.state.stretchRestUsed = false; }); const { Sheet } = await import("/src/sheet.js"); Sheet.open(id); }, mk.id); await wait(400);
+    const restBtn = (k) => ev((k) => { const b = document.querySelector(`[data-bot=rest-${k}]`); return b ? b.textContent.replace(/\s+/g, " ") : ""; }, k);
+    const openRest = async () => { await ev(() => document.querySelector("[data-bot=act-rest], #sheet-rest, .rest-btn")?.click()); await wait(300); };
+    const usedNow = (k) => ev(async ([id, k]) => { const { Store } = await import("/src/store.js"); return !!Store.get(id).state[k + "RestUsed"]; }, [mk.id, k]);
+    await openRest();
+    t.ok("the rest picker says WP is already full under Round", /WP already full/.test(await restBtn("round")));
+    t.ok("…but not under Stretch (HP can still heal)", !/nothing to heal|already full/.test(await restBtn("stretch")));
+    await ev(() => document.querySelector("[data-bot=rest-round]").click()); await wait(300);
+    t.ok("tapping it asks first", /for nothing\. Rest anyway\?/.test(await ev(() => document.querySelector(".modal-msg")?.textContent || "")));
+    await ev(() => document.querySelector("[data-bot=confirm-cancel]").click()); await wait(300);
+    t.ok("Don't rest keeps the round rest for later", !(await usedNow("round")));
+    await openRest();
+    await ev(() => document.querySelector("[data-bot=rest-round]").click()); await wait(300);
+    await ev(() => document.querySelector("[data-bot=confirm-ok]").click()); await wait(400);
+    t.ok("Rest anyway takes it (used this shift)", await usedNow("round"));
+    await closeAll();
+
     await page.close();
 
     // 2 · A hero being built survives a reload: same step, same rolls (they can't be re-rolled).

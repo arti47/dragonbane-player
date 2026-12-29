@@ -997,17 +997,7 @@ export const Adventure = {
     bar.appendChild(row);
     if (extra.children.length) bar.appendChild(extra);
   },
-  restPicker(h) {
-    const m = modal(`How long does ${h.identity.name} rest?`);
-    const row = el(`<div class="rest-pick"></div>`);
-    [["round", "Round", "a moment · +D6 WP", h.state.roundRestUsed], ["stretch", "Stretch", "15 minutes · HP · WP · 1 condition", h.state.stretchRestUsed], ["shift", "Shift", "6 hours · heals everything", false]].forEach(([k, l, s, used]) => {
-      const b = el(`<button type="button" class="rp-btn" data-bot="rest-${k}" data-bot-used="${used ? "1" : ""}"${used ? " disabled" : ""}>${icon(k === "shift" ? "bed" : "tent", "ic rp-ic")}<b>${l}</b><small>${used ? "used this shift" : s}</small></button>`);
-      b.onclick = () => { m.close(); Sheet.use(h.id); Sheet.rest(k); };
-      row.appendChild(b);
-    });
-    m.body.appendChild(row);
-    m.body.insertAdjacentHTML("beforeend", glossLine(["wp", "hp", "d6", "stretch", "shift"]));
-  },
+  restPicker(h) { Action.restPicker(h); },
   fightCard(cs) {
     const card = el(`<div class="adv-fight" data-bot="fight-card" data-bot-round="${cs.round}" role="region" aria-label="The fight"></div>`);
     const ord = Combat.ordered(cs).filter((c) => c.init != null);

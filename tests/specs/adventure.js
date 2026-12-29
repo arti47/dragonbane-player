@@ -76,7 +76,8 @@ module.exports = {
 
     // Rest once per shift; the clock turning brings it back.
     await ev(() => document.querySelector(".ab-chip[data-act='rest']").click()); await wait(150);
-    await ev(() => document.querySelectorAll(".modal-card .rp-btn")[0].click()); await wait(1100);
+    await ev(() => document.querySelectorAll(".modal-card .rp-btn")[0].click()); await wait(300);
+    await ev(() => document.querySelector("[data-bot=confirm-ok]")?.click()); await wait(900);   // at full WP it asks first (fix 7)
     tx = await texts();
     t.ok("round rest written as one line (no extra WP line)", tx.some((x) => x.startsWith("k-rest") && /Round rest · \+\d WP/.test(x)) && !tx.some((x) => /regains \d+ WP/.test(x)));
     t.ok("still on the feed after resting", await ev(() => document.querySelector("#screen").dataset.route === "adventure"));

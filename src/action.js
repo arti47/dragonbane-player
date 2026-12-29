@@ -5,7 +5,8 @@
    the screen's main action (New hero, Play, Roll, Ask, Add …). Every action calls
    an existing function — this module adds no rules of its own. */
 import { $, el, esc, glossLine } from './core.js';
-import { modal } from './ui.js';
+import { modal, confirmModal } from './ui.js';
+import { effHpMax, effWpMax } from './derived.js';
 import { Settings } from './settings.js';
 import { icon } from './icons.js';
 import { emblem } from './graphics.js';
@@ -93,12 +94,26 @@ export const Action = {
     m.body.appendChild(grid);
     if (rest.children.length) { const d = el(`<details class="db-more"><summary>Other skills (${rest.children.length}) — harder, not trained</summary></details>`); d.appendChild(rest); m.body.appendChild(d); }
   },
+  // A rest that would heal nothing: say so, so it isn't spent for nothing (round / stretch are once per shift).
+  restIdle(h, k) {
+    const st = h.state || {}, wpFull = st.wp >= effWpMax(h), hpFull = st.hp >= effHpMax(h);
+    const conds = Object.values(st.conditions || {}).some(Boolean);
+    if (k === "round" && wpFull) return "WP already full";
+    if (k === "stretch" && wpFull && hpFull && !conds) return "nothing to heal";
+    return "";
+  },
   restPicker(h) {
     const m = modal(`How long does ${h.identity.name} rest?`);
     const row = el(`<div class="rest-pick"></div>`);
-    [["round", "Round", "+D6 WP"], ["stretch", "Stretch", "HP · WP · 1 condition"], ["shift", "Shift", "Everything"]].forEach(([k, l, s]) => {
-      const b = el(`<button type="button" class="rp-btn">${icon(k === "shift" ? "bed" : "tent", "ic rp-ic")}<b>${l}</b><small>${s}</small></button>`);
-      b.onclick = () => { m.close(); if ($("#screen").dataset.route === "sheet") Sheet.open(h.id); else Sheet.use(h.id); Sheet.rest(k); };
+    [["round", "Round", "a moment · +D6 WP", h.state.roundRestUsed], ["stretch", "Stretch", "15 minutes · HP · WP · 1 condition", h.state.stretchRestUsed], ["shift", "Shift", "6 hours · heals everything", false]].forEach(([k, l, s, used]) => {
+      const idle = used ? "" : this.restIdle(h, k);
+      const b = el(`<button type="button" class="rp-btn" data-bot="rest-${k}" data-bot-used="${used ? "1" : ""}" data-bot-idle="${idle ? "1" : ""}"${used ? " disabled" : ""}>${icon(k === "shift" ? "bed" : "tent", "ic rp-ic")}<b>${l}</b><small>${used ? "used this shift" : s}</small>${idle ? `<small class="rp-idle">${esc(idle)}</small>` : ""}</button>`);
+      b.onclick = async () => {
+        m.close();
+        if (idle && !(await confirmModal(`${h.identity.name}: ${idle}. This uses your ${l.toLowerCase()} rest for this shift for nothing. Rest anyway?`, { okText: "Rest anyway", cancelText: "Don't rest" }))) return;
+        if ($("#screen").dataset.route === "sheet") Sheet.open(h.id); else Sheet.use(h.id);
+        Sheet.rest(k);
+      };
       row.appendChild(b);
     });
     m.body.appendChild(row);

@@ -116,6 +116,8 @@ module.exports = {
         // Each rest can be taken once per shift (the rules): the second time, take the next one along.
         const kind = (await u.sees("Round")) ? "Round" : (await u.sees("Stretch")) ? "Stretch" : "Shift";
         await u.tap(kind, { result: true });
+        // A rest that would heal nothing asks first.
+        if (await u.sees("Rest anyway")) await u.tap("Rest anyway", { result: true });
         await u.expect("WP", "The rest says what it gave back");
       } },
   ],

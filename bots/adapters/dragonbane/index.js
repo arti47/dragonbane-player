@@ -73,7 +73,7 @@ module.exports = {
     const leader = gm || players[0];
     const mode = parse(ctx.mode);
     // A fallen hero is replaced before the session starts (Quick hero).
-    for (const b of players) if (b.mem.dead || !b.mem.heroName) { b.mem.dead = false; await ctx.act(b, "make a replacement hero", () => F.makeHero(ctx, b, "quick")); }
+    for (const b of players) if (b.mem.dead || !b.mem.heroName) { b.mem.dead = false; await ctx.act(b, "make a replacement hero", () => F.makeHero(ctx, b, "quick")); ctx.mem.feedSeen = 0; }   // a new hero in Solo starts their own story (fix 1): count its lines afresh
     const fightAt = r.int(1, o.scenes);
     const restCallAt = gm ? r.int(1, o.scenes) : 0;
     for (let sc = 1; sc <= o.scenes; sc++) {
