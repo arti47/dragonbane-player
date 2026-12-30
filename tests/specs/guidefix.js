@@ -443,5 +443,33 @@ module.exports = {
       t.ok("20: …and it says why", /has died/.test(await e(() => [...document.querySelectorAll(".toast")].map((x) => x.textContent).join(" "))));
       await q.close();
     }
+
+    // 21 · The mission comes first: an empty story asks for it before the first scene.
+    {
+      const q = await newPage({ soloMode: true, level: "expert" }, { width: 390, height: 844 });
+      await q.addInitScript(() => { if (!localStorage.getItem("__g21")) { localStorage.setItem("__g21", "1"); localStorage.setItem("dragonbane.coach", "done"); localStorage.setItem("dragonbane.onboardStep", "done"); } });
+      await q.goto(baseURL + "/index.html", { waitUntil: "networkidle" }); await q.waitForTimeout(300);
+      const e = (f, a) => q.evaluate(f, a), w = (ms) => q.waitForTimeout(ms);
+      await e(() => window.__go("home")); await w(300);
+      await e(() => [...document.querySelectorAll("#screen button")].find((b) => /Quick hero/.test(b.textContent)).click()); await w(800);
+      await e(() => window.__go("adventure")); await w(500);
+      t.ok("21: an empty story asks for the hero's mission", await e(() => /mission\?/.test(document.querySelector("[data-bot=mission-ask]")?.textContent || "")));
+      t.ok("21: …and Start scene isn't the bright button yet", await e(() => !document.querySelector("[data-bot=act-scene]").classList.contains("primary")));
+      await e(() => document.querySelector("[data-bot=mission-spark]").click()); await w(100);
+      t.ok("21: 💡 Idea fills the box with Inspiration words", await e(() => / · /.test(document.querySelector("[data-bot=mission-text]").value)));
+      await e(() => { const i = document.querySelector("[data-bot=mission-text]"); i.value = "Recover the stolen cargo"; document.querySelector("[data-bot=mission-go]").click(); }); await w(500);
+      t.ok("21: Set the mission adds it as a quest and writes it in the story", await e(async () => { const { Adventure } = await import("/src/adventure.js"); const st = Adventure.load(); return st.threads.some((x) => x.text === "Recover the stolen cargo" && !x.done) && st.entries.some((x) => /New quest: Recover the stolen cargo/.test(x.text)); }));
+      t.ok("21: then the box goes and Start scene leads", await e(() => !document.querySelector("[data-bot=mission-ask]") && document.querySelector("[data-bot=act-scene]").classList.contains("primary")));
+      // A second hero: skip it, and it stays skipped after a reload.
+      await e(() => window.__go("home")); await w(300);
+      await e(() => [...document.querySelectorAll("#screen button, #screen summary")].find((b) => /Make another hero/.test(b.textContent))?.click()); await w(200);
+      await e(() => [...document.querySelectorAll("#screen button")].find((b) => /Quick hero/.test(b.textContent)).click()); await w(800);
+      await e(() => window.__go("adventure")); await w(500);
+      t.ok("21: a new hero's own story asks again", !!(await e(() => document.querySelector("[data-bot=mission-ask]"))));
+      await e(() => document.querySelector("[data-bot=mission-skip]").click()); await w(400);
+      await q.reload({ waitUntil: "networkidle" }); await w(400); await e(() => window.__go("adventure")); await w(500);
+      t.ok("21: Skip for now keeps it out of the way, after a reload too", !(await e(() => document.querySelector("[data-bot=mission-ask]"))) && (await e(() => document.querySelector("[data-bot=act-scene]").classList.contains("primary"))));
+      await q.close();
+    }
   },
 };

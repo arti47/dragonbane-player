@@ -218,7 +218,7 @@ export const Adventure = {
     const jk = s.startsWith("hero:") ? "dragonbane.soloJournal:" + s.slice(5) : s === "local" ? "dragonbane.soloJournal:global" : null;
     let prev = null, prevJ = null; try { prev = localStorage.getItem(key); prevJ = jk && localStorage.getItem(jk); } catch (_) {}
     // Save an empty story (and drop the old solo journal, or it would be migrated straight back in).
-    try { localStorage.setItem(key, JSON.stringify(blank())); if (jk) localStorage.removeItem(jk); } catch (_) {}
+    try { localStorage.setItem(key, JSON.stringify(blank())); if (jk) localStorage.removeItem(jk); localStorage.removeItem("dragonbane.missionSkip:" + this.scope()); } catch (_) {}
     this._clockIdx = null; this.changed();
     showUndoToast("Story deleted — a new one begins.", () => { try { if (prev != null) localStorage.setItem(key, prev); if (jk && prevJ != null) localStorage.setItem(jk, prevJ); } catch (_) {} this.changed(); });
   },
@@ -643,6 +643,39 @@ export const Adventure = {
   init() { this.watch(); },
 
   // ---- Quests, NPCs, places ------------------------------------------------
+  // The mission comes first (Solo rules: play is built around a mission; the solo booklet's own
+  // adventure gives one, which this app leaves out — so the player names it). Asked while no
+  // quest is open and no scene is running; Skip for now keeps it out of the way for this story.
+  askMission(st) {
+    if (!this.canRun() || this.scene(st) || st.threads.some((t) => !t.done)) return false;
+    try { return localStorage.getItem("dragonbane.missionSkip:" + this.scope()) !== "1"; } catch (_) { return true; }
+  },
+  missionBox() {
+    const h = this.hero(); const who = Settings.soloMode() && h ? `${h.identity.name}'s` : "the party's";
+    const st = this.load(); const again = st.threads.length > 0;
+    const box = el(`<div class="adv-mission" data-bot="mission-ask"></div>`);
+    box.appendChild(el(`<p class="as-line">${again ? "What's the next mission?" : `What is ${esc(who)} mission?`}</p>`));
+    box.appendChild(el(`<p class="stat-line adv-explain">A <b>mission</b> is what your hero sets out to do. It stays open as a quest until you tick it done.</p>`));
+    const inp = el(`<input type="text" class="input" data-bot="mission-text" aria-label="The mission" placeholder="e.g. Find out who robbed the caravan" autocomplete="off">`);
+    const insp = typeof DRAGONBANE_SOLO !== "undefined" ? DRAGONBANE_SOLO.inspiration || [] : [];
+    const wrap = el(`<div class="adv-field-spark"></div>`); wrap.appendChild(inp);
+    if (insp.length && !(this.synced() && Table.isGm())) {
+      const row = () => insp.find((x) => x.d20 === Dice.d(20)) || insp[0];
+      const b = el(`<button type="button" class="btn ghost adv-spark" data-bot="mission-spark" aria-label="Idea words for the mission (Inspiration table)" title="Idea words for the mission (Inspiration table)">💡 Idea</button>`);
+      b.onclick = () => { inp.value = `${row().action} · ${row().attribute} · ${row().thing}`; inp.focus(); };
+      wrap.appendChild(b);
+    }
+    box.appendChild(wrap);
+    const acts = el(`<div class="adv-mission-acts"></div>`);
+    const go = el(`<button type="button" class="btn" data-bot="mission-go">Set the mission</button>`);
+    go.onclick = () => { if (!inp.value.trim()) { showToast("Write the mission first, or tap 💡 Idea.", "warn"); inp.focus(); return; } this.addThread(inp.value); };
+    inp.addEventListener("keydown", (e) => { if (e.key === "Enter") go.onclick(); });
+    const skip = el(`<button type="button" class="btn ghost" data-bot="mission-skip">Skip for now</button>`);
+    skip.onclick = () => { try { localStorage.setItem("dragonbane.missionSkip:" + this.scope(), "1"); } catch (_) {} this.changed(); };
+    acts.append(go, skip); box.appendChild(acts);
+    box.appendChild(el(`<p class="adv-start">${icon("compass", "ic")}<span>Then tap <b>Start scene</b> below to say where your hero is.</span></p>`));
+    return box;
+  },
   addThread(text) {
     text = String(text || "").trim(); if (!text) return;
     const st = this.load(); st.threads.push({ id: uid(), text, done: false, ts: Date.now() });
@@ -965,6 +998,7 @@ export const Adventure = {
       box.className = "adv-scene empty"; box.dataset.bot = "scene"; box.dataset.botPlace = "";
       box.appendChild(el(`<div class="as-art" aria-hidden="true">${illo(st.entries.length ? "quill" : "dragon")}</div>`));
       box.appendChild(el(`<p class="as-line">${st.entries.length ? "Between scenes." : "Your adventure starts here."}</p>`));
+      if (this.askMission(st)) { box.appendChild(this.missionBox()); return; }
       if (this.canRun()) box.appendChild(el(`<p class="adv-start">${icon("compass", "ic")}<span>Tap <b>Start scene</b> below to say where your hero is.</span></p>`));   // one Start button: the prompt bar's (thumb reach)
       else box.appendChild(el(`<p class="stat-line">The GM sets the scene.</p>`));
       return;
@@ -1038,7 +1072,7 @@ export const Adventure = {
       bar.insertBefore(el(`<p class="ab-alert" data-bot="hero-dying">${esc(h.identity.name)} is dying (0 HP). Make a death roll now: roll at or under CON (${h.attributes.CON}). Three successes and they get back up; three failures and they die. So far: ${dr.successes || 0} ✓ · ${dr.failures || 0} ✗.</p>`), bar.children[1]);
       chip("death", "skull", "Death roll", () => Sheet.deathRollModal(h.id), true);
     }
-    if (!sc && this.canRun() && !dying) chip("scene", "compass", "Start scene", () => this.sceneDialog(), true);
+    if (!sc && this.canRun() && !dying) chip("scene", "compass", "Start scene", () => this.sceneDialog(), !this.askMission(st));   // the mission box leads until it's set
     chip("try", "dice", "Try something", needHero((x) => Action.rollPicker(x)), !!sc && !dying);
     if (solo && this._tools.ask) chip("ask", "orb", "Ask", () => this.openTool("ask"));
     if (solo && this._tools.inspire) chip("inspire", "bulb", "Surprise me", () => this.openTool("inspire"), false, true);

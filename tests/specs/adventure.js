@@ -26,6 +26,7 @@ module.exports = {
     await ev(() => document.querySelectorAll(".card-grid .card")[0].click()); await wait(300);
     await go("story");
     t.eq("context seal offers a Scene", await ev(() => document.querySelector("#ctx-action").textContent.trim()), "Scene");
+    await ev(() => document.querySelector("[data-bot=mission-skip]")?.click()); await wait(200);   // the mission box (guidefix 21) — skipped here
     t.ok("prompt bar asks where the story goes, Start scene leads", await ev(() => /Where does the story go/.test(document.querySelector(".adv-bar").textContent) && document.querySelector(".ab-chip.primary").dataset.act === "scene"));
     await ev(() => document.querySelector(".ab-chip[data-act='scene']").click()); await wait(150);
     await ev(() => { document.querySelector("#adv-place").value = "The Ruined Watchtower"; document.querySelector("[data-bot=scene-spark]").click(); });
