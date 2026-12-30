@@ -574,7 +574,7 @@ export const Adventure = {
   // ---- Change watcher: the fight (written by the GM's device, or the only device) ----
   cbSnap() {
     const s = Combat.load();
-    return { round: s.round || 0, list: Object.fromEntries((s.combatants || []).filter((c) => !c.isArmyOfOneSecondary).map((c) => [c.id, { name: c.name, kind: c.kind, hp: c.hp, maxHp: c.maxHp, companion: !!c.isCompanion }])) };
+    return { round: s.round || 0, list: Object.fromEntries((s.combatants || []).filter((c) => !c.isArmyOfOneSecondary).map((c) => [c.id, { name: c.name, kind: c.kind, charId: c.charId || null, hp: c.hp, maxHp: c.maxHp, companion: !!c.isCompanion }])) };
   },
   diffCombat() {
     const cur = this.cbSnap(), prev = this._cb; this._cb = cur;
@@ -598,7 +598,10 @@ export const Adventure = {
     const victory = ended && prevL.some(foe) && !curL.some(foe) && curL.length > 0;
     if (victory) Object.entries(prev.list).forEach(([id, p]) => { if (foe(p) && !cur.list[id] && p.hp > 0) out.push({ kind: "foe", text: `${p.name} falls!`, mech: "Defeated", tone: "down" }); });
     if (!ended && cur.round > prev.round) out.push({ kind: "round", text: `Round ${cur.round}.`, mech: "New turn order drawn" });
-    if (ended) out.push({ kind: "fightEnd", end: { victory, rounds: prev.round, prev } });
+    // Every hero who was in it is dead: the heroes have fallen.
+    const ph = prevL.filter((c) => c.kind === "hero" && c.charId);
+    const fallen = ended && !victory && ph.length > 0 && ph.every((c) => ((((Store.get(c.charId) || {}).state || {}).deathRolls || {}).failures || 0) >= 3);
+    if (ended) out.push({ kind: "fightEnd", end: { victory, fallen, rounds: prev.round, prev } });
     return out;
   },
   scan() {
@@ -615,7 +618,7 @@ export const Adventure = {
       if (l.kind === "fightEnd") {
         const f = st.fight || { downed: [] };
         const heroes = Table.myHeroes().filter((c) => Object.values(l.end.prev.list).some((p) => p.kind === "hero" && p.name === c.identity.name)).map((c) => `${c.identity.name} ${c.state.hp}/${effHpMax(c)} HP`);
-        adds.push({ kind: "fightEnd", text: l.end.victory ? "Victory! The fight is over." : "The fight is over.", mech: [`${l.end.rounds || 1} round${(l.end.rounds || 1) > 1 ? "s" : ""}`, f.downed.length ? `Defeated: ${f.downed.join(", ")}` : "", heroes.join(" · ")].filter(Boolean).join(" · "), tone: l.end.victory ? "ok" : null });
+        adds.push({ kind: "fightEnd", text: l.end.victory ? "Victory! The fight is over." : l.end.fallen ? "The heroes have fallen. The fight is over." : "The fight is over.", mech: [`${l.end.rounds || 1} round${(l.end.rounds || 1) > 1 ? "s" : ""}`, f.downed.length ? `Defeated: ${f.downed.join(", ")}` : "", heroes.join(" · ")].filter(Boolean).join(" · "), tone: l.end.victory ? "ok" : l.end.fallen ? "bad" : null });
         st.fight = null; meta = true; return;
       }
       adds.push(l);
@@ -679,6 +682,11 @@ export const Adventure = {
     // Synced GM: the campaign party. One device: everyone in the story (a dead hero sits out).
     const alive = (c) => ((c.state.deathRolls || {}).failures || 0) < 3;
     const heroes = (this.synced() && Table.isGm() ? Store.list().filter((c) => c.campaignId === Sync.campaign.id) : [...new Set([...(h ? [h] : []), ...this.cast(this.load())])]).filter(alive);
+    // No living hero to fight it (one device): a foe alone would take turns forever.
+    if (!this.synced() && !heroes.length && !Combat.load().combatants.some((c) => c.kind === "hero" && c.charId && alive(Store.get(c.charId) || { state: {} }))) {
+      showToast(h ? `${h.identity.name} has died — make a new hero on the Hero tab, or switch who you play.` : "Choose who you play first (top of the screen).", "warn");
+      return false;
+    }
     Combat.mutate((st) => {
       st.combatants.push(foe);
       heroes.forEach((c) => {
@@ -687,6 +695,7 @@ export const Adventure = {
       });
     });
     this.changed();
+    return true;
   },
   foeFromData(kind, id) {
     if (kind === "monster") {

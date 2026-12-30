@@ -80,6 +80,15 @@ export const Combat = {
           if ((document.getElementById("screen") || {}).dataset?.route !== "adventure") setTimeout(() => showToast("Victory! The fight is over.", "success"), 50);
           return;
         }
+        // Every hero in the fight is dead (three failed death rolls — blows taken while dying count):
+        // the fight is over, lost. Nobody is left to take a turn, so the foes stop too.
+        const heroDead = (c) => (Store.get(c.charId)?.state?.deathRolls?.failures || 0) >= 3;
+        const heroesIn = st.combatants.filter(c => c.kind === "hero" && c.charId && !c.isArmyOfOneSecondary);
+        if (heroesIn.length && heroesIn.every(heroDead) && enemies.some(c => c.hp == null || c.hp > 0)) {
+          st.round = 0; st._over = true; st.combatants = [];
+          if ((document.getElementById("screen") || {}).dataset?.route !== "adventure") setTimeout(() => showToast("The heroes have fallen. The fight is over.", "warn"), 50);
+          return;
+        }
         // Still in the round: anyone standing, and heroes at 0 HP who are not dead yet
         // (a dying hero's turn is a death roll).
         const dead = (c) => c.kind === "hero" && c.charId && ((Store.get(c.charId)?.state?.deathRolls?.failures || 0) >= 3);

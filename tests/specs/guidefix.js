@@ -414,5 +414,34 @@ module.exports = {
       const tiny = await e(() => [...document.querySelectorAll(".modal-card .pick-name")].map((n) => parseFloat(getComputedStyle(n).fontSize)).filter((f) => f < 13)); t.ok("…and the text stays at least 13 px", tiny.length === 0);
       await q.close();
     }
+
+    // 20 · When every hero in a fight is dead the fight ends; a new fight needs a living hero.
+    {
+      const q = await newPage({ soloMode: true, level: "expert" }, { width: 390, height: 844 });
+      await q.addInitScript(() => { if (!localStorage.getItem("__g20")) { localStorage.setItem("__g20", "1"); localStorage.setItem("dragonbane.coach", "done"); localStorage.setItem("dragonbane.onboardStep", "done"); localStorage.setItem("dragonbane.editMode", "0"); } });
+      await q.goto(baseURL + "/index.html", { waitUntil: "networkidle" }); await q.waitForTimeout(300);
+      const e = (f, a) => q.evaluate(f, a), w = (ms) => q.waitForTimeout(ms);
+      await e(() => window.__go("home")); await w(300); await e(() => document.querySelector("[data-bot=use-pregen]").click()); await w(250);
+      await e(() => document.querySelector("[data-bot=pregen-card]").click()); await w(500);
+      await e(() => window.__go("adventure")); await w(400);
+      await e(async () => { const { Adventure } = await import("/src/adventure.js"); Adventure.startScene({ place: "Last Stand" }); }); await w(300);
+      // Start a real fight from the story, the foe acts first.
+      await e(() => document.querySelector("[data-bot=act-fight]").click()); await w(300);
+      await e(() => { const s = document.querySelector("[data-bot=foe-select]"); s.value = [...s.options].find((o) => o.value).value; s.dispatchEvent(new Event("change", { bubbles: true })); document.querySelector("[data-bot=fight-go]").click(); }); await w(600);
+      await e(async () => { const { Combat } = await import("/src/combat.js"); const st = Combat.load(); st.combatants.forEach((c) => { c.init = c.kind === "hero" ? 9 : 1; c.done = false; }); Combat.save(st); window.dispatchEvent(new Event("db:changed")); }); await w(700);
+      t.ok("20: a fight is on the story", !!(await e(() => document.querySelector("[data-bot=fight-card]"))));
+      // The hero is dying with two failures; the foe's blow is the third (a blow while dying counts).
+      await e(async () => { const { Store } = await import("/src/store.js"); const { damageHero } = await import("/src/derived.js"); const h = Store.list()[0]; Store.update(h.id, (c) => { c.state.hp = 0; c.state.deathRolls = { successes: 0, failures: 2 }; }); Store.update(h.id, (c) => damageHero(c, 3)); window.dispatchEvent(new Event("db:changed")); }); await w(700);
+      t.ok("20: the hero is dead (three failures)", await e(async () => { const { Store } = await import("/src/store.js"); return Store.list()[0].state.deathRolls.failures >= 3; }));
+      await e(() => document.querySelector("[data-bot=fight-card] [data-bot=next-turn]")?.click()); await w(1500);
+      t.ok("20: the fight ends — no fight card, no foe left taking turns", !(await e(() => document.querySelector("[data-bot=fight-card]"))) && (await e(async () => { const { Combat } = await import("/src/combat.js"); const s = Combat.load(); return !s.round && !s.combatants.length; })));
+      t.ok("20: the story says the heroes have fallen", await e(() => [...document.querySelectorAll("[data-bot=feed-entry][data-bot-kind=fightEnd]")].some((x) => /heroes have fallen/.test(x.textContent))));
+      // A new fight with only the dead hero is refused.
+      await e(() => document.querySelector("[data-bot=act-fight]")?.click()); await w(300);
+      await e(() => { const s = document.querySelector("[data-bot=foe-select]"); if (!s) return; s.value = [...s.options].find((o) => o.value).value; s.dispatchEvent(new Event("change", { bubbles: true })); document.querySelector("[data-bot=fight-go]").click(); }); await w(600);
+      t.ok("20: no fight starts with only a dead hero", !(await e(() => document.querySelector("[data-bot=fight-card]"))) && (await e(async () => { const { Combat } = await import("/src/combat.js"); return !Combat.load().combatants.length; })));
+      t.ok("20: …and it says why", /has died/.test(await e(() => [...document.querySelectorAll(".toast")].map((x) => x.textContent).join(" "))));
+      await q.close();
+    }
   },
 };
