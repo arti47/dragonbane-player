@@ -451,6 +451,11 @@ async function deathRoll(ctx, bot) {
 }
 
 async function runFight(ctx, leader, maxTurns) {
+  const r = await runFight0(ctx, leader, maxTurns);
+  await noticeDeaths(ctx);
+  return r;
+}
+async function runFight0(ctx, leader, maxTurns) {
   const S = ctx.screen;
   let sig = "", still = 0;
   for (let k = 0; k < maxTurns; k++) {
@@ -476,12 +481,15 @@ async function runFight(ctx, leader, maxTurns) {
   await wait(ctx, 900);
   const f = await feed(ctx);
   if (!f.slice(-12).some((e) => e.kind === "fightEnd")) await ctx.find("invariant", "The fight ended without a summary card in the story", "", leader);
-  // A hero can die without a death roll of their own (blows taken while dying count as failures):
-  // the story bar says so — a dead hero gets a replacement at the next session.
+  return true;
+}
+// A hero can die without a death roll of their own (blows taken while dying count as failures):
+// the story bar says so — a dead hero gets a replacement at the next session.
+async function noticeDeaths(ctx) {
+  const S = ctx.screen;
   for (const p of ctx.bots.filter((b) => b.role === "player" && !b.mem.dead && b.mem.heroName)) {
     if ((await asHero(ctx, p)) && (await S.has("hero-dead"))) { p.mem.dead = true; stat(ctx, "heroes died"); ctx.log(p, `${p.mem.heroName} died`); }
   }
-  return true;
 }
 
 // ---- Advancement --------------------------------------------------------------------
