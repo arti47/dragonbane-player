@@ -3137,3 +3137,9 @@ html { touch-action: manipulation; }
 .rp-btn small.rp-idle { color: var(--accent-ink); font-style: italic; }
 .owed-ab { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: space-between; }
 .owed-ab > span { flex: 1 1 180px; min-width: 0; }
+
+/* Fix 15: one lead line, the rest under a closed "Why?" */
+.lead-why { margin: 0 0 10px; }
+.lead-why .why { margin-top: 4px; }
+.lead-why .why > summary { cursor: pointer; color: var(--accent-ink); font-size: var(--fs-sm); min-height: 32px; display: inline-flex; align-items: center; }
+.lead-why .why > p { margin: 4px 0 0; }

@@ -79,8 +79,8 @@ export const Roller = {
       let sc = null; try { const st = Adventure.load(); sc = Adventure.scene(st); } catch (_) {}
       if (!sc || !Adventure.canRun()) return null;
       const kind = out.querySelector(".roll-stage")?.dataset.botOutcome || "";
-      const box = el(`<div class="roll-after"><label class="stat-line" for="roll-what-${Date.now()}">So what happens? <small>(optional — it becomes where you are now)</small></label></div>`);
-      const ta = el(`<textarea data-bot="roll-what" rows="2" class="u-w100-mt1" placeholder="${kind === "ok" || kind === "dragon" ? "e.g. I slip past the guards and reach the stairs" : "e.g. A guard turns — I freeze in the shadows"}"></textarea>`);
+      const box = el(`<div class="roll-after"><label class="stat-line" for="roll-what-${Date.now()}">So what happens? <small>(optional)</small></label></div>`);
+      const ta = el(`<textarea data-bot="roll-what" rows="2" class="u-w100-mt1" title="It becomes the scene's Now: line" placeholder="${kind === "ok" || kind === "dragon" ? "e.g. I slip past the guards and reach the stairs" : "e.g. A guard turns — I freeze in the shadows"}"></textarea>`);
       ta.id = box.querySelector("label").htmlFor; box.appendChild(ta);
       const tw = typeof DRAGONBANE_SOLO !== "undefined" ? DRAGONBANE_SOLO.dragonDemonEffects : null;
       if ((kind === "dragon" || kind === "demon") && Settings.soloMode() && tw && tw.length) {

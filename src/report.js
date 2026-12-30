@@ -8,7 +8,7 @@ import { Adventure } from './adventure.js';
 import { Table } from './table.js';
 import { Sync } from './sync.js';
 import { Settings } from './settings.js';
-import { DB, el, esc } from './core.js';
+import { DB, el, esc, leadWhy } from './core.js';
 import { modal, showToast } from './ui.js';
 import { effHpMax, effWpMax } from './derived.js';
 
@@ -207,7 +207,7 @@ export const Report = {
   // ---- Settings: the dialog ------------------------------------------------
   open() {
     const m = modal("Make a problem report");
-    m.body.appendChild(el(`<p class="stat-line u-m0">The report holds this game: your words, the heroes, the story and rolls${this.recording() ? ", and your recorded taps" : ""}. <b>Nothing is sent anywhere</b> — you save it or copy it, and choose where it goes.</p>`));
+    m.body.appendChild(el(leadWhy("<b>Nothing is sent anywhere</b> — you save or copy it.", `The report holds this game: your words, the heroes, the story and rolls${this.recording() ? ", and your recorded taps" : ""}. You choose where it goes.`)));
     m.body.appendChild(el(`<label class="stat-line u-mt2" for="rep-what">What is the problem? <small>(optional)</small></label>`));
     const box = el(`<textarea id="rep-what" rows="3" class="u-w100-mt1" data-bot="report-what" placeholder="e.g. I pressed Rest and nothing happened"></textarea>`);
     const row = el(`<div class="rest-row u-mt2"></div>`);

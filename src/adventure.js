@@ -11,7 +11,7 @@
    Storage: dragonbane.adventure:<scope> — scope = camp:<id> (synced campaign, one shared party
    feed at campaigns/{id}/adventure/{meta,entries}), hero:<id> (Solo mode with a linked hero),
    or local. No rules live here: every action calls an existing rules function. */
-import { $, DB, Dice, el, esc, sectionTitle, uid, helpBox, glossLine } from './core.js';
+import { $, DB, Dice, el, esc, sectionTitle, uid, helpBox, glossLine, leadWhy } from './core.js';
 import { modal, showToast, showUndoToast, confirmModal, promptModal, closeAllModals } from './ui.js';
 import { icon } from './icons.js';
 import { crest, illo, dayDial, emblem } from './graphics.js';
@@ -311,7 +311,7 @@ export const Adventure = {
     const insp = solo.inspiration || [];
     const pick = () => insp.find((x) => x.d20 === Dice.d(20)) || insp[0];
     const words = n <= 3 || n === 6 ? `${pick().action} · ${pick().attribute} · ${pick().thing}` : "";
-    const say = { 1: "No — and worse. Something works against you.", 2: "Not quite — something is different.", 3: "Not quite — something is different.", 4: "Yes — it goes as you expect.", 5: "Yes — it goes as you expect.", 6: "Yes — and better. Something works in your favour." }[n];
+    const say = { 1: "No — and worse: something works against you.", 2: "No — something is different.", 3: "No — something is different.", 4: "Yes — as you expect.", 5: "Yes — as you expect.", 6: "Yes — and better: something helps you." }[n];
     // The answer is written into the story at once (a reload before Keep going must not lose it).
     // When it doesn't go as expected, the expectation stops being the Now: line until you say what you see.
     const asExpected = n === 4 || n === 5;
@@ -319,9 +319,9 @@ export const Adventure = {
     if (!asExpected) sc.moment = "";
     this.write(st, [{ kind: "oracle", sceneId: sc.id, text: `Does it go as expected? → ${row.yesNo}`, mech: `Oracle · 1D6 ${n}${words ? " · " + words : ""}` }]);
     const m = modal("Does it go as you expect?");
-    m.body.appendChild(el(`<div class="scene-check" data-bot="scene-check-result" data-bot-roll="${n}" data-bot-answer="${esc(row.yesNo)}"><span class="sc-die">${n}</span><div><b>${esc(row.yesNo)}</b><p>${esc(say)}</p>${words ? `<p class="sc-words">Use these words to say how: <b>${esc(words)}</b></p>` : ""}</div></div>`));
-    m.body.appendChild(el(`<p class="stat-line u-mt2">Oracle, even odds: 1D6 → ${n}. A 1 or 6 is an extreme answer.</p>`));
-    m.body.appendChild(el(`<label class="stat-line u-mt2" for="adv-moment">So where is ${esc(this.heroName())} now, and what is happening?</label>`));
+    m.body.appendChild(el(`<div class="scene-check" data-bot="scene-check-result" data-bot-roll="${n}" data-bot-answer="${esc(row.yesNo)}"><span class="sc-die">${n}</span><div><b>${esc(row.yesNo)}</b><p>${esc(say)}</p>${words ? `<p class="sc-words">Say how, with: <b>${esc(words)}</b></p>` : ""}</div></div>`));
+    m.body.appendChild(el(leadWhy("", `The oracle at even odds: 1D6 → ${n}. 4–5 is yes, 2–3 is no, a 6 is yes and better, a 1 is no and worse (the solo rules' Fortune Chart). A 1 or 6 is an extreme answer.`)));
+    m.body.appendChild(el(`<label class="stat-line u-mt2" for="adv-moment">Where is ${esc(this.heroName())} now?</label>`));
     const box = el(`<textarea id="adv-moment" data-bot="scene-moment" rows="2" class="u-w100-mt1" placeholder="Say what you see — change it if the answer was no"></textarea>`);
     box.value = sc.moment || sc.expect || ""; m.body.appendChild(box);
     const go = el(`<button class="btn block u-mt3" data-bot="scene-moment-go">Keep going</button>`);
@@ -776,12 +776,11 @@ export const Adventure = {
     const open = st.threads.filter((t) => !t.done);
     const ticks = [];
     if (open.length) {
-      m.body.appendChild(el(`<p class="stat-line u-mt2"><b>Quests</b> — tick any you finished in this scene:</p>`));
+      m.body.appendChild(el(`<p class="stat-line u-mt2"><b>Quests</b> finished here:</p>`));
       open.forEach((t) => { const l = el(`<label class="adv-check"><input type="checkbox" data-bot="wrap-quest"> ${esc(t.text)}</label>`); ticks.push([t.id, l.querySelector("input")]); m.body.appendChild(l); });
     }
     m.body.appendChild(el(`<label class="stat-line u-mt2" for="adv-end-npc">Anyone new to remember? <small>(optional)</small></label>`));
     const who = el(`<input type="text" id="adv-end-npc" data-bot="wrap-npc" placeholder="A name — they go into People">`); m.body.appendChild(who);
-    m.body.appendChild(el(`<p class="stat-line u-mt2">Next you start a new scene: where does ${esc(this.heroName())} go?</p>`));
     const ok = el(`<button class="btn block u-mt3" data-bot="prompt-ok">End scene</button>`);
     ok.onclick = () => {
       ticks.forEach(([id, c]) => { if (c.checked) this.toggleThread(id); });
@@ -790,10 +789,11 @@ export const Adventure = {
     };
     line.onkeydown = (e) => { if (e.key === "Enter") ok.click(); };
     m.body.appendChild(ok);
+    m.body.appendChild(el(`<p class="stat-line u-mt1only">Next you start a new scene: where does ${esc(this.heroName())} go?</p>`));
   },
   questsDialog() {
     const m = modal("Quests");
-    m.body.appendChild(el(`<p class="stat-line adv-explain" data-bot="quests-explain">A <b>quest</b> is a goal you keep until you tick it done (○ → ✓). It can take several scenes — a <b>scene</b> is just one place and moment.</p>`));
+    m.body.appendChild(el(leadWhy("A <b>quest</b> stays open until you tick it ✓.", "A quest is a goal you keep until you tick it done (○ → ✓). It can take several scenes — a <b>scene</b> is just one place and moment.", "quests-explain")));
     const box = el(`<div class="j-box"></div>`);
     const render = () => {
       const st = this.load(); box.innerHTML = "";

@@ -91,7 +91,7 @@ module.exports = {
 
     // Quests.
     await ev(() => document.querySelector(".adv-chips [data-chip='quests']").click()); await wait(150);
-    t.ok("Quests says what a quest is (several scenes)", await ev(() => /several scenes/.test(document.querySelector("[data-bot=quests-explain]")?.textContent || "")));
+    t.ok("Quests says what a quest is (several scenes)", await ev(() => /several scenes/.test(document.querySelector("[data-bot=quests-explain] details")?.textContent || "")));
     await ev(() => { const i = document.querySelector(".modal-card .inv-add input"); i.value = "Find the missing scout"; document.querySelector(".modal-card .inv-add button").click(); }); await wait(150);
     await ev(() => [...document.querySelectorAll(".modal-card .j-item")].find((x) => /Find the missing scout/.test(x.textContent)).querySelector(".skill-chip").click()); await wait(150);
     await closeModal();

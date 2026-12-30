@@ -4,7 +4,7 @@ import { compassRose, crest, dayDial, emblem, illo, oracleSeal } from './graphic
 import { icon } from './icons.js';
 import { Action } from './action.js';
 import { openChapter } from './library.js';
-import { $, DB, Dice, el, esc, helpBox, sectionTitle, uid } from './core.js';
+import { $, DB, Dice, el, esc, helpBox, sectionTitle, uid, leadWhy } from './core.js';
 import { confirmModal, modal, showToast, showUndoToast } from './ui.js';
 import { Magic, Settings } from './settings.js';
 import { Store } from './store.js';
@@ -138,7 +138,7 @@ export const SoloMode = {
       const iPanel = el(`
         <div class="panel">
           <h3>💡 Surprise me</h3>
-          <p class="stat-line" data-bot="inspire-explain">No GM to surprise you? Roll three words (the solo rules' Inspiration table, 3D20) and turn them into something that happens. The game also does this by itself when the oracle answers 1 or 6.</p>
+          ${leadWhy("Three random words — turn them into a surprise.", "No GM to surprise you? These are three words from the solo rules' Inspiration table (3D20). The game also rolls them by itself when the oracle answers 1 or 6.", "inspire-explain")}
           <div style="display:flex;gap:6px;margin:10px 0;flex-wrap:wrap">
             <button class="btn block" id="solo-i-all" data-bot="inspire-roll" style="flex:1 1 100%">🎲 Surprise me</button>
             <button class="btn ghost u-f1" id="solo-i-act">Action</button>

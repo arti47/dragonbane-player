@@ -186,6 +186,25 @@ module.exports = {
     t.ok(`Fight tab: one Next turn on screen (${nt14}; seal says ${seal14})`, nt14 === 1);
     await ev(async () => { const { Combat } = await import("/src/combat.js"); Combat.save({ active: false, round: 0, combatants: [] }); }); await go("adventure");
 
+    // 15 · At most 25 words above a dialog's first button; the rest folds under a closed "Why?".
+    const above15 = () => ev(() => {
+      const card = [...document.querySelectorAll(".modal-card")].pop(); if (!card) return -1;
+      const shown = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== "hidden"; };
+      const first = [...card.querySelectorAll("button, a.btn, [role=button]")].find((b) => shown(b) && !b.classList.contains("modal-x"));
+      if (!first) return -1; let n = 0; const w = document.createTreeWalker(card, NodeFilter.SHOW_TEXT); let x;
+      while ((x = w.nextNode())) { if (first.compareDocumentPosition(x) & Node.DOCUMENT_POSITION_FOLLOWING) break; const pe = x.parentElement;
+        if (!pe || !shown(pe) || pe.closest(".modal-head") || (pe.closest("details:not([open])") && !pe.closest("summary"))) continue; n += (x.data.match(/\S+/g) || []).length; }
+      return n; });
+    const why15 = () => ev(() => ([...document.querySelectorAll(".modal-card")].pop()?.querySelector(".lead-why details")?.textContent || "").length);
+    await go("adventure"); await ev(async () => { const { Adventure } = await import("/src/adventure.js"); Adventure.startScene({ place: "Wordy Test Mill" }); Adventure.addThread("Find the scout"); Adventure.addThread("Pay the miller"); }); await wait(300);
+    const open15 = { Quests: "Adventure.questsDialog()", "Surprise me": "Adventure.openTool('inspire')", "End scene": "Adventure.endSceneDialog()", "Scene check": "{ const d0 = Dice.d; let f = true; Dice.d = (k) => { if (f && k === 6) { f = false; return 1; } return d0.call(Dice, k); }; Adventure.sceneCheck(); Dice.d = d0; }", "Problem report": "Report.open()" };
+    for (const [name, call] of Object.entries(open15)) {
+      await ev(async (c) => { const { Adventure } = await import("/src/adventure.js"); const { Report } = await import("/src/report.js"); const { Dice } = await import("/src/core.js"); eval(c); }, call); await wait(350);
+      const n = await above15(); const wy = await why15();
+      t.ok(`${name}: ${n} words above the first button (≤ 25)${["End scene"].includes(name) ? "" : `, the rest under Why? (${wy} letters)`}`, n >= 0 && n <= 25 && (name === "End scene" || wy > 20));
+      await closeAll();
+    }
+
     await page.close();
 
     // 2 · A hero being built survives a reload: same step, same rolls (they can't be re-rolled).
