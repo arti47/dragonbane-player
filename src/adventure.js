@@ -1070,7 +1070,7 @@ export const Adventure = {
     const row = el(`<div class="ab-chips" role="toolbar" aria-label="What do you do?"></div>`);
     const extra = el(`<div class="ab-chips ab-more" role="toolbar" aria-label="More things to do" hidden></div>`);
     // New players see a few plain words under each choice saying what it does.
-    const SUB = { scene: "say where you are", death: "roll vs CON", try: "roll one of your skills", ask: "a yes / no answer", inspire: "three random words", twist: "a turn of luck", fight: "pick a foe", travel: "go on a journey", rest: "get HP / WP back", note: "write a line", mission: "mark 5 skills", endsession: "recap, then improve", newstory: "wipe this story" };
+    const SUB = { now: "where you are now", scene: "say where you are", death: "roll vs CON", try: "roll one of your skills", ask: "a yes / no answer", inspire: "three random words", twist: "a turn of luck", fight: "pick a foe", travel: "go on a journey", rest: "get HP / WP back", note: "write a line", mission: "mark 5 skills", endsession: "recap, then improve", newstory: "wipe this story" };
     const sub = (k) => (Settings.level() === "beginner" && SUB[k] ? `<small class="ab-sub">${SUB[k]}</small>` : "");
     const chip = (k, ic, label, fn, primary, more) => { const sb = sub(k); const b = el(`<button type="button" class="ab-chip${primary ? " primary" : ""}${sb ? " has-sub" : ""}" data-bot="act-${k}" data-act="${k}">${icon(ic, "ic")}<span class="ab-l">${label}${sb}</span></button>`); b.onclick = fn; (more && !all ? extra : row).appendChild(b); };
     const needHero = (fn) => () => { const x = this.hero(); if (!x) { showToast("Choose who you play first (top of the screen).", "warn"); return; } fn(x); };
@@ -1086,6 +1086,7 @@ export const Adventure = {
     if (!sc && this.canRun() && !dying) chip("scene", "compass", "Start scene", () => this.sceneDialog(), !this.askMission(st));   // the mission box leads until it's set
     chip("try", "dice", "Try something", needHero((x) => Action.rollPicker(x)), !!sc && !dying);
     if (solo && this._tools.ask) chip("ask", "orb", "Ask", () => this.openTool("ask"));
+    if (sc && this.canRun() && !dying) chip("now", "compass", "Now", () => this.momentDialog());   // say where the hero is now, without scrolling up to the scene card
     if (solo && this._tools.inspire) chip("inspire", "bulb", "Surprise me", () => this.openTool("inspire"), false, true);
     if (solo && this._tools.twist) chip("twist", "dragon", "Twist", () => this.openTool("twist"), false, true);
     if (this.canRun()) chip("fight", "swords", "Fight", () => this.fightPicker());

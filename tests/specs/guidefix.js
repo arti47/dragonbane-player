@@ -525,5 +525,24 @@ module.exports = {
       t.ok("23: an oracle answer's box has 💡 Idea", await e(async () => { const { Adventure } = await import("/src/adventure.js"); return !!Adventure.afterAnswer(false, false).querySelector("[data-bot=oracle-what-spark]"); }));
       await q.close();
     }
+
+    // 24 · A Now chip in the prompt bar (owner: "Very strange to have to click up there"): Where are you now? from the bar.
+    {
+      const q = await newPage({ soloMode: true, level: "standard" }, { width: 390, height: 844 });
+      await q.addInitScript(() => { if (!localStorage.getItem("__g24")) { localStorage.setItem("__g24", "1"); localStorage.setItem("dragonbane.coach", "done"); localStorage.setItem("dragonbane.onboardStep", "done"); } });
+      await q.goto(baseURL + "/index.html", { waitUntil: "networkidle" }); await q.waitForTimeout(300);
+      const e = (f, a) => q.evaluate(f, a), w = (ms) => q.waitForTimeout(ms);
+      await e(() => window.__go("home")); await w(300);
+      await e(() => [...document.querySelectorAll("#screen button")].find((b) => /Quick hero/.test(b.textContent)).click()); await w(800);
+      await e(() => window.__go("adventure")); await w(500);
+      t.ok("24: no Now chip before a scene", await e(() => !document.querySelector("[data-bot=act-now]")));
+      await e(async () => { const { Adventure } = await import("/src/adventure.js"); Adventure.addThread("Flee"); Adventure.startScene({ place: "A library" }); }); await w(500);
+      t.ok("24: in a scene the bar shows Now (not behind More)", await e(() => { const b = document.querySelector("[data-bot=act-now]"); return !!b && !b.closest(".ab-more, [hidden]") && b.offsetParent !== null; }));
+      await e(() => document.querySelector("[data-bot=act-now]").click()); await w(300);
+      t.ok("24: Now opens Where are you now?", await e(() => /Where are you now/.test((document.querySelector(".modal-head h3") || {}).textContent || "")));
+      await e(() => { document.querySelector("[data-bot=prompt-input]").value = "At the barrier"; document.querySelector("[data-bot=prompt-ok]").click(); }); await w(400);
+      t.ok("24: it becomes the Now: line", await e(async () => { const { Adventure } = await import("/src/adventure.js"); return Adventure.scene(Adventure.load()).moment === "At the barrier"; }));
+      await q.close();
+    }
   },
 };
