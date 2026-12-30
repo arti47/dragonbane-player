@@ -219,6 +219,8 @@ Built for a storytelling GM with beginner players, each on their own phone in a 
 | `docs/LESSONS-FOR-OTHER-APPS.md` | Every problem found in coached games, the checklist run and bot checks, with its solution, grouped as patterns to check in any app (owner: for improving other apps). Open items marked ⏳. | ✅ |
 | `docs/REAL-PHONE-CHECKLIST.md` | 15 things to try on a real iPhone and Android phone before each release (what a headless browser can't show). | ✅ |
 | `docs/TEST-REPORT-2026-12-29.md` | The checklist run at v122: 51 pass · 23 fail · 10 can't tell, ranked findings, rules question. Nothing fixed yet. | ✅ |
+| `docs/TEST-REPORT-2026-12-30.md` | The tester agent's pilot quick test at v144: 14 findings (1 Critical: a hero at 0 HP healed to full by a shift rest), lessons check, top 5 fixes. Nothing fixed yet. | ✅ |
+| `.claude/agent-dragonbane-tester/` + `.claude/agents/dragonbane-tester-checker.md` | Dev-only **tester agent** (owner-approved job spec): say *quick test* (~45 min) or *full test* (hours) — runs the tests, bots, rules / UX / picture checks, an AI solo session and the lessons check, writes `docs/TEST-REPORT-<date>.md`, never changes app code; the read-only checker rejects findings without evidence. Files: `AGENT.md`, `LESSONS.md`, `STATE.md`, `RUNLOG.md`, `CASES.md`. | ✅ |
 | `CLAUDE.md` | This file — canonical spec, kept in sync with code | ✅ active |
 
 *(Update this table's Status column as files are created/changed.)*
@@ -879,6 +881,7 @@ audit's prompts (illustrative only) is in [`docs/audit-2026-06-29-queries.md`](d
 
 | Date | Changes |
 |---|---|
+| 2026-12-30 | **Tester agent + pilot quick test** (owner: *Test run the game for UX and ease of use and compliance to rules and check all functionality*; chose: this app only, an optional coached game, quick + full levels). New `.claude/agent-dragonbane-tester/` (job spec, lessons, state, run log, cases) and the read-only `dragonbane-tester-checker` subagent. Pilot at v144 → `docs/TEST-REPORT-2026-12-30.md`: suite 1136/1 (bots `p3-gm-tabs` seed 72271, failed again on replay), rules 0 fail, UX ease 99 (2 fail), pictures 72/72; 14 findings, worst: a hero at 0 HP is healed to full by a shift rest. The checker rejected the first two drafts (AI-player claims labelled observed, numbers with no saved log) — fixed. Lessons file: new pattern *End states stop play*, log rows 46–51. No app code changed. |
 | 2026-12-30 | **Docs: shared lessons travel with the coaching prompt** (owner: *I want this in the instruction given to the next game*). New `docs/play-together-prompt-v3.md` (v2 + read the lessons first, note matches as you go, Part 5: add this app's lessons and hand the file back); `LESSONS-FOR-OTHER-APPS.md` gains 🤖 / 👤 marks, per-app logs and how-to-add. No code change. |
 | 2026-12-30 | **Docs: lessons for other apps** (owner: compile problems and solutions to improve other apps). New `docs/LESSONS-FOR-OTHER-APPS.md`: 25 patterns in 7 groups with a check for any app, plus the full log (45 items: 37 fixed, 8 open). No code change. |
 | 2026-12-30 | **Now chip in the Story prompt bar** (coached game; owner: *Fix it now*). `adventure.js` `renderBar`: `act-now` → `momentDialog` during a scene (plain words at New). `guidefix` +4 (2 fail with the fix undone). SW cache v144. |

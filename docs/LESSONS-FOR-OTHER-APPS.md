@@ -30,6 +30,7 @@ How to use it on another app: go through **Part 1** (the patterns) screen by scr
 | 👤 **Keep the action where the hand is** | *"Very strange to have to click up there"*: the player had to scroll to the top card to update the story. | A **Now** chip in the bar at the bottom. | Is any frequent action only reachable by scrolling away from where play happens? |
 | 🤖 **One line above the first button** | Dialogs opened with 30–47 words before the first button. | One lead line; the rest folded under *Why?* (≤ 25 words). | Count the words above the first button in every dialog. |
 | 👤 **Order of buttons = order of use** | A big Continue sat above the push choices, so it looked as if you had to tap it first. *(open)* | — | Does the most prominent button come last, after the choices it follows? |
+| 🤖 **End states stop play** | A hero at 0 HP (dying, or dead in a simulation) was healed to full by a rest, and *Try something* stayed the main button after death. *(open, found by the tester agent 2026-12-30)* | — | Put a character in each end state (dying, dead, finished, out of resources): can every button still act as if nothing happened? |
 
 ### C. Don't lose the user's work
 | Pattern | What happened here | Fix | Check |
@@ -130,6 +131,12 @@ Status: ✅ fixed (version) · ⏳ open.
 | 43 | Story lines: *"Skinflint"'s*, lowercase *joruna* after a push | — | ⏳ |
 | 44 | *Make this a quest* offered while a mission is set | — | ⏳ |
 | 45 | The big round button says **Scene** while the mission box waits | — | ⏳ |
+| 46 | A hero at 0 HP is healed to full by a shift rest (dying: seen in play; dead: simulated) | — | ⏳ |
+| 47 | After death, *Try something* stays the main button | — | ⏳ |
+| 48 | In a fight, falling to 0 HP and most death rolls aren't written into the story | — | ⏳ |
+| 49 | Several death rolls in one turn | — | ⏳ |
+| 50 | Three-phone game: a hero sometimes missing from the GM's party (seed 72271, cause unknown) | — | ⏳ |
+| 51 | 200% text: the compact hero strip cuts HP/WP to "13/1" | — | ⏳ |
 
 ---
 
@@ -139,7 +146,8 @@ Status: ✅ fixed (version) · ⏳ open.
 3. **Reload in the middle of everything**: forms, dialogs, checks, fights.
 4. **Two devices at once, offline**, then reconnect.
 5. **Long play** by bots (20 sessions). A "slowdown" turned out to be a fight that never ended.
-6. **For each fix:** a test that fails with the fix undone, then the full suite, picture comparison and old saves.
+6. **A tester agent** (`.claude/agent-dragonbane-tester/`) runs everything in a fixed order and asks each lesson's check question; a read-only checker rejects any finding without evidence. Its first run found the end-state problems above, which no bot had reached.
+7. **For each fix:** a test that fails with the fix undone, then the full suite, picture comparison and old saves.
 
 ---
 
