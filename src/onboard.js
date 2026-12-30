@@ -72,7 +72,7 @@ export const Coach = {
     setTimeout(() => this.show(+st || 0), 350);
   },
   start() { this.arm(); this.maybe(); },
-  end() { try { localStorage.setItem(this.KEY, "done"); } catch (_) {} this.clear(); this._on = false; },
+  end() { try { localStorage.setItem(this.KEY, "done"); } catch (_) {} this.clear(); this._on = false; window.__practiceRoll = false; },
   clear() { clearInterval(this._watch); const had = document.querySelector(".coach-bubble"); const inBub = had && had.contains(document.activeElement); if (had) shieldAfterClose(); if (inBub) setTimeout(() => { if (!document.querySelector(".coach-bubble")) focusScreen(); }, 0); document.querySelectorAll(".coach-spot, .coach-bubble").forEach((n) => n.remove()); window.removeEventListener("resize", this._place); window.removeEventListener("scroll", this._place); },
   show(i) {
     this.clear();
@@ -96,7 +96,8 @@ export const Coach = {
     } else if (s.waitClick) {
       const skip = el(`<button type="button" class="btn ghost">Skip tour</button>`); skip.onclick = () => this.end();
       acts.append(skip);
-      const once = () => { target.removeEventListener("click", once); setTimeout(() => { if (this._on) this.waitModal(() => this.show(i + 1)); }, 50); };
+      // The roll made from this step is practice: it is not written into the story (window.__practiceRoll).
+      const once = () => { target.removeEventListener("click", once); window.__practiceRoll = true; setTimeout(() => { if (this._on) this.waitModal(() => { window.__practiceRoll = false; this.show(i + 1); }); else window.__practiceRoll = false; }, 50); };
       target.addEventListener("click", once);
       spot.classList.add("pass");
     } else {

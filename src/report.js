@@ -109,7 +109,7 @@ export const Report = {
     const others = all.filter((c) => !heroes.includes(c)).map((c) => (c.identity && c.identity.name) || "Unnamed hero");
     // Other stories on this device, by name only.
     const stories = [];
-    try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith("dragonbane.adventure:") && k !== Adventure.key()) { const s = k.slice(21); const hid = s.startsWith("hero:") ? s.slice(5) : null; const hn = hid && (all.find((c) => c.id === hid) || {}).identity; stories.push(hn ? `${hn.name}'s story` : s === "local" ? "The shared story on this device" : "Another story"); } } } catch (_) {}
+    try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith("dragonbane.adventure:") && k !== Adventure.key()) { const s = k.slice(21); const hid = s.startsWith("hero:") ? s.slice(5) : null; const hn = hid && (all.find((c) => c.id === hid) || {}).identity; stories.push(hn ? `${hn.name}'s story` : s === "local" ? "The shared story on this device" : s === "table" ? "The group's story on this device" : "Another story"); } } } catch (_) {}
     return { st, heroes, others, stories, cs };
   },
   // The play screen as it stands: the Story feed's prompt bar (or fight card), drawn off-screen.

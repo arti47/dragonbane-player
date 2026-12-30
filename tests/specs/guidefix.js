@@ -326,5 +326,67 @@ module.exports = {
     t.ok("…its places, party and clock too", old.places.join() === "Old Mill" && old.party.join() === "h1" && old.day === 2);
     t.eq("no write refused by the app's own rules", hub.denials.map((d) => d.path), []);
     await gm.close(); await pl.close(); hub.close();
+
+    // 16 · Newcomer guidance: level question, chip hints, the tour's practice roll, the group's own story.
+    {
+      const q = await newPage({ soloMode: false, level: "beginner" }, { width: 390, height: 844 });
+      await q.addInitScript(() => { if (!localStorage.getItem("__g16")) { localStorage.setItem("__g16", "1"); localStorage.setItem("dragonbane.coach", "done"); localStorage.setItem("dragonbane.onboardStep", "done"); localStorage.setItem("dragonbane.editMode", "0");
+        // An older solo story (oracle lines) kept in the shared slot.
+        localStorage.setItem("dragonbane.adventure:local", JSON.stringify({ sessions: [{ id: "s", n: 1, startedAt: 1 }], scenes: [{ id: "x", sessionId: "s", place: "Lonely Tower", startedAt: 1, day: 1, shift: 0 }], entries: [{ ts: 1, kind: "oracle", text: "Is anyone here? → No" }], clock: { day: 1, shift: 0 }, party: [], threads: [], npcs: [], places: [] })); } });
+      await q.goto(baseURL + "/index.html", { waitUntil: "networkidle" }); await q.waitForTimeout(300);
+      const e = (f, a) => q.evaluate(f, a), w = (ms) => q.waitForTimeout(ms);
+      const cl = async () => { await e(() => document.querySelectorAll(".modal-x").forEach((x) => x.click())); await w(200); };
+      const g = async (r) => { await cl(); await e((x) => window.__go(x), r); await w(400); };
+      const plc = () => e(() => document.querySelector(".adv-scene .as-place")?.textContent || "");
+      await g("home"); await e(() => document.querySelector("[data-bot=use-pregen]").click()); await w(250); await e(() => document.querySelector("[data-bot=pregen-card]").click()); await w(500);
+      // d · Solo off: the group's story, not the old solo one (which is kept).
+      await g("adventure");
+      t.ok("16d: Solo off doesn't show the old solo story", !/Lonely Tower/.test(await plc()) && !(await e(() => [...document.querySelectorAll(".adv-feed .ae")].some((x) => /anyone here/.test(x.textContent)))));
+      t.ok("16d: …the old solo story is kept", /Lonely Tower/.test(await e(() => localStorage.getItem("dragonbane.adventure:local") || "")));
+      await e(async () => { const { Adventure } = await import("/src/adventure.js"); Adventure.startScene({ place: "Group Hall" }); }); await w(300);
+      await q.reload({ waitUntil: "networkidle" }); await w(400); await g("adventure");
+      t.ok("16d: the group's own story stays the group's after a reload", /Group Hall/.test(await plc()));
+      const setS = (k, v) => e(async ([k, v]) => { const { Settings } = await import("/src/settings.js"); if (k === "level") Settings.setLevel(v); else Settings.set(k, v); }, [k, v]);
+      await setS("soloMode", true); await e(() => localStorage.setItem("dragonbane.advScope", "local")); await g("home"); await g("adventure");
+      t.ok("16d: back in Solo, the old solo story is still there", /Lonely Tower/.test(await plc()));
+      await setS("soloMode", false); await e(() => localStorage.removeItem("dragonbane.advScope")); await g("home"); await g("adventure");
+      // b · Chip hints at the New level only.
+      const subs = () => e(() => [...document.querySelectorAll(".adv-bar .ab-chip")].filter((b) => b.getClientRects().length && b.dataset.act).map((b) => [b.dataset.act, b.querySelector(".ab-sub")?.textContent || ""]));
+      const s1 = await subs();
+      t.ok(`16b: at New each chip says what it does (${s1.map((x) => x.join(": ")).join(" | ")})`, s1.filter((x) => x[0] !== "more").length >= 3 && s1.filter((x) => x[0] !== "more").every((x) => x[1]) && s1.some((x) => x[0] === "try" && /skill/.test(x[1])));
+      await setS("level", "expert"); await g("home"); await g("adventure");
+      t.ok("16b: Veteran sees no hints", (await subs()).every((x) => !x[1]));
+      await setS("level", "beginner");
+      // c · The tour's practice roll stays out of the story.
+      const rolls = () => e(async () => { const { Adventure } = await import("/src/adventure.js"); return Adventure.load().entries.filter((x) => x.kind === "roll").length; });
+      const r0 = await rolls();
+      await g("home"); await e(() => document.querySelector("[data-bot=hero-card]").click()); await w(500);
+      await e(async () => { localStorage.setItem("dragonbane.coach", "2"); const { Coach } = await import("/src/onboard.js"); Coach.show(2); }); await w(400);
+      await e(() => document.querySelector("#ctx-action").click()); await w(400);
+      await e(() => document.querySelector("[data-bot=skill-tile]").click()); await w(400);
+      await e(() => document.querySelector(".modal-card [data-bot=roll-go]").click()); await w(1800);
+      t.ok("16c: the practice roll's result says it isn't written into the story", /Practice roll/.test(await e(() => document.querySelector(".modal-card .rn-saved")?.textContent || "")));
+      await e(() => document.querySelector(".modal-card [data-bot=roll-continue]")?.click()); await w(900);
+      t.ok("16c: …and the story has no practice roll", (await rolls()) === r0);
+      await e(async () => { const { Coach } = await import("/src/onboard.js"); Coach.end(); }); await cl();
+      await e(() => document.querySelector("#ctx-action").click()); await w(400);
+      await e(() => document.querySelector("[data-bot=skill-tile]").click()); await w(400);
+      await e(() => document.querySelector(".modal-card [data-bot=roll-go]").click()); await w(1800); await cl();
+      t.ok("16c: after the tour, rolls are written as before", (await rolls()) === r0 + 1);
+      // a · After two sessions, the level question comes once.
+      await e(() => { localStorage.removeItem("dragonbane.levelAsked"); localStorage.setItem("dragonbane.sessionsEnded", "1"); });
+      await g("home"); await g("adventure"); await w(900);
+      t.ok("16a: no level question after one session", !(await e(() => document.querySelector("[data-bot=level-ask]"))));
+      await e(async () => { const { Adventure } = await import("/src/adventure.js"); Adventure.endSession(); }); await w(300);
+      await e(() => document.querySelector("[data-bot=confirm-ok]")?.click()); await w(800); await cl(); await cl();
+      await g("home"); await g("adventure"); await w(1200);
+      t.ok("16a: after the second session the level question comes", !!(await e(() => document.querySelector("[data-bot=level-ask]"))));
+      t.ok("16a: …it marks the level now and says what each shows", /your level now/.test(await e(() => document.querySelector("[data-bot=level-beginner]")?.textContent || "")) && /Every option/.test(await e(() => document.querySelector("[data-bot=level-expert]")?.textContent || "")));
+      await e(() => document.querySelector("[data-bot=level-standard]").click()); await w(300);
+      t.ok("16a: choosing changes the level", await e(async () => { const { Settings } = await import("/src/settings.js"); return Settings.level() === "standard"; }));
+      await g("home"); await g("adventure"); await w(1200);
+      t.ok("16a: asked only once", !(await e(() => document.querySelector("[data-bot=level-ask]"))));
+      await q.close();
+    }
   },
 };

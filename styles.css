@@ -3014,6 +3014,9 @@ details.rule-accordion > summary.school-summary { flex-wrap: wrap; }
 .ab-chip.primary .ic { color: var(--on-accent); }
 .ab-chip:hover, .ab-chip:focus-visible { background: var(--tint-accent); }
 .ab-chip.primary:hover { background: var(--accent); }
+.ab-chip.has-sub { border-radius: var(--r-md); text-align: left; }
+.ab-chip .ab-l { display: flex; flex-direction: column; line-height: 1.15; }
+.ab-chip .ab-sub { font-family: var(--font-body); font-size: var(--fs-xs); opacity: .85; white-space: normal; }
 .adv-bar.fighting { padding: 8px 10px 10px; border-color: var(--accent); }
 .af-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .af-top b { display: inline-flex; gap: 6px; align-items: center; font-family: var(--font-heading); color: var(--accent-ink); }

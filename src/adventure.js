@@ -85,8 +85,21 @@ export const Adventure = {
       // older shared ("local") story keeps it, so no game is lost; a new hero starts empty.
       const h = this.hero();
       if (h && !this.inLocal(h)) return "hero:" + h.id;
+      return "local";
     }
-    return "local";
+    // Solo off: the group's own table story. An older solo story kept in "local" stays there for
+    // its hero (nothing deleted); the group gets its own ("table").
+    return this.localSolo() ? "table" : "local";
+  },
+  // Was the shared "local" story played solo? Its mode says so; an older one without a mode is solo
+  // if it holds solo-only lines (oracle answers, Surprise me, twists, mission marks).
+  localSolo() {
+    let raw = null; try { raw = localStorage.getItem("dragonbane.adventure:local"); } catch (_) {}
+    if (!raw) return false;
+    if (this._soloMemo && this._soloMemo.raw === raw) return this._soloMemo.v;
+    let st = null; try { st = JSON.parse(raw); } catch (_) { st = null; }
+    const v = !!st && (st.mode ? st.mode === "solo" : (st.entries || []).some((e) => e && ["oracle", "inspire", "twist", "solo"].includes(e.kind)));
+    this._soloMemo = { raw, v }; return v;
   },
   // Does the shared "local" story already belong to this hero (they play in it)?
   inLocal(h) {
@@ -157,6 +170,7 @@ export const Adventure = {
     } else {
       st.entries.push(...adds);
       st.entries = st.entries.slice(-2000);   // kept for the story and problem reports
+      if (!st.mode) st.mode = Settings.soloMode() ? "solo" : "group";   // set once: which way this story is played
       try { localStorage.setItem(this.key(), JSON.stringify(st)); } catch (_) {}
     }
     this.changed();
@@ -400,6 +414,7 @@ export const Adventure = {
     let recap = "A short session.";
     if (ses) { recap = this.sessionRecap(st, ses); ses.endedAt = Date.now(); ses.recap = recap; adds.push({ kind: "sessionEnd", text: `Session ${ses.n} ends`, mech: recap }); }
     this.write(st, adds);
+    try { localStorage.setItem("dragonbane.sessionsEnded", String((+localStorage.getItem("dragonbane.sessionsEnded") || 0) + 1)); } catch (_) {}
     const h = this.hero();
     // A synced GM calls it for every phone; each player advances their own hero there.
     if (this.synced() && Table.isGm()) Table.partyAction("endSession");
@@ -458,6 +473,7 @@ export const Adventure = {
   // ---- Prose ---------------------------------------------------------------
   // A roll from Table.logRoll → one line of story + the numbers in small print.
   fromRoll(e) {
+    if (window.__practiceRoll) return;   // the tour's practice roll stays out of the story
     const h = e.hero || "Someone", seed = (e.roll || 0) + String(e.label || "").length + (e.ts || 0);
     const res = e.dragon ? "Dragon" : e.demon ? "Demon" : e.success ? "success" : "failure";
     const tone = e.dragon ? "dragon" : e.demon ? "demon" : e.success ? "ok" : "bad";
@@ -857,6 +873,24 @@ export const Adventure = {
     m.body.append(t, go); setTimeout(() => t.focus(), 60);
   },
 
+  // After two sessions on this device, ask once whether the experience level still fits (a newcomer
+  // could have picked Veteran on the first screen without knowing what it hides). Waits for open dialogs.
+  maybeAskLevel() {
+    let n = 0, asked = null; try { n = +localStorage.getItem("dragonbane.sessionsEnded") || 0; asked = localStorage.getItem("dragonbane.levelAsked"); } catch (_) {}
+    if (n < 2 || asked || $("#screen").dataset.route !== "adventure") return;
+    if (document.querySelector(".modal-back, .coach-bubble")) { clearTimeout(this._lvlT); this._lvlT = setTimeout(() => this.maybeAskLevel(), 1500); return; }
+    try { localStorage.setItem("dragonbane.levelAsked", "1"); } catch (_) {}
+    const cur = Settings.level();
+    const m = modal("Is this level right for you?");
+    m.back.querySelector(".modal-card").dataset.bot = "level-ask";
+    m.body.appendChild(el(`<p class="stat-line">You've played two sessions. Keep your level, or change it (Settings can change it later too).</p>`));
+    [["beginner", "New", "Plain words for game terms, hints, the guided tour."], ["standard", "Some", "No extra hints; a few advanced panels hidden."], ["expert", "Veteran", "Every option on screen, no extra help."]].forEach(([k, name, what]) => {
+      const b = el(`<button type="button" class="btn ${k === cur ? "" : "secondary "}block u-mb25" data-bot="level-${k}"><b>${name}${k === cur ? " — your level now" : ""}</b><br><small>${what}</small></button>`);
+      b.onclick = () => { if (k !== cur) { Settings.setLevel(k); Table.applyBeginner(); Table.render(); } m.close(); if (k !== cur) { showToast(`Level: ${name}.`, "success"); this._refresh && this._refresh(); } };
+      m.body.appendChild(b);
+    });
+  },
+
   // ---- The screen -------------------------------------------------------------
   view() {
     const root = el(`<div class="adv"></div>`);
@@ -895,6 +929,7 @@ export const Adventure = {
     };
     this._refresh();
     setTimeout(() => window.scrollTo(0, document.body.scrollHeight), 40);
+    setTimeout(() => this.maybeAskLevel(), 700);
     return root;
   },
   renderHead(head) {
@@ -975,12 +1010,15 @@ export const Adventure = {
     const st = this.load(); const sc = this.scene(st); const h = this.hero(); const solo = Settings.soloMode();
     bar.appendChild(el(`<p class="ab-q">${sc ? "What do you do?" : "Where does the story go?"}</p>`));
     // New players get one plain line saying what the main button does.
-    if (Settings.level() === "beginner") bar.appendChild(el(`<p class="ab-hint">${!sc && this.canRun() ? "Start a scene: say where your hero is. Then try things — every roll writes itself into the story below." : sc ? "Try something rolls one of your skills. The result is written into the story." : "Try something rolls one of your skills."}</p>`));
+    if (Settings.level() === "beginner") bar.appendChild(el(`<p class="ab-hint">Every roll writes itself into the story above.</p>`));
     // A few choices up front; the rest behind More (Veteran sees everything).
     const all = Settings.level() === "expert";
     const row = el(`<div class="ab-chips" role="toolbar" aria-label="What do you do?"></div>`);
     const extra = el(`<div class="ab-chips ab-more" role="toolbar" aria-label="More things to do" hidden></div>`);
-    const chip = (k, ic, label, fn, primary, more) => { const b = el(`<button type="button" class="ab-chip${primary ? " primary" : ""}" data-bot="act-${k}" data-act="${k}">${icon(ic, "ic")}<span>${label}</span></button>`); b.onclick = fn; (more && !all ? extra : row).appendChild(b); };
+    // New players see a few plain words under each choice saying what it does.
+    const SUB = { scene: "say where you are", death: "roll vs CON", try: "roll one of your skills", ask: "a yes / no answer", inspire: "three random words", twist: "a turn of luck", fight: "pick a foe", travel: "go on a journey", rest: "get HP / WP back", note: "write a line", mission: "mark 5 skills", endsession: "recap, then improve", newstory: "wipe this story" };
+    const sub = (k) => (Settings.level() === "beginner" && SUB[k] ? `<small class="ab-sub">${SUB[k]}</small>` : "");
+    const chip = (k, ic, label, fn, primary, more) => { const sb = sub(k); const b = el(`<button type="button" class="ab-chip${primary ? " primary" : ""}${sb ? " has-sub" : ""}" data-bot="act-${k}" data-act="${k}">${icon(ic, "ic")}<span class="ab-l">${label}${sb}</span></button>`); b.onclick = fn; (more && !all ? extra : row).appendChild(b); };
     const needHero = (fn) => () => { const x = this.hero(); if (!x) { showToast("Choose who you play first (top of the screen).", "warn"); return; } fn(x); };
     // A dying hero comes first: their death roll is the next thing to do (Rulebook: dying at 0 HP).
     const dr = h && h.state.deathRolls || {};

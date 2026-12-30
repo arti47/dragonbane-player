@@ -56,7 +56,7 @@ export const Roller = {
       const route = (document.getElementById("screen") || {}).dataset?.route || "";
       let touring = false; try { const c = localStorage.getItem("dragonbane.coach"); touring = c != null && c !== "done"; } catch (_) {}
       const toStory = !touring && !["adventure", "story", "party", "gm"].includes(route);
-      const wrap = el(`<div class="roll-next"><p class="rn-saved">${icon("check", "ic")} Written into your story</p><button type="button" class="btn block rn-go" data-bot="roll-continue">${toStory ? "Continue the story →" : "Continue"}</button></div>`);
+      const wrap = el(`<div class="roll-next"><p class="rn-saved">${window.__practiceRoll ? "Practice roll — not written into your story" : `${icon("check", "ic")} Written into your story`}</p><button type="button" class="btn block rn-go" data-bot="roll-continue">${toStory ? "Continue the story →" : "Continue"}</button></div>`);
       // In a scene: say what happens next (it becomes the scene's Now: line). A Dragon or Demon in
       // Solo offers the official solo twist table (D6) for the extra good or bad turn. Both optional.
       const after = this.afterBox(out);

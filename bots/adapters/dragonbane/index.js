@@ -41,7 +41,7 @@ module.exports = {
     const p = parse(m);
     // A synced campaign GM gets the GM screen by default; GM-less tables hide it on the host's phone too.
     const settings = p.tabs ? { soloMode: !p.gm, level: "standard", ...(p.gm ? {} : { gmScreen: false }) } : { soloMode: p.solo || !p.gm, gmScreen: p.gm, level: "standard" };
-    return `(() => { try { if (localStorage.getItem("bots.init")) return; localStorage.setItem("bots.init", "1"); localStorage.setItem("dragonbane.welcomed", "1"); localStorage.setItem("dragonbane.coach", "done"); localStorage.setItem("dragonbane.editMode", "0"); localStorage.setItem("dragonbane.settings", ${JSON.stringify(JSON.stringify(settings))}); } catch (_) {} })();`;
+    return `(() => { try { if (localStorage.getItem("bots.init")) return; localStorage.setItem("bots.init", "1"); localStorage.setItem("dragonbane.welcomed", "1"); localStorage.setItem("dragonbane.levelAsked", "1"); localStorage.setItem("dragonbane.coach", "done"); localStorage.setItem("dragonbane.editMode", "0"); localStorage.setItem("dragonbane.settings", ${JSON.stringify(JSON.stringify(settings))}); } catch (_) {} })();`;
   },
 
   // Screen map: names the core uses → this app's test tags (identity unless listed).
