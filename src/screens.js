@@ -206,6 +206,7 @@ export const Screens = {
               <button class="btn secondary data-btn" id="btn-export">⬇ Export heroes (JSON)</button>
               <button class="btn secondary data-btn" id="btn-import">⬆ Import heroes (JSON)</button>
               <button class="btn secondary data-btn" id="btn-report" data-bot="report-open">Make a problem report</button>
+              <button class="btn danger-ghost data-btn" id="btn-newstory" data-bot="settings-newstory">Start a new story</button>
               <button class="btn danger-ghost data-btn" id="btn-clear">Clear all storage</button>
             </div>
             <div class="toggle-row rec-row">
@@ -329,6 +330,7 @@ export const Screens = {
       root.querySelector("#btn-import").addEventListener("click", () => root.querySelector("#file-import").click());
       root.querySelector("#file-import").addEventListener("change", (e) => Screens.importFile(e));
       root.querySelector("#btn-report").addEventListener("click", () => Report.open());
+      root.querySelector("#btn-newstory").addEventListener("click", () => Adventure.clearStory());
       { const sw = root.querySelector("#rec-taps"); const show = () => { const on = Report.recording(); sw.setAttribute("aria-checked", String(on)); sw.classList.toggle("on", on); }; show(); sw.onclick = () => { Report.setRecording(!Report.recording()); show(); }; }
       root.querySelector("#btn-clear").addEventListener("click", async () => {
         if (await confirmModal("Clear all locally saved heroes and reset the app? This cannot be undone.", { title: "Clear all storage", okText: "Clear everything", danger: true })) {

@@ -205,6 +205,29 @@ module.exports = {
       await closeAll();
     }
 
+
+    // Start a new story: reachable mid-fight (Story ⓘ) and from Settings, not only from More.
+    const lines16 = () => ev(() => document.querySelectorAll(".adv-feed .ae").length);
+    const okDel = async () => { await ev(() => document.querySelector("[data-bot=confirm-ok]")?.click()); await wait(500); };
+    await go("adventure"); await ev(async () => { const { Adventure } = await import("/src/adventure.js"); Adventure.startScene({ place: "Doomed Hall" }); }); await wait(300);
+    await ev(async () => { const { Combat } = await import("/src/combat.js"); Combat.save({ round: 1, combatants: [{ id: "g1", name: "Goblin", kind: "npc", init: 2, done: false, hp: 5, maxHp: 5, armor: 0 }] }); window.dispatchEvent(new Event("db:changed")); }); await go("adventure");
+    t.ok("in a fight the More row (with Start a new story) is gone", !!(await ev(() => document.querySelector("[data-bot=fight-card]"))) && !(await ev(() => document.querySelector("[data-bot=act-newstory]"))));
+    await ev(() => document.querySelector("#screen .help-btn").click()); await wait(300);
+    t.ok("…but the Story ⓘ offers Start a new story", !!(await ev(() => document.querySelector(".modal-card [data-bot=help-newstory]"))));
+    await ev(() => document.querySelector(".modal-card [data-bot=help-newstory]").click()); await wait(300);
+    t.ok("…which asks before deleting, naming whose story", /story and start a new one/.test(await ev(() => document.querySelector(".modal-card .modal-msg")?.textContent || "")));
+    await okDel();
+    await ev(async () => { const { Combat } = await import("/src/combat.js"); Combat.save({ active: false, round: 0, combatants: [] }); window.dispatchEvent(new Event("db:changed")); }); await go("adventure");
+    t.ok("the story is empty after deleting mid-fight", !(await place()) && (await lines16()) === 0);
+    await page.reload({ waitUntil: "networkidle" }); await wait(400); await go("adventure");
+    t.ok("…and stays empty after a reload", !(await place()) && (await lines16()) === 0);
+    await ev(async () => { const { Adventure } = await import("/src/adventure.js"); Adventure.startScene({ place: "Settings Hall" }); }); await wait(300);
+    await go("about");
+    t.ok("Settings has Start a new story", !!(await ev(() => document.querySelector("[data-bot=settings-newstory]"))));
+    await ev(() => document.querySelector("[data-bot=settings-newstory]").click()); await wait(300); await okDel();
+    await go("adventure");
+    t.ok("Settings' button deletes the story", !(await place()) && (await lines16()) === 0);
+
     await page.close();
 
     // 2 · A hero being built survives a reload: same step, same rolls (they can't be re-rolled).

@@ -185,7 +185,9 @@ export const Adventure = {
   // GM to delete entries); one device: Undo for a few seconds.
   async clearStory() {
     if (!this.canRun()) { showToast("Only the GM can start a new story for the party.", "warn"); return; }
-    const ok = await confirmModal("Delete this story and start a new one? The story so far, its scenes, quests, people, places and the clock are wiped. Your heroes are not touched.", { title: "Start a new story", okText: "Delete and start over", danger: true });
+    if (!this.hasStory()) { showToast("This story is already empty.", "info"); return; }
+    const who = this.synced() ? "the party's story" : (() => { const s = this.scope(); const h = s.startsWith("hero:") && Store.get(s.slice(5)); return h ? `${h.identity.name}'s story` : "this story"; })();
+    const ok = await confirmModal(`Delete ${who} and start a new one? The story so far, its scenes, quests, people, places and the clock are wiped. Your heroes are not touched.`, { title: "Start a new story", okText: "Delete and start over", danger: true });
     if (!ok) return;
     if (this.synced()) {
       const base = `campaigns/${Sync.campaign.id}/adventure`;
@@ -868,6 +870,10 @@ export const Adventure = {
     ]));
     const tut = el(`<button class="btn ghost block u-mb25">📘 How to Play</button>`); tut.onclick = () => { Router.go("rules"); openChapter("howtoplay"); };
     help.steps.appendChild(tut);
+    // Start a new story from here too: the More row is hidden in a fight and folded away otherwise.
+    const fresh = el(`<button class="btn danger-ghost block u-mb25" data-bot="help-newstory">Start a new story</button>`);
+    fresh.onclick = () => { closeAllModals(); this.clearStory(); };
+    help.steps.appendChild(fresh);
     const head = el(`<div class="adv-head"></div>`);
     const scene = el(`<div class="adv-scene"></div>`);
     const chips = el(`<div class="adv-chips"></div>`);
