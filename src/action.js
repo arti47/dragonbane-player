@@ -1,7 +1,7 @@
 /* action.js — the docked context button (centre of the nav). It always shows the
    one next thing to do, worked out from where you are and the state of play:
    dying hero → Death roll · your initiative turn → Your turn · a fight running →
-   Fight / Next turn · GM calls a rest or session end → Rest / Advance · otherwise
+   Fight (elsewhere) · GM calls a rest or session end → Rest / Advance · otherwise
    the screen's main action (New hero, Play, Roll, Ask, Add …). Every action calls
    an existing function — this module adds no rules of its own. */
 import { $, el, esc, glossLine } from './core.js';
@@ -51,9 +51,8 @@ export const Action = {
       const mine = new Set(Table.myHeroes().map((c) => c.id));
       if (cur && cur.kind === "hero" && mine.has(cur.charId) && !(Table.synced() && Table.isGm()))
         return { key: "turn", ic: "swords", label: "Your turn", hot: true, run: () => { goto("party"); setTimeout(() => Combat.focusTurn && Combat.focusTurn(cur.id), 30); } };
-      if (route === "party") {
-        if (Combat.isGm()) return { key: "next", ic: "refresh", label: "Next turn", run: () => Combat.nextTurn() };
-      } else return { key: "fight", ic: "swords", label: "Fight", hot: true, run: () => goto("party") };
+      // On the Fight tab the round bar already has Next turn, so the seal falls through to Add.
+      if (route !== "party") return { key: "fight", ic: "swords", label: "Fight", hot: true, run: () => goto("party") };
     }
     const ph = Table.phase();
     if (h && ph && ph.key === "rest") return { key: "rest", ic: "tent", label: "Rest", run: () => this.restPicker(h) };

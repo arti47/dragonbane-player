@@ -47,7 +47,7 @@ module.exports = {
     // A fight running → Fight elsewhere, Next turn on Fight (GM on one device)
     await ev(() => { window._combatAddOpen = true; }); await go("party");
     await ev(() => { const s = document.querySelectorAll(".inv-add select"); s[1].selectedIndex = 1; s[1].dispatchEvent(new Event("change")); document.querySelectorAll(".inv-add .btn.secondary")[1].click(); }); await page.waitForTimeout(250);
-    t.eq("R1: on Fight mid-round → Next turn", await ctx(), "Next turn");
+    t.eq("R1: on Fight mid-round → Add (the round bar has Next turn)", await ctx(), "Add");
     await go("book");
     t.eq("R1: elsewhere mid-round → Fight", await ctx(), "Fight");
     await ev(() => document.querySelector("#ctx-action").click()); await page.waitForTimeout(200);

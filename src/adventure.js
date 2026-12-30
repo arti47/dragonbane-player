@@ -732,7 +732,7 @@ export const Adventure = {
     const withSpark = (box, bot, label, roll) => {
       if (!sparks) return box;
       const wrap = el(`<div class="adv-field-spark u-mt1only"></div>`);
-      const b = el(`<button type="button" class="btn ghost adv-spark" data-bot="${bot}" aria-label="${esc(label)}" title="${esc(label)}">💡</button>`);
+      const b = el(`<button type="button" class="btn ghost adv-spark" data-bot="${bot}" aria-label="${esc(label)}" title="${esc(label)}">💡 Idea</button>`);
       b.onclick = () => { box.value = roll(); box.focus(); };
       box.classList.remove("u-w100-mt1"); wrap.append(box, b); return wrap;
     };
@@ -744,7 +744,7 @@ export const Adventure = {
     m.body.appendChild(el(`<label class="stat-line u-mt2" for="adv-hook">What's going on? <small>(optional)</small></label>`));
     const hook = el(`<textarea id="adv-hook" data-bot="scene-hook" rows="2" class="u-w100-mt1" placeholder="The hook — what you want, or what waits here"></textarea>`);
     m.body.appendChild(withSpark(hook, "scene-spark", "Idea words for what's going on (Inspiration table)", () => `${row(Dice.d(20)).action} · ${row(Dice.d(20)).attribute} · ${row(Dice.d(20)).thing}`));
-    if (sparks) m.body.appendChild(el(`<p class="stat-line u-mt1only adv-spark-how">Stuck? 💡 puts a few words from the Inspiration table into that box — e.g. <i>Dangerous · Weapon</i> could become “an armoury”. Rewrite them into your own idea, or tap 💡 again.</p>`));
+    if (sparks) m.body.appendChild(el(`<p class="stat-line u-mt1only adv-spark-how">Stuck? <b>💡 Idea</b> puts a few words from the Inspiration table into that box — e.g. <i>Dangerous · Weapon</i> could become “an armoury”. Rewrite them into your own idea, or tap 💡 again.</p>`));
     // A goal typed here can go straight into Quests (shown once there is text; ticked by default).
     const questL = el(`<label class="adv-check u-mt1only" hidden><input type="checkbox" id="adv-quest" data-bot="scene-quest" checked> Also make it a quest — a goal that stays open after this scene</label>`);
     m.body.appendChild(questL);
@@ -994,7 +994,6 @@ export const Adventure = {
     chip("travel", "tree", "Travel", () => this.openTool("travel"), false, true);
     chip("rest", "tent", "Rest", needHero((x) => this.restPicker(x)), false, true);
     chip("note", "journal", "Note", () => this.noteDialog());
-    if (sc && this.canRun()) chip("endscene", "check", "End scene", () => this.endSceneDialog(), false, true);
     if (solo && h) chip("mission", "medal", "Mission +5", () => { Sheet.use(h.id); Sheet.soloMissionMarks(); }, false, true);
     if (this.canRun() && st.sessions.length) chip("endsession", "medal", "End session", () => this.endSession(), false, true);
     if (this.canRun() && this.hasStory()) chip("newstory", "refresh", "Start a new story", () => this.clearStory(), false, true);

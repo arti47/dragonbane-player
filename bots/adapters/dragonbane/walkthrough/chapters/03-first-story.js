@@ -104,7 +104,7 @@ module.exports = async (rec, sh) => {
     do: async () => { await rec.bot("clock"); await rec.bot("pass-shift"); }, settle: 400, cover: ["rule:clock", "story:time"] });
   await rec.closeDialogs();
   await rec.step("End the scene", "Tap **End scene**, write a one-line summary; a summary card closes the scene.", {
-    do: async () => { await rec.bot("act-endscene"); await rec.fill("[data-bot=prompt-input]", "The tower was empty — but someone lit the beacon."); await rec.bot("prompt-ok"); }, settle: 400, cover: ["story:scene-end"] });
+    do: async () => { await rec.bot("end-scene"); await rec.fill("[data-bot=prompt-input]", "The tower was empty — but someone lit the beacon."); await rec.bot("prompt-ok"); }, settle: 400, cover: ["story:scene-end"] });
 
   // ---- end the session ----
   await rec.step("End the session", "Tap **End session**. A **recap** card is written (places, rolls, Dragons and Demons, foes, quests), then advancement opens.", {

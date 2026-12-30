@@ -175,4 +175,5 @@ Ranked as in Part 1 step 7: lost work first, then play stops, then rules, then c
 | 11 · G5 | Book search hides glossary words that don't match (`.rl-gloss > .rl-row[hidden]`). v132. | `guidefix` 1 check — failed with the fix undone |
 | 12 · G3 | One bright button per moment: Journey (Travel one shift), the oracle and Surprise me answers (Continue, scrolled into view), the fight picker (the open way in), the wizard (Roll, then Next), the fight (the hero's action; End turn / Next turn quiet). v133. | `guidefix` 7 checks — 6 failed with the fix undone |
 | 13 · F1 | One name per thing: the Story, Fight and Book screens and switches use their tab's name; Surprise me's button says *Surprise me* (the rulebook's *Inspiration table* stays in the small print). v134. | `guidefix` 4 checks — all failed with the fix undone |
+| 14 · F2 | No twin buttons: New scene's two 💡 buttons read *💡 Idea*; End scene is only on the scene card (its copy behind More is gone); on the Fight tab the seal offers *Add* while the round bar has Next turn. v135. | `guidefix` 3 checks — all failed with the fix undone |
 

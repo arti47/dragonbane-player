@@ -103,11 +103,14 @@ module.exports = {
       await page.waitForTimeout(200);
       await check("adventure(scene)");
       // Each chip opens its dialog.
-      for (const act of ["scene", "try", "ask", "inspire", "twist", "fight", "travel", "rest", "note", "endscene"]) {
+      for (const act of ["scene", "try", "ask", "inspire", "twist", "fight", "travel", "rest", "note"]) {
         const opened = await page.evaluate((k) => { const b = document.querySelector(`.ab-chip[data-act='${k}']`); if (b) b.click(); return !!b; }, act); await page.waitForTimeout(150);
         if (opened) await check(`adventure(${act})`); else if (act !== "scene") t.ok(`${vw}px adventure chip ${act} present`, false);
         await page.evaluate(() => document.querySelectorAll(".modal-x").forEach((x) => x.click())); await page.waitForTimeout(80);
       }
+      await page.evaluate(() => document.querySelector("[data-bot=end-scene]")?.click()); await page.waitForTimeout(150);
+      await check("adventure(endscene)");
+      await page.evaluate(() => document.querySelectorAll(".modal-x").forEach((x) => x.click())); await page.waitForTimeout(80);
       for (const chip of ["quests", "npcs", "places"]) {
         await page.evaluate((k) => document.querySelector(`.adv-chips [data-chip='${k}']`)?.click(), chip); await page.waitForTimeout(120);
         await check(`adventure(${chip})`);

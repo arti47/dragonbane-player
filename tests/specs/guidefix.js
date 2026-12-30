@@ -167,6 +167,25 @@ module.exports = {
     t.ok(`Surprise me's button says Surprise me (${sm13})`, /Surprise me/.test(sm13) && !/Phrase/.test(sm13));
     await closeAll();
 
+    // 14 · No twin buttons: the 💡 buttons say Idea; one End scene; one Next turn on the Fight tab.
+    await go("adventure"); await ev(async () => { const { Adventure } = await import("/src/adventure.js"); Adventure.sceneDialog(); }); await wait(300);
+    const sp14 = await ev(() => [...document.querySelectorAll(".modal-card .adv-spark")].map((b) => b.textContent.replace(/\s+/g, " ").trim()));
+    t.ok(`New scene: both 💡 buttons have a word (${sp14.join(" | ")})`, sp14.length === 2 && sp14.every((x) => /Idea/.test(x)));
+    await closeAll();
+    await ev(async () => { const { Adventure } = await import("/src/adventure.js"); Adventure.startScene({ place: "Twin Test Mill" }); }); await wait(300);
+    await ev(() => document.querySelector("[data-bot=act-more]")?.click()); await wait(150);
+    const es14 = await ev(() => [...document.querySelectorAll("#screen button, #screen [role=button]")].filter((b) => b.offsetParent && /^\W*End scene$/.test(b.textContent.replace(/\s+/g, " ").trim())).length);
+    t.ok(`Story with More open: one End scene button (${es14})`, es14 === 1);
+    await ev(() => document.querySelector("[data-bot=act-more]")?.click()); await wait(100);
+    await ev(async () => { const { Adventure } = await import("/src/adventure.js"); Adventure.startFight(Adventure.foeFromData("npc", DRAGONBANE_NPCS[0].id)); }); await wait(700);
+    await ev(async () => { const { Combat } = await import("/src/combat.js"); const st = Combat.load(); st.combatants.forEach((c) => { c.init = c.kind === "hero" ? 9 : 1; c.done = false; }); Combat.save(st); });
+    await go("party"); await wait(400);
+    await ev(() => window.dispatchEvent(new CustomEvent("db:changed"))); await wait(900);
+    const nt14 = await ev(() => [...document.querySelectorAll("button, [role=button], #ctx-action")].filter((b) => b.offsetParent && /^\W*Next turn$/.test(b.textContent.replace(/\s+/g, " ").trim())).length);
+    const seal14 = await ev(() => document.querySelector("#ctx-action")?.textContent.trim());
+    t.ok(`Fight tab: one Next turn on screen (${nt14}; seal says ${seal14})`, nt14 === 1);
+    await ev(async () => { const { Combat } = await import("/src/combat.js"); Combat.save({ active: false, round: 0, combatants: [] }); }); await go("adventure");
+
     await page.close();
 
     // 2 · A hero being built survives a reload: same step, same rolls (they can't be re-rolled).
