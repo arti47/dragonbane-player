@@ -127,6 +127,10 @@ module.exports = {
     await page.fill("#rules-search", "boon"); await wait(500);
     const gl = await ev(() => [...document.querySelectorAll(".rl-gloss > .rl-row")].filter((r) => r.getClientRects().length > 0).map((r) => r.querySelector("dt").textContent));
     t.ok(`search 'boon': only matching glossary words show (${gl.join(", ")})`, gl.length > 0 && gl.length < 16 && gl.includes("Boon") && !gl.some((w) => /^HP$|^WP$/.test(w.trim())));
+    // …and D6 table rows too (the twin: Journey mishaps, GM tables).
+    await page.fill("#rules-search", "quicksand"); await wait(500);
+    const d6 = await ev(() => [...document.querySelectorAll(".d6-row.rl-row")].filter((r) => r.getClientRects().length > 0).map((r) => r.textContent.replace(/\s+/g, " ").trim()));
+    t.ok(`search 'quicksand': only matching D6 rows show (${d6.length})`, d6.length > 0 && d6.every((x) => /quicksand/i.test(x)));
     await page.fill("#rules-search", ""); await wait(300);
 
     // 12 · One bright button per moment.
@@ -386,6 +390,28 @@ module.exports = {
       t.ok("16a: choosing changes the level", await e(async () => { const { Settings } = await import("/src/settings.js"); return Settings.level() === "standard"; }));
       await g("home"); await g("adventure"); await w(1200);
       t.ok("16a: asked only once", !(await e(() => document.querySelector("[data-bot=level-ask]"))));
+      await q.close();
+    }
+
+    // 17 · On a 320 px phone, skill names fit as whole words (skill picker, Skills tab, Mission +5).
+    {
+      const q = await newPage({ soloMode: true, level: "expert" }, { width: 320, height: 568 });
+      await q.addInitScript(() => { if (!localStorage.getItem("__g17")) { localStorage.setItem("__g17", "1"); localStorage.setItem("dragonbane.coach", "done"); localStorage.setItem("dragonbane.onboardStep", "done"); localStorage.setItem("dragonbane.editMode", "0"); } });
+      await q.goto(baseURL + "/index.html", { waitUntil: "networkidle" }); await q.waitForTimeout(300);
+      const e = (f, a) => q.evaluate(f, a), w = (ms) => q.waitForTimeout(ms);
+      const cl = async () => { await e(() => document.querySelectorAll(".modal-x").forEach((x) => x.click())); await w(200); };
+      await e(() => window.__go("home")); await w(300); await e(() => document.querySelector("[data-bot=use-pregen]").click()); await w(250);
+      await e(() => [...document.querySelectorAll("[data-bot=pregen-card]")].find((c) => /Aodhan/.test(c.textContent)).click()); await w(500);
+      // A word is broken when its first and last letters sit on different lines.
+      const broken = (sel) => e((sel) => { const out = []; document.querySelectorAll(sel).forEach((n) => { if (!n.getClientRects().length) return; const tw = document.createTreeWalker(n, NodeFilter.SHOW_TEXT); let x; while ((x = tw.nextNode())) { const re = /\S{4,}/g; let m; while ((m = re.exec(x.data))) { const r = document.createRange(); r.setStart(x, m.index); r.setEnd(x, m.index + 1); const a = r.getBoundingClientRect(); r.setStart(x, m.index + m[0].length - 1); r.setEnd(x, m.index + m[0].length); const b = r.getBoundingClientRect(); if (Math.abs(a.top - b.top) > 4) out.push(m[0]); } } }); return [...new Set(out)]; }, sel);
+      await e(() => document.querySelector("#sheet-tab-skills")?.click()); await w(400);
+      const b1 = await broken(".sk-label"); t.ok(`320 px Skills tab: no skill name broken mid-word (${b1.join(", ")})`, b1.length === 0 && (await e(() => document.querySelectorAll(".sk-label").length)) > 10);
+      await e(async () => { const { Action } = await import("/src/action.js"); const { Store } = await import("/src/store.js"); Action.rollPicker(Store.list()[0]); }); await w(400);
+      const b2 = await broken(".modal-card .db-name"); t.ok(`320 px skill picker: no name broken mid-word (${b2.join(", ")})`, b2.length === 0 && (await e(() => document.querySelectorAll(".modal-card .db-name").length)) > 5);
+      await cl();
+      await e(async () => { const { Sheet } = await import("/src/sheet.js"); const { Store } = await import("/src/store.js"); Sheet.use(Store.list()[0].id); Sheet.soloMissionMarks(); }); await w(400);
+      const b3 = await broken(".modal-card .pick-name"); t.ok(`320 px Mission +5: no name broken mid-word (${b3.join(", ")})`, b3.length === 0 && (await e(() => document.querySelectorAll(".modal-card .pick-name").length)) > 10);
+      const tiny = await e(() => [...document.querySelectorAll(".modal-card .pick-name")].map((n) => parseFloat(getComputedStyle(n).fontSize)).filter((f) => f < 13)); t.ok("…and the text stays at least 13 px", tiny.length === 0);
       await q.close();
     }
   },

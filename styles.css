@@ -1632,7 +1632,7 @@ img.hc-mono { width: 46px; height: 54px; margin: 5px 5px 0; }
 .rl-gloss { display: flex; flex-direction: column; gap: 0; }
 .rl-gloss > .rl-row { display: grid; grid-template-columns: 8.5em minmax(0, 1fr); gap: 10px; padding: 6px 0; border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent); }
 .rl-gloss > .rl-row:last-child { border-bottom: 0; }
-.rl-gloss > .rl-row[hidden] { display: none; }
+.rl-gloss > .rl-row[hidden], .rl-row[hidden] { display: none; }   /* search hides rows that miss (glossary words, D6 table rows) */
 @media (max-width: 400px) { .rl-dl { grid-template-columns: 1fr; gap: 0 0; } .rl-dl dd { margin-bottom: 6px; } .rl-gloss > .rl-row { grid-template-columns: 1fr; gap: 0; } }
 
 /* Heroic abilities: filter + A–Z */
@@ -3146,3 +3146,17 @@ html { touch-action: manipulation; }
 .lead-why .why { margin-top: 4px; }
 .lead-why .why > summary { cursor: pointer; color: var(--accent-ink); font-size: var(--fs-sm); min-height: 32px; display: inline-flex; align-items: center; }
 .lead-why .why > p { margin: 4px 0 0; }
+/* Narrow phones (≤ 380 px): long skill names and fight actions fit as whole words (smaller text, tighter padding). */
+@media (max-width: 380px) {
+  .db-tile { padding-left: 2px; padding-right: 2px; }
+  .db-name { font-size: var(--fs-xs); letter-spacing: -0.01em; overflow-wrap: normal; }
+  .pick-grid { gap: 4px; }
+  .pick-item { gap: 5px; padding: 6px 6px; font-size: var(--fs-xs); }
+  .pick-item .pick-name { overflow-wrap: normal; letter-spacing: -0.01em; }
+  .pick-check { width: 16px; height: 16px; }
+  .turn-acts { gap: 5px; }
+  .ta-btn { padding-left: 2px; padding-right: 2px; }
+  .ta-btn b { font-size: var(--fs-sm); }
+  .sheet-root .sk-tile .sk-name { padding-left: 2px; padding-right: 2px; }
+  .sheet-root .sk-tile .sk-label { font-size: var(--fs-xs); letter-spacing: -0.01em; overflow-wrap: normal; }
+}
