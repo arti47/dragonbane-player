@@ -471,5 +471,24 @@ module.exports = {
       t.ok("21: Skip for now keeps it out of the way, after a reload too", !(await e(() => document.querySelector("[data-bot=mission-ask]"))) && (await e(() => document.querySelector("[data-bot=act-scene]").classList.contains("primary"))));
       await q.close();
     }
+
+    // 22 · Coached-game wording: possessive without the nickname, first scene, quest tick, the expect box.
+    {
+      const q = await newPage({ soloMode: true, level: "expert" }, { width: 390, height: 844 });
+      await q.addInitScript(() => { if (!localStorage.getItem("__g22")) { localStorage.setItem("__g22", "1"); localStorage.setItem("dragonbane.coach", "done"); localStorage.setItem("dragonbane.onboardStep", "done"); } });
+      await q.goto(baseURL + "/index.html", { waitUntil: "networkidle" }); await q.waitForTimeout(300);
+      const e = (f, a) => q.evaluate(f, a), w = (ms) => q.waitForTimeout(ms);
+      await e(() => window.__go("home")); await w(300);
+      await e(() => [...document.querySelectorAll("#screen button")].find((b) => /Quick hero/.test(b.textContent)).click()); await w(800);
+      await e(async () => { const { Store } = await import("/src/store.js"); const h = Store.list()[0]; Store.update(h.id, (c) => { c.identity.name = 'Joruna "Skinflint"'; }); });
+      await e(() => window.__go("adventure")); await w(500);
+      t.ok("22: the mission question reads Joruna's (no nickname)", /What is Joruna's mission\?/.test(await e(() => document.querySelector("[data-bot=mission-ask]").textContent)));
+      await e(() => { document.querySelector("[data-bot=mission-text]").value = "Flee the city"; document.querySelector("[data-bot=mission-go]").click(); }); await w(400);
+      t.ok("22: before the first scene the card still says the adventure starts here", /Your adventure starts here/.test(await e(() => document.querySelector("[data-bot=scene]").textContent)));
+      await e(() => document.querySelector("[data-bot=act-scene]").click()); await w(300);
+      t.ok("22: with a mission open, Also make it a quest starts unticked", await e(() => !document.querySelector("[data-bot=scene-quest]").checked));
+      t.ok("22: the expect box asks what happens next, with a pattern", await e(() => /What happens next\?/.test(document.querySelector("label[for=adv-expect]").textContent) && /I expect/.test(document.querySelector("[data-bot=scene-expect-how]").textContent)));
+      await q.close();
+    }
   },
 };

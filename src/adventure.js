@@ -651,7 +651,7 @@ export const Adventure = {
     try { return localStorage.getItem("dragonbane.missionSkip:" + this.scope()) !== "1"; } catch (_) { return true; }
   },
   missionBox() {
-    const h = this.hero(); const who = Settings.soloMode() && h ? `${h.identity.name}'s` : "the party's";
+    const h = this.hero(); const first = h ? (String(h.identity.name).split(/\s*["“”„«]/)[0].trim() || h.identity.name) : ""; const who = Settings.soloMode() && h ? `${first}'s` : "the party's";
     const st = this.load(); const again = st.threads.length > 0;
     const box = el(`<div class="adv-mission" data-bot="mission-ask"></div>`);
     box.appendChild(el(`<p class="as-line">${again ? "What's the next mission?" : `What is ${esc(who)} mission?`}</p>`));
@@ -806,13 +806,14 @@ export const Adventure = {
     m.body.appendChild(withSpark(hook, "scene-spark", "Idea words for what's going on (Inspiration table)", () => `${row(Dice.d(20)).action} · ${row(Dice.d(20)).attribute} · ${row(Dice.d(20)).thing}`));
     if (sparks) m.body.appendChild(el(`<p class="stat-line u-mt1only adv-spark-how">Stuck? <b>💡 Idea</b> puts a few words from the Inspiration table into that box — e.g. <i>Dangerous · Weapon</i> could become “an armoury”. Rewrite them into your own idea, or tap 💡 again.</p>`));
     // A goal typed here can go straight into Quests (shown once there is text; ticked by default).
-    const questL = el(`<label class="adv-check u-mt1only" hidden><input type="checkbox" id="adv-quest" data-bot="scene-quest" checked> Also make it a quest — a goal that stays open after this scene</label>`);
+    const questL = el(`<label class="adv-check u-mt1only" hidden><input type="checkbox" id="adv-quest" data-bot="scene-quest"${st.threads.some((t) => !t.done) ? "" : " checked"}> Also make it a quest — a goal that stays open after this scene</label>`);
     m.body.appendChild(questL);
     const showQuest = () => { questL.hidden = !hook.value.trim(); };
     hook.addEventListener("input", showQuest);
     m.body.querySelectorAll(".adv-spark").forEach((b) => b.addEventListener("click", showQuest));
-    m.body.appendChild(el(`<label class="stat-line u-mt2" for="adv-expect">Where is ${esc(this.heroName())}, and what do you expect to happen? <small>(optional)</small></label>`));
-    const expect = el(`<textarea id="adv-expect" data-bot="scene-expect" rows="2" class="u-w100-mt1" placeholder="e.g. Hiding in the bushes by the gate, watching the guards"></textarea>`);
+    m.body.appendChild(el(`<label class="stat-line u-mt2" for="adv-expect">What happens next? <small>(optional)</small></label>`));
+    m.body.appendChild(el(`<p class="stat-line adv-explain" data-bot="scene-expect-how">What ${esc(this.heroName())} is doing right now, and what you expect: “Doing ___, and I expect ___.”</p>`));
+    const expect = el(`<textarea id="adv-expect" data-bot="scene-expect" rows="2" class="u-w100-mt1" placeholder="e.g. Picking the lock, and I expect the room to be empty"></textarea>`);
     m.body.appendChild(expect);
     const canCheck = sparks && DRAGONBANE_SOLO.fortune;
     const checkL = el(`<label class="adv-check u-mt1only" hidden><input type="checkbox" id="adv-check" data-bot="scene-check" checked> Ask the oracle: does it go as I expect?</label>`);
@@ -997,7 +998,7 @@ export const Adventure = {
     if (!sc) {
       box.className = "adv-scene empty"; box.dataset.bot = "scene"; box.dataset.botPlace = "";
       box.appendChild(el(`<div class="as-art" aria-hidden="true">${illo(st.entries.length ? "quill" : "dragon")}</div>`));
-      box.appendChild(el(`<p class="as-line">${st.entries.length ? "Between scenes." : "Your adventure starts here."}</p>`));
+      box.appendChild(el(`<p class="as-line">${st.scenes.length ? "Between scenes." : "Your adventure starts here."}</p>`));
       if (this.askMission(st)) { box.appendChild(this.missionBox()); return; }
       if (this.canRun()) box.appendChild(el(`<p class="adv-start">${icon("compass", "ic")}<span>Tap <b>Start scene</b> below to say where your hero is.</span></p>`));   // one Start button: the prompt bar's (thumb reach)
       else box.appendChild(el(`<p class="stat-line">The GM sets the scene.</p>`));
