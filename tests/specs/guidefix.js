@@ -490,5 +490,40 @@ module.exports = {
       t.ok("22: the expect box asks what happens next, with a pattern", await e(() => /What happens next\?/.test(document.querySelector("label[for=adv-expect]").textContent) && /I expect/.test(document.querySelector("[data-bot=scene-expect-how]").textContent)));
       await q.close();
     }
+
+    // 23 · 💡 Idea on every "what happens" box (owner, in the coached game): Inspiration words into the box.
+    {
+      const q = await newPage({ soloMode: true, level: "expert" }, { width: 390, height: 844 });
+      await q.addInitScript(() => { if (!localStorage.getItem("__g23")) { localStorage.setItem("__g23", "1"); localStorage.setItem("dragonbane.coach", "done"); localStorage.setItem("dragonbane.onboardStep", "done"); } });
+      await q.goto(baseURL + "/index.html", { waitUntil: "networkidle" }); await q.waitForTimeout(300);
+      const e = (f, a) => q.evaluate(f, a), w = (ms) => q.waitForTimeout(ms);
+      const words = () => e(() => { const v = (document.activeElement && document.activeElement.value) || ""; return /\S+ · \S+ · \S+/.test(v); });
+      await e(() => window.__go("home")); await w(300);
+      await e(() => [...document.querySelectorAll("#screen button")].find((b) => /Quick hero/.test(b.textContent)).click()); await w(800);
+      await e(async () => { const { Adventure } = await import("/src/adventure.js"); Adventure.addThread("Flee"); Adventure.startScene({ place: "A library" }); });
+      await e(() => window.__go("adventure")); await w(500);
+      // after a roll
+      await e(async () => { const { Store } = await import("/src/store.js"); const { Roller } = await import("/src/roller.js"); const h = Store.list()[0]; Roller.skill(h.id, Object.keys(h.skills)[0]); }); await w(400);
+      await e(() => document.querySelector(".modal-card [data-bot=roll-go], .modal-card .roll-go").click()); await w(1500);
+      const rs = await e(() => !!document.querySelector("[data-bot=roll-what-spark]"));
+      t.ok("23: the roll's So what happens? has 💡 Idea", rs);
+      if (rs) { await e(() => document.querySelector("[data-bot=roll-what-spark]").click()); t.ok("23: 💡 after a roll puts three Inspiration words in the box", await e(() => /\S+ · \S+ · \S+/.test(document.querySelector("[data-bot=roll-what]").value))); }
+      await e(async () => { const { closeAllModals } = await import("/src/ui.js"); closeAllModals(); }); await w(300);
+      // note
+      await e(async () => { const { Adventure } = await import("/src/adventure.js"); Adventure.noteDialog(); }); await w(300);
+      t.ok("23: Note has 💡 Idea", await e(() => !!document.querySelector("[data-bot=note-spark]")));
+      await e(async () => { const { closeAllModals } = await import("/src/ui.js"); closeAllModals(); }); await w(300);
+      // where are you now
+      await e(async () => { const { Adventure } = await import("/src/adventure.js"); Adventure.momentDialog(); }); await w(300);
+      t.ok("23: Where are you now? has 💡 Idea", await e(() => !!document.querySelector("[data-bot=now-spark]")));
+      await e(() => document.querySelector("[data-bot=now-spark]").click()); t.ok("23: 💡 fills Where are you now?", await words());
+      await e(async () => { const { closeAllModals } = await import("/src/ui.js"); closeAllModals(); }); await w(300);
+      // end scene + oracle answer
+      await e(async () => { const { Adventure } = await import("/src/adventure.js"); Adventure.endSceneDialog(); }); await w(300);
+      t.ok("23: End scene has 💡 Idea", await e(() => !!document.querySelector("[data-bot=end-line-spark]")));
+      await e(async () => { const { closeAllModals } = await import("/src/ui.js"); closeAllModals(); }); await w(300);
+      t.ok("23: an oracle answer's box has 💡 Idea", await e(async () => { const { Adventure } = await import("/src/adventure.js"); return !!Adventure.afterAnswer(false, false).querySelector("[data-bot=oracle-what-spark]"); }));
+      await q.close();
+    }
   },
 };

@@ -294,7 +294,7 @@ export const Adventure = {
       const ph = insp ? "e.g. A cloaked thief slips through the door ahead of me" : no ? "e.g. He shrugs and turns away" : "e.g. He shouts for the others";
       wrap.appendChild(el(`<p class="stat-line">${q} <small>(optional — it becomes where you are now)</small></p>`));
       ta = el(`<textarea data-bot="${kind}-what" rows="2" class="u-w100-mt1" aria-label="${q}" placeholder="${ph}"></textarea>`);
-      wrap.appendChild(ta);
+      wrap.appendChild(this.spark(ta, `${kind}-what-spark`));
     }
     const go = el(`<button type="button" class="btn block u-mt2" data-bot="${kind}-continue">Continue</button>`);
     go.onclick = () => {
@@ -313,7 +313,7 @@ export const Adventure = {
   heroName() { const h = this.hero(); return h ? h.identity.name : "your hero"; },
   async momentDialog() {
     const st = this.load(); const sc = this.scene(st); if (!sc) return;
-    const v = await promptModal(`Where is ${this.heroName()} now, and what is happening?`, { title: "Where are you now?", defaultValue: sc.moment || sc.expect || "", placeholder: "e.g. Crouched by the tower gate, watching two guards", okText: "Save" });
+    const v = await promptModal(`Where is ${this.heroName()} now, and what is happening?`, { title: "Where are you now?", wrap: (inp) => this.spark(inp, "now-spark"), defaultValue: sc.moment || sc.expect || "", placeholder: "e.g. Crouched by the tower gate, watching two guards", okText: "Save" });
     if (v !== null) this.setMoment(v);
   },
   // The guided scene check: the official oracle (Even odds, 1D6) answers "does it go as you expect?".
@@ -781,6 +781,16 @@ export const Adventure = {
   },
 
   // ---- Dialogs --------------------------------------------------------------
+  // 💡 Idea beside a free-text box: three words from the official Inspiration table (action · description · thing) to rewrite.
+  spark(box, bot = "idea-spark") {
+    const insp = typeof DRAGONBANE_SOLO !== "undefined" ? DRAGONBANE_SOLO.inspiration || [] : [];
+    if (!insp.length || (this.synced() && Table.isGm())) return box;
+    const row = () => insp.find((x) => x.d20 === Dice.d(20)) || insp[0];
+    const wrap = el(`<div class="adv-field-spark u-mt1only"></div>`);
+    const b = el(`<button type="button" class="btn ghost adv-spark" data-bot="${bot}" aria-label="Idea words (Inspiration table)" title="Idea words (Inspiration table) — rewrite them into your own idea">💡 Idea</button>`);
+    b.onclick = () => { box.value = `${row().action} · ${row().attribute} · ${row().thing}`; box.dispatchEvent(new Event("input", { bubbles: true })); box.focus(); };
+    box.classList.remove("u-w100-mt1"); wrap.append(box, b); return wrap;
+  },
   sceneDialog() {
     const st = this.load();
     const m = modal("New scene");
@@ -833,7 +843,7 @@ export const Adventure = {
     const st = this.load(); const sc = this.scene(st); if (!sc) return;
     const m = modal("End scene");
     m.body.appendChild(el(`<label class="stat-line" for="adv-end-line">How did it end at ${esc(sc.place)}?</label>`));
-    const line = el(`<input type="text" id="adv-end-line" class="modal-input" data-bot="prompt-input">`); line.value = this.sceneStats(st, sc); m.body.appendChild(line);
+    const line = el(`<input type="text" id="adv-end-line" class="modal-input" data-bot="prompt-input">`); line.value = this.sceneStats(st, sc); m.body.appendChild(this.spark(line, "end-line-spark"));
     const open = st.threads.filter((t) => !t.done);
     const ticks = [];
     if (open.length) {
@@ -913,7 +923,7 @@ export const Adventure = {
     const t = el(`<textarea rows="3" class="u-w100-mt1" data-bot="note-text" placeholder="What does your hero do, say or find?"></textarea>`);
     const go = el(`<button class="btn block u-mt2" data-bot="note-go">Add to the story</button>`);
     go.onclick = () => { const v = t.value.trim(); if (!v) return; m.close(); const h = this.hero(); this.post({ kind: "note", text: v, hero: h ? h.identity.name : null }); };
-    m.body.append(t, go); setTimeout(() => t.focus(), 60);
+    m.body.append(this.spark(t, "note-spark"), go); setTimeout(() => t.focus(), 60);
   },
 
   // After two sessions on this device, ask once whether the experience level still fits (a newcomer

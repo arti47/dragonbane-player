@@ -163,7 +163,7 @@ export function promptModal(message, opts) {
       const m = modal(opts.title || "Enter a value");
       if (message) m.body.appendChild(el(`<p class="modal-msg">${esc(message)}</p>`));
       const input = el(`<input class="modal-input" data-bot="prompt-input" type="${opts.inputType || "text"}" placeholder="${esc(opts.placeholder || "")}" value="${esc(opts.defaultValue != null ? opts.defaultValue : "")}">`);
-      m.body.appendChild(input);
+      m.body.appendChild(opts.wrap ? opts.wrap(input) : input);
       const row = el(`<div class="modal-actions"></div>`);
       const cancel = el(`<button class="btn ghost" data-bot="prompt-cancel">Cancel</button>`);
       const ok = el(`<button class="btn block" data-bot="prompt-ok">${esc(opts.okText || "OK")}</button>`);

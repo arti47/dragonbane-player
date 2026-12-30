@@ -81,7 +81,7 @@ export const Roller = {
       const kind = out.querySelector(".roll-stage")?.dataset.botOutcome || "";
       const box = el(`<div class="roll-after"><label class="stat-line" for="roll-what-${Date.now()}">So what happens? <small>(optional)</small></label></div>`);
       const ta = el(`<textarea data-bot="roll-what" rows="2" class="u-w100-mt1" title="It becomes the scene's Now: line" placeholder="${kind === "ok" || kind === "dragon" ? "e.g. I slip past the guards and reach the stairs" : "e.g. A guard turns — I freeze in the shadows"}"></textarea>`);
-      ta.id = box.querySelector("label").htmlFor; box.appendChild(ta);
+      ta.id = box.querySelector("label").htmlFor; box.appendChild(Adventure.spark(ta, "roll-what-spark"));
       const tw = typeof DRAGONBANE_SOLO !== "undefined" ? DRAGONBANE_SOLO.dragonDemonEffects : null;
       if ((kind === "dragon" || kind === "demon") && Settings.soloMode() && tw && tw.length) {
         const name = kind === "dragon" ? "Dragon" : "Demon";
