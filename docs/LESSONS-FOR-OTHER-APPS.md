@@ -1,8 +1,14 @@
 # Lessons for other apps — problems found and how they were solved
 
-Collected from the Dragonbane player app: the owner's coached games (2026-12-26 → 2026-12-30), the testing-guide checklist run (`docs/TEST-REPORT-2026-12-29.md`) and the bot checks. Each problem is written so it can be looked for in **any** app, not only this one.
+A shared list that travels from app to app with `play-together-prompt-v3.md`. Each app played adds its lessons, so problems people catch (and bots miss) improve every app.
 
-How to use it on another app: go through **Part 1** (the patterns) screen by screen and ask each "check" question. **Part 2** is the full log, the evidence behind each pattern.
+**Apps so far:** Dragonbane player (coached games 2026-12-26 → 2026-12-30, the testing-guide checklist run and the bot checks).
+
+Each problem is written so it can be looked for in **any** app, not only the one it was found in.
+
+How to use it on another app: go through **Part 1** (the patterns) screen by screen and ask each "check" question. **Part 2** has one log per app, the evidence behind each pattern. **Part 3** says how to add to the file.
+
+**Bot or person?** 🤖 = a script can check it (counts, sizes, reloads, closing dialogs, duplicates, overlaps). 👤 = needs a person or an AI tester playing from the screen (understanding, expectations).
 
 ---
 
@@ -11,67 +17,69 @@ How to use it on another app: go through **Part 1** (the patterns) screen by scr
 ### A. The first step must be obvious
 | Pattern | What happened here | Fix | Check in another app |
 |---|---|---|---|
-| **Ask for the goal before the details** | The app asked *where are you?* before the player had a goal. *"Why don't I have a quest?"* | With no goal yet, the screen asks for the goal first; the next step stays quiet until then. | On an empty start, does the app ask the one question everything else depends on? |
-| **Say what a word means where it first appears** | *"The quest and scene are the same thing?"* | One short line on each: *A scene is one place and moment* · *A quest is a goal you tick done*. | List every term a newcomer meets on the first three screens. Is each one explained there? |
-| **An empty screen says how to begin** | *Between scenes* was shown before any scene had happened. | *Your adventure starts here* until the first one. | Does the empty-state wording fit the very first visit, not only later ones? |
-| **Help with a blank box** | *"How to know what to type?"* | Every free-text box gets an **Idea** button (official random words) and a pattern line (*Doing ___, and I expect ___*). | For every text box: would a stuck user know what to write? Is there an example or a generator? |
+| 👤 **Ask for the goal before the details** | The app asked *where are you?* before the player had a goal. *"Why don't I have a quest?"* | With no goal yet, the screen asks for the goal first; the next step stays quiet until then. | On an empty start, does the app ask the one question everything else depends on? |
+| 👤 **Say what a word means where it first appears** | *"The quest and scene are the same thing?"* | One short line on each: *A scene is one place and moment* · *A quest is a goal you tick done*. | List every term a newcomer meets on the first three screens. Is each one explained there? |
+| 👤 **An empty screen says how to begin** | *Between scenes* was shown before any scene had happened. | *Your adventure starts here* until the first one. | Does the empty-state wording fit the very first visit, not only later ones? |
+| 👤 **Help with a blank box** | *"How to know what to type?"* | Every free-text box gets an **Idea** button (official random words) and a pattern line (*Doing ___, and I expect ___*). | For every text box: would a stuck user know what to write? Is there an example or a generator? |
 
 ### B. One obvious next step
 | Pattern | What happened here | Fix | Check |
 |---|---|---|---|
-| **One bright button per moment** | Several filled buttons on one screen, so the eye didn't know where to go. | Only the next step is filled; the rest are outlined. | Count the filled / coloured buttons on each screen. More than one? |
-| **Every result ends with a way on** | After a roll or an answer, the only choice was ✕. | Every result ends with **Continue** (and an optional *So what happens?* box). | After each result, dialog or error: is there a forward button, not only close? |
-| **Keep the action where the hand is** | *"Very strange to have to click up there"*: the player had to scroll to the top card to update the story. | A **Now** chip in the bar at the bottom. | Is any frequent action only reachable by scrolling away from where play happens? |
-| **One line above the first button** | Dialogs opened with 30–47 words before the first button. | One lead line; the rest folded under *Why?* (≤ 25 words). | Count the words above the first button in every dialog. |
-| **Order of buttons = order of use** | A big Continue sat above the push choices, so it looked as if you had to tap it first. *(open)* | — | Does the most prominent button come last, after the choices it follows? |
+| 🤖 **One bright button per moment** | Several filled buttons on one screen, so the eye didn't know where to go. | Only the next step is filled; the rest are outlined. | Count the filled / coloured buttons on each screen. More than one? |
+| 🤖 **Every result ends with a way on** | After a roll or an answer, the only choice was ✕. | Every result ends with **Continue** (and an optional *So what happens?* box). | After each result, dialog or error: is there a forward button, not only close? |
+| 👤 **Keep the action where the hand is** | *"Very strange to have to click up there"*: the player had to scroll to the top card to update the story. | A **Now** chip in the bar at the bottom. | Is any frequent action only reachable by scrolling away from where play happens? |
+| 🤖 **One line above the first button** | Dialogs opened with 30–47 words before the first button. | One lead line; the rest folded under *Why?* (≤ 25 words). | Count the words above the first button in every dialog. |
+| 👤 **Order of buttons = order of use** | A big Continue sat above the push choices, so it looked as if you had to tap it first. *(open)* | — | Does the most prominent button come last, after the choices it follows? |
 
 ### C. Don't lose the user's work
 | Pattern | What happened here | Fix | Check |
 |---|---|---|---|
-| **Save half-done work** | A hero being built was lost on reload. | Saved after every change; *Carry on / Start again* on return. | Reload mid-form, mid-wizard, mid-dialog. What is lost? |
-| **Write a result the moment it happens** | A check's answer was only saved when a later button was tapped. | Written as soon as it is rolled. | Is anything held only in memory until a "done" button? |
-| **Closing a question changes nothing** | Closing *Who is in this story?* (✕ / Escape) counted as one of the answers. | Closing keeps everything as it was. | For every dialog: does ✕, Escape or tapping outside do anything except close? |
-| **Don't spend a limited resource for nothing** | A rest that healed nothing still used up the once-per-shift rest. | It says *nothing to heal* and asks *Rest anyway?* | Can a user waste a once-only action without being warned? |
-| **Owed things stay visible** | A free reward owed at a milestone vanished if the picker was closed. | It stays on the main card until claimed. | Is anything the user is owed shown only once? |
-| **Two devices at once** | Two phones changing the shared story at once wiped one change. | Saved part by part; each phone sends only what it changed. | Edit the same shared thing on two devices offline, then reconnect. |
-| **Typed words in an open dialog** | A reload while New scene was open lost what was typed. *(open)* | — | Reload with a half-filled dialog. |
+| 🤖 **Save half-done work** | A hero being built was lost on reload. | Saved after every change; *Carry on / Start again* on return. | Reload mid-form, mid-wizard, mid-dialog. What is lost? |
+| 🤖 **Write a result the moment it happens** | A check's answer was only saved when a later button was tapped. | Written as soon as it is rolled. | Is anything held only in memory until a "done" button? |
+| 🤖 **Closing a question changes nothing** | Closing *Who is in this story?* (✕ / Escape) counted as one of the answers. | Closing keeps everything as it was. | For every dialog: does ✕, Escape or tapping outside do anything except close? |
+| 👤 **Don't spend a limited resource for nothing** | A rest that healed nothing still used up the once-per-shift rest. | It says *nothing to heal* and asks *Rest anyway?* | Can a user waste a once-only action without being warned? |
+| 👤 **Owed things stay visible** | A free reward owed at a milestone vanished if the picker was closed. | It stays on the main card until claimed. | Is anything the user is owed shown only once? |
+| 🤖 **Two devices at once** | Two phones changing the shared story at once wiped one change. | Saved part by part; each phone sends only what it changed. | Edit the same shared thing on two devices offline, then reconnect. |
+| 🤖 **Typed words in an open dialog** | A reload while New scene was open lost what was typed. *(open)* | — | Reload with a half-filled dialog. |
 
 ### D. Each thing in one place, with one name
 | Pattern | What happened here | Fix | Check |
 |---|---|---|---|
-| **One name per thing** | The same screen was called Adventure / Story, Rules / Book, Combat tracker / Fight. | Use the tab's name everywhere. | List every name for each screen and feature. More than one? |
-| **No twin buttons** | Two buttons on one screen did the same thing; two 💡 buttons had different labels. | One button each, same label. | Look for duplicates on the same screen. |
-| **Deleting must be findable** | *"The story can't even be deleted"*: the button was folded under More, and More disappeared during a fight. | Also in the help dialog and in Settings. | Can every destructive or "start over" action be reached from every state, including mid-task? |
-| **A docked card mustn't cover the screen it duplicates** | The *Your turn* card covered the fight tracker that already had the same buttons (the whole screen at 320 px). | Hidden on that tab. | Do floating or docked panels cover the content on small screens? |
+| 🤖 **One name per thing** | The same screen was called Adventure / Story, Rules / Book, Combat tracker / Fight. | Use the tab's name everywhere. | List every name for each screen and feature. More than one? |
+| 🤖 **No twin buttons** | Two buttons on one screen did the same thing; two 💡 buttons had different labels. | One button each, same label. | Look for duplicates on the same screen. |
+| 🤖 **Deleting must be findable** | *"The story can't even be deleted"*: the button was folded under More, and More disappeared during a fight. | Also in the help dialog and in Settings. | Can every destructive or "start over" action be reached from every state, including mid-task? |
+| 🤖 **A docked card mustn't cover the screen it duplicates** | The *Your turn* card covered the fight tracker that already had the same buttons (the whole screen at 320 px). | Hidden on that tab. | Do floating or docked panels cover the content on small screens? |
 
 ### E. Look and feel on a real phone
 | Pattern | What happened here | Fix | Check |
 |---|---|---|---|
-| **Every input gets the theme** | One unstyled text box showed black with small system text, and iPhone zoomed in when it was tapped. | Base style for every input; 16 px text. | Search for inputs without the app's class. Is every input at least 16 px (iOS zooms below that)? |
-| **Zoom** | Accidental zoom on taps. | Owner chose no zoom; text still follows the phone's text-size setting. | Decide on purpose, then test double-tap and pinch. |
-| **Whole words at 320 px** | Long skill names broke mid-word in narrow tiles. | A step smaller (≥ 13 px) below 380 px. | Sweep every screen at 320 px and at 200% text. |
-| **Hidden must mean hidden** | Rows marked hidden still showed because a style rule overrode `hidden`. | `[hidden] { display: none }` for those classes. | Search CSS for `display:` on elements that use the `hidden` attribute. |
-| **Decorations over text** | Gold corner swirls float over text when a dialog scrolls or the keyboard opens. *(open)* | — | Scroll every dialog with the keyboard open. |
-| **Real phone before release** | A headless browser can't show the status bar, autofill, the keyboard or the save sheet. | `docs/REAL-PHONE-CHECKLIST.md`. | Keep a short checklist for a real iPhone and Android phone. |
+| 🤖 **Every input gets the theme** | One unstyled text box showed black with small system text, and iPhone zoomed in when it was tapped. | Base style for every input; 16 px text. | Search for inputs without the app's class. Is every input at least 16 px (iOS zooms below that)? |
+| 🤖 **Zoom** | Accidental zoom on taps. | Owner chose no zoom; text still follows the phone's text-size setting. | Decide on purpose, then test double-tap and pinch. |
+| 🤖 **Whole words at 320 px** | Long skill names broke mid-word in narrow tiles. | A step smaller (≥ 13 px) below 380 px. | Sweep every screen at 320 px and at 200% text. |
+| 🤖 **Hidden must mean hidden** | Rows marked hidden still showed because a style rule overrode `hidden`. | `[hidden] { display: none }` for those classes. | Search CSS for `display:` on elements that use the `hidden` attribute. |
+| 🤖 **Decorations over text** | Gold corner swirls float over text when a dialog scrolls or the keyboard opens. *(open)* | — | Scroll every dialog with the keyboard open. |
+| 👤 **Real phone before release** | A headless browser can't show the status bar, autofill, the keyboard or the save sheet. | `docs/REAL-PHONE-CHECKLIST.md`. | Keep a short checklist for a real iPhone and Android phone. |
 
 ### F. Words the app writes for the user
 | Pattern | What happened here | Fix | Check |
 |---|---|---|---|
-| **Names with nicknames** | *Joruna "Skinflint"'s mission*. | Use the name before the quote in possessives. | Test generated sentences with odd names: quotes, apostrophes, very long names. |
-| **Capitals in generated sentences** | After a push: *— joruna "Skinflint" attempts…* *(open)* | — | Read every generated sentence where a name starts it or follows a dash. |
-| **Say what a number is** | *INT · ≤ 5*: the 5 is the skill level, which isn't said. *(open)* | — | Every number on screen: is its meaning written next to it? |
+| 🤖 **Names with nicknames** | *Joruna "Skinflint"'s mission*. | Use the name before the quote in possessives. | Test generated sentences with odd names: quotes, apostrophes, very long names. |
+| 🤖 **Capitals in generated sentences** | After a push: *— joruna "Skinflint" attempts…* *(open)* | — | Read every generated sentence where a name starts it or follows a dash. |
+| 👤 **Say what a number is** | *INT · ≤ 5*: the 5 is the skill level, which isn't said. *(open)* | — | Every number on screen: is its meaning written next to it? |
 
 ### G. Fit the user, then check with them
 | Pattern | What happened here | Fix | Check |
 |---|---|---|---|
-| **Ask the level, then check it later** | The phone was set to the expert level for a beginner. | After two sessions the app asks once whether the level fits. | Does the app ever check that the setup chosen on day 1 still suits the user? |
-| **Random help should be automatic where the rules say so** | *"There should be some random chance of this happening, instead of me clicking a button for trouble."* | Extreme oracle answers roll the twist words by themselves. | Is the user made to trigger something the design means to happen by itself? |
-| **Practice mustn't count** | The tour's practice roll was written into the real story. | Not written; the result says *Practice roll*. | Does a tutorial leave anything in real data? |
-| **Stay true to the source rules** | Each fix was checked against the official rules; nothing was invented. | Only official tables are used for ideas. | For a rules-based app, is every number and table from the source? |
+| 👤 **Ask the level, then check it later** | The phone was set to the expert level for a beginner. | After two sessions the app asks once whether the level fits. | Does the app ever check that the setup chosen on day 1 still suits the user? |
+| 👤 **Random help should be automatic where the rules say so** | *"There should be some random chance of this happening, instead of me clicking a button for trouble."* | Extreme oracle answers roll the twist words by themselves. | Is the user made to trigger something the design means to happen by itself? |
+| 🤖 **Practice mustn't count** | The tour's practice roll was written into the real story. | Not written; the result says *Practice roll*. | Does a tutorial leave anything in real data? |
+| 👤 **Stay true to the source rules** | Each fix was checked against the official rules; nothing was invented. | Only official tables are used for ideas. | For a rules-based app, is every number and table from the source? |
 
 ---
 
-## Part 2 — Full log
+## Part 2 — Logs, one per app
+
+### Dragonbane player (2026-12)
 
 Status: ✅ fixed (version) · ⏳ open.
 
@@ -132,3 +140,13 @@ Status: ✅ fixed (version) · ⏳ open.
 4. **Two devices at once, offline**, then reconnect.
 5. **Long play** by bots (20 sessions). A "slowdown" turned out to be a fight that never ended.
 6. **For each fix:** a test that fails with the fix undone, then the full suite, picture comparison and old saves.
+
+---
+
+## Part 3 — How to add to this file (for the next app)
+
+1. **A finding that matches a lesson:** add the app's name and one line under that lesson's "What happened here", e.g. *(Other app: the signup form lost its words on reload.)*
+2. **A new finding:** add a row to the right group in Part 1: the pattern (general, no code or game rules), what happened (the player's own words in quotes), the fix, a one-line check question, and 🤖 or 👤. Start a new group if none fits.
+3. **A lesson an app already gets right:** note it as *passed in: App name*. A lesson every app passes can shrink to a one-line "known good".
+4. **A log for the app** under Part 2: every problem, the player's words, the solution, and ✅ (version) or ⏳.
+5. **No private details:** no real names, accounts, emails or save contents beyond short quotes of what the player said.

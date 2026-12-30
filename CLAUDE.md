@@ -215,6 +215,7 @@ Built for a storytelling GM with beginner players, each on their own phone in a 
 | `.claude/skills/play-bots/SKILL.md` | Project skill (from play-bots `init`): tells Claude how the bots run here, how to read the report, extend the adapter and update play-bots. | ✅ installed |
 | `docs/PROBLEM-REPORTS.md` | How to read a player's problem report and load its raw save into a spare copy. | ✅ |
 | `docs/game-app-testing-guide.md` | The owner's testing guide (method, 84-test checklist, templates). Run its checklist before big releases. | ✅ |
+| `docs/play-together-prompt-v3.md` | The owner's coaching prompt for any game app, v3: also checks the app against `LESSONS-FOR-OTHER-APPS.md` and adds that app's lessons to it (Part 5), so the list travels to the next app. | ✅ |
 | `docs/LESSONS-FOR-OTHER-APPS.md` | Every problem found in coached games, the checklist run and bot checks, with its solution, grouped as patterns to check in any app (owner: for improving other apps). Open items marked ⏳. | ✅ |
 | `docs/REAL-PHONE-CHECKLIST.md` | 15 things to try on a real iPhone and Android phone before each release (what a headless browser can't show). | ✅ |
 | `docs/TEST-REPORT-2026-12-29.md` | The checklist run at v122: 51 pass · 23 fail · 10 can't tell, ranked findings, rules question. Nothing fixed yet. | ✅ |
@@ -878,6 +879,7 @@ audit's prompts (illustrative only) is in [`docs/audit-2026-06-29-queries.md`](d
 
 | Date | Changes |
 |---|---|
+| 2026-12-30 | **Docs: shared lessons travel with the coaching prompt** (owner: *I want this in the instruction given to the next game*). New `docs/play-together-prompt-v3.md` (v2 + read the lessons first, note matches as you go, Part 5: add this app's lessons and hand the file back); `LESSONS-FOR-OTHER-APPS.md` gains 🤖 / 👤 marks, per-app logs and how-to-add. No code change. |
 | 2026-12-30 | **Docs: lessons for other apps** (owner: compile problems and solutions to improve other apps). New `docs/LESSONS-FOR-OTHER-APPS.md`: 25 patterns in 7 groups with a check for any app, plus the full log (45 items: 37 fixed, 8 open). No code change. |
 | 2026-12-30 | **Now chip in the Story prompt bar** (coached game; owner: *Fix it now*). `adventure.js` `renderBar`: `act-now` → `momentDialog` during a scene (plain words at New). `guidefix` +4 (2 fail with the fix undone). SW cache v144. |
 | 2026-12-30 | **💡 Idea on every free-text box in play** (coached game; owner chose *Now, then carry on*). `adventure.js` `spark(box, bot)` used by `afterAnswer`, `endSceneDialog`, `noteDialog`, `momentDialog`; `roller.js` `afterBox`; `ui.js` `promptModal` option `wrap`. Official Inspiration table only. `guidefix` +7 (fail with the fix undone). SW cache v143. |
