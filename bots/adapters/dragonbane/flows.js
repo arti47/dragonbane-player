@@ -315,6 +315,14 @@ async function passShift(ctx, bot, via = "clock") {
 
 async function startScene(ctx, bot, n) {
   const S = ctx.screen, r = ctx.rng;
+  // A dying hero between scenes: the story bar leads with Death roll and no Start scene (Rulebook: roll each turn until saved or dead).
+  for (let k = 0; k < 8 && (await S.has("act-death")); k++) {
+    await S.tap("act-death"); await wait(ctx, 150);
+    await rollDialog(ctx, bot, { pushable: false, label: "death roll" });
+    const res = await S.read("death-result");
+    if (res && res.dead) { bot.mem.dead = true; stat(ctx, "heroes died"); }
+    stat(ctx, "death rolls"); await S.closeDialogs(); await wait(ctx, 150);
+  }
   const name = (await S.has("act-scene")) ? "act-scene" : "start-scene";
   if (!(await ctx.need(bot, name, null, "Start a scene:"))) return;
   const place = r.pick(["The Ruined Watchtower", "Deepfall Mine", "The Misted Ford", "Old Mill Road", "The Sunken Chapel", "Ravens' Hollow", "The Toll Bridge"]) + (n > 6 ? ` ${n}` : "");
