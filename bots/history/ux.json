@@ -689,5 +689,37 @@
   "kinds": {
    "dead-tap": 4
   }
+ },
+ {
+  "at": "2026-12-30T16:03:27.096Z",
+  "ease": 99,
+  "fails": 2,
+  "warns": 91,
+  "ease:newbie": 98,
+  "ease:impatient": 99,
+  "ease:rules-veteran": 99,
+  "ease:large-text": 99,
+  "taps:first-roll": 9,
+  "taps:story-try": 11,
+  "taps:sheet-roll": 8,
+  "taps:note": 7,
+  "taps:fight": 12,
+  "taps:look-up": 5,
+  "taps:rest": 7,
+  "byPersona": {
+   "newbie": 98,
+   "impatient": 99,
+   "rules-veteran": 99,
+   "large-text": 99
+  },
+  "kinds": {
+   "a11y": 47,
+   "out-of-thumb": 30,
+   "jargon": 7,
+   "repeat-stall": 1,
+   "no-primary": 6,
+   "blocked": 1,
+   "stall": 1
+  }
  }
 ]
