@@ -6,7 +6,7 @@ Start phrase: **"quick test"** or **"full test"** (default: quick). Approved by 
 Goal:          Test the Dragonbane app for ease of use, rules accuracy and working features, and report what is wrong.
 User/audience: The owner. Reads the report and picks fixes one at a time.
 Inputs:        The app (this repo, run headless); play-bots (npm scripts); docs/game-app-testing-guide.md
-               (84 checks); docs/LESSONS-FOR-OTHER-APPS.md; data*.js; the NotebookLM rules notebook
+               (84 checks); docs/PLAY-TOGETHER-AND-LESSONS.md (lessons part); data*.js; the NotebookLM rules notebook
                (if reachable, id 02d0a44e-6f59-4397-8b2a-ccd040fbc4f7); CLAUDE.md; earlier reports in docs/.
 Source order:  Rulebook (NotebookLM) > data*.js > CLAUDE.md > what the app does.
                If the notebook can't be reached, data*.js is the reference and that is said in the report.
@@ -28,7 +28,7 @@ Done when:     [ ] All five passes done, or marked "not possible" with the reaso
                [ ] Report committed and pushed to the working branch
 Critical fails: a finding not observed reported as observed; invented numbers or rules; a rule cited
                without its source; app code changed during a run; the owner's games changed.
-Examples:      Good: docs/TEST-REPORT-2026-12-29.md. Good: the log in docs/LESSONS-FOR-OTHER-APPS.md.
+Examples:      Good: docs/TEST-REPORT-2026-12-29.md. Good: the log in docs/PLAY-TOGETHER-AND-LESSONS.md (lessons part).
                Bad: "UX feels clunky, consider improving" — no steps, no evidence, not checkable.
 Assumptions:   Runs in Claude Code cloud sessions on this repo. Notebook may be unreachable.
                Balance numbers only from scripted runs. Default level: quick.
@@ -47,7 +47,7 @@ Run long commands in the background with logs in the scratchpad. A command that 
 "not verified", never "passed".
 
 ## The lessons check
-For each pattern in Part 1 of `docs/LESSONS-FOR-OTHER-APPS.md`, answer its check question for this
+For each pattern in *Lessons part 1* of `docs/PLAY-TOGETHER-AND-LESSONS.md`, answer its check question for this
 app with evidence (screen, test, file). Mark passed / failed / not checked. A failed lesson with a ⏳
 item already in the log is "still open"; a new failure is a finding.
 
