@@ -123,20 +123,20 @@ Status: ✅ fixed (version) · ⏳ open.
 | 35 | *Joruna "Skinflint"'s mission* | Name before the nickname | ✅ v142 |
 | 36 | *"For all of such text boxes... can add the hint feature"* | 💡 Idea on every free-text box | ✅ v143 |
 | 37 | *"Very strange to have to click up there"* | **Now** chip in the bottom bar | ✅ v144 |
-| 38 | Reload with New scene open loses typed words | — | ⏳ |
-| 39 | *"Formatting very weird"*: corner swirls float over text | — | ⏳ |
-| 40 | *What happens next?* and its hint read as two headings | — | ⏳ |
-| 41 | Big Continue above the push choices | — | ⏳ |
-| 42 | *INT · ≤ 5* doesn't say 5 is the skill level | — | ⏳ |
-| 43 | Story lines: *"Skinflint"'s*, lowercase *joruna* after a push | — | ⏳ |
-| 44 | *Make this a quest* offered while a mission is set | — | ⏳ |
-| 45 | The big round button says **Scene** while the mission box waits | — | ⏳ |
-| 46 | A hero at 0 HP is healed to full by a shift rest (dying: seen in play; dead: simulated) | — | ⏳ |
-| 47 | After death, *Try something* stays the main button | — | ⏳ |
-| 48 | In a fight, falling to 0 HP and most death rolls aren't written into the story | — | ⏳ |
-| 49 | Several death rolls in one turn | — | ⏳ |
+| 38 | Reload with New scene open loses typed words | Words kept as you type; the dialog reopens after a reload | ✅ v145 |
+| 39 | *"Formatting very weird"*: corner swirls float over text | Swirls drawn behind the content | ✅ v145 |
+| 40 | *What happens next?* and its hint read as two headings | How-to is a quiet line inside the label | ✅ v145 |
+| 41 | Big Continue above the push choices | Push choices first, then *Continue without pushing* | ✅ v145 |
+| 42 | *INT · ≤ 5* doesn't say 5 is the skill level | *Roll 5 or less · INT* | ✅ v145 |
+| 43 | Story lines: *"Skinflint"'s*, lowercase *joruna* after a push | Possessive drops the nickname; push line keeps the capital | ✅ v145 |
+| 44 | *Make this a quest* offered while a mission is set | Not offered while a quest is open | ✅ v145 |
+| 45 | The big round button says **Scene** while the mission box waits | The round button says **Mission** | ✅ v145 |
+| 46 | A hero at 0 HP is healed to full by a shift rest (dying: seen in play; dead: simulated) | No rest at 0 HP; the rest says why | ✅ v145 |
+| 47 | After death, *Try something* stays the main button | *New hero* is the main button; rolls and rests refused | ✅ v145 |
+| 48 | In a fight, falling to 0 HP and most death rolls aren't written into the story | A blow while dying writes a failed death roll | ✅ v145 |
+| 49 | Several death rolls in one turn | One death roll per turn in a fight | ✅ v145 |
 | 50 | Three-phone game: a hero sometimes missing from the GM's party (seed 72271, cause unknown) | — | ⏳ |
-| 51 | 200% text: the compact hero strip cuts HP/WP to "13/1" | — | ⏳ |
+| 51 | 200% text: the compact hero strip cuts HP/WP to "13/1" | Not reproduced; the sheet header now wraps at 360 px | ✅ v145 |
 
 ---
 

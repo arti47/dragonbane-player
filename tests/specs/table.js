@@ -111,7 +111,8 @@ module.exports = {
     t.ok(`solo: copy created, unlinked from the party, now rolling as it (${sc && sc.name})`, !!sc && /\(solo\)$/.test(sc.name) && !sc.camp && sc.linked && sc.orig === "camp_x");
 
     // Death-roll modal shows the tally line (was dropped by a two-node template).
-    await page.evaluate(() => { const cs = JSON.parse(localStorage.getItem("dragonbane.characters")); cs[0].state.hp = 0; localStorage.setItem("dragonbane.characters", JSON.stringify(cs)); });
+    // (Out of a fight: in one, a hero whose turn is used waits for the next round's death roll.)
+    await page.evaluate(() => { const cs = JSON.parse(localStorage.getItem("dragonbane.characters")); cs[0].state.hp = 0; localStorage.setItem("dragonbane.characters", JSON.stringify(cs)); localStorage.removeItem("dragonbane.combat"); });
     await nav("home");
     await page.evaluate(() => document.querySelectorAll(".card[data-id]")[0].click()); await page.waitForTimeout(250);
     await page.evaluate(() => [...document.querySelectorAll("#screen .panel.dying button")].find((b) => /Death roll/.test(b.textContent)).click());

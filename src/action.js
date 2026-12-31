@@ -5,7 +5,7 @@
    the screen's main action (New hero, Play, Roll, Ask, Add …). Every action calls
    an existing function — this module adds no rules of its own. */
 import { $, el, esc, glossLine } from './core.js';
-import { modal, confirmModal } from './ui.js';
+import { modal, confirmModal, showToast } from './ui.js';
 import { effHpMax, effWpMax } from './derived.js';
 import { Settings } from './settings.js';
 import { icon } from './icons.js';
@@ -38,7 +38,10 @@ export const Action = {
     if (route === "adventure") {
       if (fight) return { key: "fightcard", ic: "swords", label: "Fight", hot: true, run: () => { const f = $("#screen .adv-fight"); if (f) f.scrollIntoView({ behavior: "smooth", block: "center" }); } };
       if (h && h.state.hp <= 0 && !((h.state.deathRolls || {}).failures >= 3)) return { key: "death", ic: "skull", label: "Death roll", run: () => Sheet.deathRollModal(h.id) };
+      const dh = Adventure.hero();
+      if (dh && Sheet.isDead(dh)) return { key: "new", ic: "sparkle", label: "New hero", run: () => Wizard.start() };
       const st = Adventure.load();
+      if (!Adventure.scene(st) && Adventure.askMission(st)) return { key: "mission", ic: "medal", label: "Mission", run: () => { const box = $("#screen [data-bot=mission-ask]"); if (box) { box.scrollIntoView({ behavior: "smooth", block: "center" }); const i = box.querySelector("input, textarea"); if (i) i.focus(); } } };
       if (!Adventure.scene(st) && Adventure.canRun()) return { key: "scene", ic: "compass", label: "Scene", run: () => Adventure.sceneDialog() };
       const ah = Adventure.hero();
       if (ah) return { key: "try", ic: "dice", label: "Try", run: () => this.rollPicker(ah) };
@@ -57,6 +60,7 @@ export const Action = {
     const ph = Table.phase();
     if (h && ph && ph.key === "rest") return { key: "rest", ic: "tent", label: "Rest", run: () => this.restPicker(h) };
     if (h && ph && ph.key === "end") return { key: "adv", ic: "medal", label: "Advance", run: () => { Sheet.open(h.id); Sheet.endSession(); } };
+    if (route === "sheet" && h && Sheet.isDead(h)) return { key: "new", ic: "sparkle", label: "New hero", run: () => Wizard.start() };
     if (route === "sheet" && h) return { key: "roll", ic: "dice", label: "Roll", run: () => this.rollPicker(h) };
     if (route === "gm") return { key: "askroll", ic: "dice", label: "Ask roll", run: () => { const b = $("#screen .gm-tile"); if (b) b.click(); } };
     if (route === "party") return { key: "add", ic: "people", label: "Add", run: () => { const d = $("#screen .add-panel"); if (d) { d.open = true; window._combatAddOpen = true; d.scrollIntoView({ behavior: "smooth", block: "start" }); } } };
@@ -80,6 +84,7 @@ export const Action = {
   },
   // "Roll": every skill as a tile, trained first; tap one to roll it.
   rollPicker(h) {
+    if (Sheet.isDead(Store.get(h.id) || h)) { showToast(Sheet.restBlocked(Store.get(h.id) || h), "warn"); return; }
     const m = modal(`Which skill does ${h.identity.name} try?`);
     const conds = h.state.conditions || {};
     const baned = new Set((window.DRAGONBANE.conditions || []).filter((cn) => conds[cn.key]).map((cn) => cn.attribute));
@@ -102,6 +107,8 @@ export const Action = {
     return "";
   },
   restPicker(h) {
+    const why = Sheet.restBlocked(Store.get(h.id) || h);
+    if (why) { showToast(why, "warn"); return; }
     const m = modal(`How long does ${h.identity.name} rest?`);
     const row = el(`<div class="rest-pick"></div>`);
     [["round", "Round", "a moment · +D6 WP", h.state.roundRestUsed], ["stretch", "Stretch", "15 minutes · HP · WP · 1 condition", h.state.stretchRestUsed], ["shift", "Shift", "6 hours · heals everything", false]].forEach(([k, l, s, used]) => {

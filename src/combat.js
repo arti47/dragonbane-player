@@ -119,7 +119,7 @@ export const Combat = {
         cb.init = nextCard();
         cb.prevInit = (priorCard == null ? null : priorCard);
         cb.done = false; cb.acted = false;
-        cb.initUsed = false; // per-round flag: a Veteran/Lightning Fast activation used this round
+        cb.deathRolled = false; cb.initUsed = false; // per-round flag: a Veteran/Lightning Fast activation used this round
         if (cb.kind === "hero" && cb.charId && has(cb, "Army of One")) {
           // Both cards are the hero's; the lower one is their first turn, so the card labelled
           // "second turn" really comes second in the order.

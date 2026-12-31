@@ -25,8 +25,9 @@ module.exports = {
     await page.click("#use-pregen"); await wait(150);
     await ev(() => document.querySelectorAll(".card-grid .card")[0].click()); await wait(300);
     await go("story");
-    t.eq("context seal offers a Scene", await ev(() => document.querySelector("#ctx-action").textContent.trim()), "Scene");
+    t.eq("context seal points to the mission box first", await ev(() => document.querySelector("#ctx-action").textContent.trim()), "Mission");
     await ev(() => document.querySelector("[data-bot=mission-skip]")?.click()); await wait(200);   // the mission box (guidefix 21) — skipped here
+    t.eq("context seal offers a Scene", await ev(() => document.querySelector("#ctx-action").textContent.trim()), "Scene");
     t.ok("prompt bar asks where the story goes, Start scene leads", await ev(() => /Where does the story go/.test(document.querySelector(".adv-bar").textContent) && document.querySelector(".ab-chip.primary").dataset.act === "scene"));
     await ev(() => document.querySelector(".ab-chip[data-act='scene']").click()); await wait(150);
     await ev(() => { document.querySelector("#adv-place").value = "The Ruined Watchtower"; document.querySelector("[data-bot=scene-spark]").click(); });
@@ -65,7 +66,7 @@ module.exports = {
     t.ok("Continue makes the answer the scene's Now: line", await ev(() => /Now: Past the guards, at the foot of the stairs/.test(document.querySelector("[data-bot=scene-now]")?.textContent || "") && !document.querySelector(".modal-card")));
     tx = await texts();
     const roll = tx.find((x) => x.startsWith("k-roll"));
-    t.ok(`a skill roll becomes a story line with the numbers (${roll && roll.slice(0, 70)})`, !!roll && / vs \d+ · (success|failure|Dragon|Demon)/.test(roll));
+    t.ok(`a skill roll becomes a story line with the numbers (${roll && roll.slice(0, 70)})`, !!roll && /rolled \d+, needed \d+ or less · (success|failure|Dragon|Demon)/.test(roll));
     t.ok("the feed keeps its place on the Adventure screen", await ev(() => document.querySelector("#screen").dataset.route === "adventure"));
 
     // Damage and a condition on the hero are noticed and written up.

@@ -544,5 +544,86 @@ module.exports = {
       t.ok("24: it becomes the Now: line", await e(async () => { const { Adventure } = await import("/src/adventure.js"); return Adventure.scene(Adventure.load()).moment === "At the barrier"; }));
       await q.close();
     }
+    // 25 · TEST-REPORT-2026-12-30 F1/F2: a hero at 0 HP can't rest (dying: death rolls first; dead: out of play),
+    //      and a dead hero's next step is New hero (no Try / Rest / skill rolls).
+    {
+      const q = await newPage({ soloMode: true, level: "standard" }, { width: 390, height: 844 });
+      await q.addInitScript(() => { if (!localStorage.getItem("__g25")) { localStorage.setItem("__g25", "1"); localStorage.setItem("dragonbane.coach", "done"); localStorage.setItem("dragonbane.onboardStep", "done"); } });
+      await q.goto(baseURL + "/index.html", { waitUntil: "networkidle" }); await q.waitForTimeout(300);
+      const e = (f, a) => q.evaluate(f, a), w = (ms) => q.waitForTimeout(ms);
+      await e(() => window.__go("home")); await w(300);
+      await e(() => [...document.querySelectorAll("#screen button")].find((b) => /Quick hero/.test(b.textContent)).click()); await w(800);
+      const setHp = (hp, fails) => e(async ([hp, fails]) => { const { Store } = await import("/src/store.js"); const id = Store.list()[0].id; Store.update(id, (c) => { c.state.hp = hp; c.state.deathRolls = { successes: 0, failures: fails }; }); return id; }, [hp, fails]);
+      const tryShift = () => e(async () => { const { Store } = await import("/src/store.js"); const { Sheet } = await import("/src/sheet.js"); const id = Store.list()[0].id; Sheet.use(id); Sheet.rest("shift"); return Store.get(id).state.hp; });
+      await setHp(0, 1);
+      t.eq("25: a dying hero's shift rest heals nothing", await tryShift(), 0);
+      await e(async () => { const { Store } = await import("/src/store.js"); const { Action } = await import("/src/action.js"); Action.restPicker(Store.list()[0]); }); await w(300);
+      t.ok("25: the rest picker says why instead of opening", await e(() => !document.querySelector("[data-bot=rest-shift]") && /dying/.test(document.body.textContent)));
+      await setHp(0, 3);
+      t.eq("25: a dead hero's shift rest heals nothing", await tryShift(), 0);
+      await e(() => window.__go("adventure")); await w(500);
+      t.ok("25: dead → New hero is the main chip", await e(() => { const b = document.querySelector("[data-bot=act-newhero]"); return !!b && b.classList.contains("primary"); }));
+      t.ok("25: dead → no Try something / Rest chip", await e(() => !document.querySelector("[data-bot=act-try]") && !document.querySelector("[data-bot=act-rest]")));
+      t.ok("25: dead → the seal reads New hero", await e(() => /New hero/.test((document.querySelector("#ctx-action") || {}).textContent || "")));
+      t.ok("25: dead → a skill roll is refused", await e(async () => { const { Store } = await import("/src/store.js"); const { Roller } = await import("/src/roller.js"); const c = Store.list()[0]; Roller.skill(c.id, Object.keys(c.skills)[0]); return !document.querySelector("[data-bot=roll-go]"); }));
+      await q.close();
+    }
+    // 26 · TEST-REPORT-2026-12-30 F3/F5/F7/F9/F10/F12/F13/F6/F8 + the coached game's open items.
+    {
+      const q = await newPage({ soloMode: true, level: "standard" }, { width: 390, height: 844 });
+      await q.addInitScript(() => { if (!localStorage.getItem("__g26")) { localStorage.setItem("__g26", "1"); localStorage.setItem("dragonbane.coach", "done"); localStorage.setItem("dragonbane.onboardStep", "done"); } });
+      await q.goto(baseURL + "/index.html", { waitUntil: "networkidle" }); await q.waitForTimeout(300);
+      const e = (f, a) => q.evaluate(f, a), w = (ms) => q.waitForTimeout(ms);
+      const close = async () => { await e(async () => { const { closeAllModals } = await import("/src/ui.js"); closeAllModals(); }); await w(200); };
+      await e(() => window.__go("home")); await w(300);
+      await e(() => [...document.querySelectorAll("#screen button")].find((b) => /Quick hero/.test(b.textContent)).click()); await w(800);
+      await e(() => window.__go("adventure")); await w(500);
+      // 45: with the mission box waiting, the round button points to it (not Scene)
+      t.ok("26: the seal reads Mission while the mission box waits", await e(() => /Mission/.test((document.querySelector("#ctx-action") || {}).textContent || "")));
+      await e(async () => { const { Adventure } = await import("/src/adventure.js"); Adventure.addThread("Find the crown"); }); await w(300);
+      // 38 + 40: New scene keeps typed words through a reload; the how-to line sits inside the label
+      await e(async () => { const { Adventure } = await import("/src/adventure.js"); Adventure.sceneDialog(); }); await w(300);
+      t.ok("26: the expect how-to is part of its label", await e(() => !!document.querySelector("label[for=adv-expect] [data-bot=scene-expect-how]")));
+      await e(() => { const p = document.querySelector("[data-bot=scene-place]"); p.value = "The old mill"; p.dispatchEvent(new Event("input")); const h = document.querySelector("[data-bot=scene-hook]"); h.value = "A light upstairs"; h.dispatchEvent(new Event("input")); });
+      await q.reload({ waitUntil: "networkidle" }); await w(900);
+      t.eq("26: the app reopens on the story", await e(() => document.querySelector("#screen").dataset.route), "adventure");
+      t.ok("26: after a reload New scene is open again with its words", await e(() => (document.querySelector("[data-bot=scene-place]") || {}).value === "The old mill" && (document.querySelector("[data-bot=scene-hook]") || {}).value === "A light upstairs"));
+      await e(async () => { if (!document.querySelector("[data-bot=scene-go]")) { const { Adventure } = await import("/src/adventure.js"); Adventure.sceneDialog(); const p = document.querySelector("[data-bot=scene-place]"); p.value = "The old mill"; const h = document.querySelector("[data-bot=scene-hook]"); h.value = "A light upstairs"; h.dispatchEvent(new Event("input")); } document.querySelector("[data-bot=scene-go]").click(); }); await w(500);
+      t.ok("26: Begin clears the kept words", await e(() => !Object.keys(localStorage).some((k) => k.startsWith("dragonbane.sceneDraft:"))));
+      // 44: a mission is open → no Make this a quest on the scene card
+      t.ok("26: no Make this a quest while a quest is open", await e(() => !document.querySelector("[data-bot=scene-make-quest]")));
+      // F9 + 42: numbers say what they are
+      t.ok("26: the 1–20 strip says Roll N or less", await e(async () => { const { Roller } = await import("/src/roller.js"); return /Roll 7 or less/.test(Roller.targetBar(7, "INT")); }));
+      // F7: possessive without the nickname; a push line keeps the name's capital
+      const lines = await e(async () => { const { Adventure } = await import("/src/adventure.js"); window.dispatchEvent(new CustomEvent("adv:roll", { detail: { hero: 'Orla "Quickhand"', kind: "skill", label: "Acrobatics", roll: 3, target: 10, success: true, pushed: "gained Exhausted" } })); await new Promise((r) => setTimeout(r, 300)); return Adventure.load().entries.slice(-1).map((x) => x.text + " | " + x.mech)[0]; });
+      t.ok("26: no \"Nickname\"'s and no lowercase name after a push", !/"'s/.test(lines) && !/— orla/.test(lines) && /Exhausted/.test(lines), lines);
+      t.ok("26: the roll line says rolled / needed", /rolled 3, needed 10 or less/.test(lines), lines);
+      // F12: the tour's practice roll leaves no advancement mark
+      t.ok("26: a practice Dragon adds no mark", await e(async () => { const { Store } = await import("/src/store.js"); const { Roller } = await import("/src/roller.js"); const { Dice } = await import("/src/core.js"); const c = Store.list()[0]; const sk = Object.keys(c.skills)[0]; Store.update(c.id, (x) => { x.skills[sk].mark = false; }); window.__practiceRoll = true; const d = Dice.d; Dice.d = () => 1; Roller.skill(c.id, sk); document.querySelector("[data-bot=roll-go]").click(); Dice.d = d; window.__practiceRoll = false; return !Store.get(c.id).skills[sk].mark; }));
+      await close();
+      // F10: a failed pushable roll — push first, then Continue without pushing
+      const order = await e(async () => { const { Store } = await import("/src/store.js"); const { Roller } = await import("/src/roller.js"); const { Dice } = await import("/src/core.js"); const c = Store.list()[0]; const sk = Object.keys(c.skills)[0]; const d = Dice.d; Dice.d = () => 19; Roller.skill(c.id, sk); document.querySelector("[data-bot=roll-go]").click(); Dice.d = d; await new Promise((r) => setTimeout(r, 200)); const card = document.querySelector(".modal-card"); const push = card.querySelector("[data-bot=push]"), cont = card.querySelector("[data-bot=roll-continue]"); return { before: !!(push && cont && (push.compareDocumentPosition(cont) & Node.DOCUMENT_POSITION_FOLLOWING)), label: cont ? cont.textContent : "" }; });
+      t.ok("26: push choices come before Continue " + JSON.stringify(order), order.before);
+      t.ok("26: Continue says without pushing", /without pushing/.test(order.label), order.label);
+      await close();
+      // F13: the foe picker hints at danger
+      await e(async () => { const { Adventure } = await import("/src/adventure.js"); Adventure.fightPicker(); }); await w(300);
+      t.ok("26: picking a foe shows a danger hint", await e(() => { const s = document.querySelector("[data-bot=foe-select]"); const o = [...s.options].find((x) => /monster:/.test(x.value) && /Dragon/.test(x.textContent)); s.value = o.value; s.dispatchEvent(new Event("change")); const d = document.querySelector("[data-bot=foe-danger]"); return !!d && !d.hidden && d.dataset.botLevel === "deadly"; }));
+      await close();
+      // F6: a foe attack that names a condition offers it
+      await e(async () => { const { Adventure } = await import("/src/adventure.js"); Adventure.startFight(Adventure.foeFromData("monster", "living_dead")); }); await w(800);
+      t.ok("26: Diseased Bite offers Scared to give", await e(async () => { const { Roller } = await import("/src/roller.js"); if (!Roller.attackEffects) return false; const fx = Roller.attackEffects("Piercing bite + Scared + undead disease"); return !!fx && !!fx.querySelector("[data-bot=give-cond][data-bot-cond=scared]") && /undead disease/.test(fx.textContent); }));
+      // F8: a missed attack with a push on offer keeps the turn until the choice (or closing the dialog)
+      const f8 = await e(async () => { const { Roller } = await import("/src/roller.js"); const { Combat } = await import("/src/combat.js"); const { Dice } = await import("/src/core.js"); const st = Combat.load(); const cb = st.combatants.find((x) => x.kind === "hero"); const d = Dice.d; Dice.d = () => 19; Roller.heroWeaponAttack(cb.charId, { name: "Dagger", skill: "Knives", damage: "D8", str: 0 }, cb.id); const go = [...document.querySelectorAll(".modal-card button")].find((b) => /Roll Attack|Attack/i.test(b.textContent) && !b.disabled); go && go.click(); Dice.d = d; await new Promise((r) => setTimeout(r, 200)); const pushOpen = !!document.querySelector(".modal-card [data-bot=push]"); const mid = (Combat.load().combatants.find((x) => x.id === cb.id) || {}).done; document.querySelectorAll(".modal-back").forEach((b) => b._close && b._close()); await new Promise((r) => setTimeout(r, 200)); const st2 = Combat.load(); const after = (st2.combatants.find((x) => x.id === cb.id) || {}).done || st2.round > st.round; return { pushOpen, mid: !!mid, after: !!after }; });
+      t.ok("26: a missed attack waits for the push choice, then passes the turn " + JSON.stringify(f8), f8.pushOpen && !f8.mid && f8.after);
+      // F3: a blow taken while dying is written
+      await e(async () => { const { Store } = await import("/src/store.js"); Store.update(Store.list()[0].id, (c) => { c.state.hp = 0; c.state.deathRolls = { successes: 0, failures: 0 }; }); }); await w(1200);
+      await e(async () => { const { Store } = await import("/src/store.js"); const { damageHero } = await import("/src/derived.js"); Store.update(Store.list()[0].id, (c) => { damageHero(c, 4); }); }); await w(1500);
+      t.ok("26: a blow while dying writes a failed death roll", await e(async () => { const { Adventure } = await import("/src/adventure.js"); return Adventure.load().entries.some((x) => /struck while down/.test(x.text)); }));
+      // F5: one death roll per turn in a fight
+      const dr = await e(async () => { const { Store } = await import("/src/store.js"); const { Sheet } = await import("/src/sheet.js"); const { Combat } = await import("/src/combat.js"); const { Dice } = await import("/src/core.js"); const id = Store.list()[0].id; Combat.mutate((st) => st.combatants.forEach((x) => { if (x.charId === id) { x.done = false; x.acted = false; x.deathRolled = false; } })); const d = Dice.d; Dice.d = () => 2; document.querySelectorAll(".modal-back").forEach((b) => b._close && b._close()); Sheet.deathRollModal(id); const cards0 = [...document.querySelectorAll(".modal-card")]; cards0[cards0.length - 1].querySelector(".roll-go").click(); Dice.d = d; await new Promise((r) => setTimeout(r, 300)); document.querySelectorAll(".modal-back").forEach((b) => b._close && b._close()); await new Promise((r) => setTimeout(r, 200)); const n0 = document.querySelectorAll(".modal-back").length; const st = Combat.load(); const cards = st.combatants.filter((x) => x.charId === id); const allUsed = cards.every((x) => x.deathRolled || x.done); Sheet.deathRollModal(id); const second = document.querySelectorAll(".modal-back").length > n0; return { allUsed, second, round: st.round }; });
+      t.ok("26: after a death roll in a fight, a second one waits for the next round " + JSON.stringify(dr), dr.round > 1 || (dr.allUsed && !dr.second));
+      await q.close();
+    }
   },
 };

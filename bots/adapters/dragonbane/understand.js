@@ -55,7 +55,7 @@ module.exports = {
     { name: "Skill roll, before rolling", open: tryRoll, truth: "Press the Roll d20 button. Rolling at or under the target (14) succeeds. Boon/Bane only if the situation makes it easier/harder." },
     // ---- each kind of result
     { name: "Result: success", open: rolled(5), truth: "It worked. Continue carries on with the story (it was written in)." },
-    { name: "Result: failure", open: rolled(18), truth: "It failed. Accept it (Continue), or push: pick a condition to suffer and roll again. Playing alone you can also write two things that could go wrong and roll a die (Resolve the failure) to see which happens." },
+    { name: "Result: failure", open: rolled(18), truth: "It failed. Push it first if you like (pick a condition to suffer and roll again), or accept it: Continue without pushing. Playing alone you can also write two things that could go wrong and roll a die (Resolve the failure) to see which happens." },
     { name: "Result: Dragon (a 1)", open: rolled(1), truth: "The best possible roll (a Dragon): it worked, very well, and the skill gets an advancement mark. Continue." },
     { name: "Result: Demon (a 20)", open: rolled(20), truth: "The worst possible roll (a Demon): it failed badly and can't be pushed; the skill still gets a mark. Continue." },
     { name: "Push: choose a condition", async open(u) { await rolled(18)(u); await u.page.waitForTimeout(200); }, ask: "If you press one of the condition buttons, what happens?", truth: "Pressing a condition (Exhausted, Sickly…) means you roll again but take that condition, which makes rolls with its attribute harder until you rest." },

@@ -95,9 +95,22 @@ export const Sheet = {
       inp.click();
     },
     toast(msg, type) { return showToast(msg, type); },
+    /** "" when the hero may rest; otherwise why not (dying or dead). */
+    restBlocked(c) {
+      if (!c || !c.state) return "";
+      const name = (c.identity && c.identity.name) || "This hero";
+      if (Sheet.isDead(c)) return `${name} has died — make a new hero to carry on.`;
+      if (c.state.hp <= 0) return `${name} is dying at 0 HP and can't rest — make death rolls, or an ally's Healing roll can save them.`;
+      return "";
+    },
+    isDead(c) { return !!(c && c.state && ((c.state.deathRolls || {}).failures || 0) >= 3); },
     rest(kind) {
       const gm = Settings.gmAutomation();
       const cg = Store.get(this.id);
+      // At 0 HP there is no resting: a dying hero makes death rolls until three successes
+      // (or an ally's Healing roll) bring them back; a dead hero is out of play.
+      const blocked = Sheet.restBlocked(cg);
+      if (blocked) { this.toast(blocked, "warn"); return; }
       const deprived = gm && (cg.state.awakeShifts || 0) >= 3; // sleep deprivation blocks WP/condition recovery
       // Sick, or hurt by the cold: no HP, WP or conditions heal except by magic (Rulebook p.54).
       const af = cg.state.afflictions || {};
@@ -314,6 +327,10 @@ export const Sheet = {
       const canEdit = !inPartyCamp || !c.owner || c.owner === Sync.uid || Sync.campaign.role === "gm";
       if (!canEdit) { this.toast("🔒 Read-Only: You cannot roll for another player's hero."); return; }
 
+      // In a fight, a dying hero's turn is one death roll: once their card has rolled this round, wait for the next.
+      const csNow = Combat.load();
+      const myCards = csNow.round ? (csNow.combatants || []).filter((x) => x.kind === "hero" && x.charId === cid) : [];
+      if (myCards.length && myCards.every((x) => x.deathRolled || x.done)) { this.toast(`${c.identity.name} has made this round's death roll — roll again next round.`, "warn"); return; }
       const con = c.attributes.CON;
       const m = modal(`💀 Death Roll — ${c.identity.name}`);
       const dr = c.state.deathRolls || { successes: 0, failures: 0 };
@@ -345,7 +362,11 @@ export const Sheet = {
         });
 
         if (this.id === cid) this.render();
-        if (typeof Combat !== "undefined" && $("#app-nav button[data-route='party']")?.classList.contains("active")) {
+        // The death roll was this turn: that card is done (the next fighter goes, or a new round starts).
+        const cs2 = Combat.load();
+        const card = cs2.round ? Combat.ordered(cs2).find((x) => x.kind === "hero" && x.charId === cid && !x.done && !x.deathRolled) : null;
+        if (card) { Combat.mutate((st) => { const r = st.combatants.find((x) => x.id === card.id); if (r) r.deathRolled = true; }); Combat.advanceTurn(card.id); }
+        else if (typeof Combat !== "undefined" && $("#app-nav button[data-route='party']")?.classList.contains("active")) {
           Combat.rerender();
         }
 

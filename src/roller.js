@@ -71,7 +71,11 @@ export const Roller = {
       // Right after the outcome: a screen reader hears the result, then Continue, then the other choices.
       // (Sticky: on a short screen it stays pinned to the bottom of the dialog.)
       const outs = out.querySelectorAll(".outcome");
-      const anchor = (apply && apply.parentElement) || outs[outs.length - 1] || out.querySelector(".roll-why") || out.querySelector(".roll-stage");
+      // A failed roll that can be pushed: the push choice comes first (order of use), then Continue.
+      const pws = out.querySelectorAll(".push-wrap");
+      const canPush = !!out.querySelector("[data-bot=push]");
+      if (canPush) wrap.querySelector(".rn-go").textContent = toStory ? "Continue without pushing →" : "Continue without pushing";
+      const anchor = (apply && apply.parentElement) || (canPush && pws.length ? pws[pws.length - 1] : null) || outs[outs.length - 1] || out.querySelector(".roll-why") || out.querySelector(".roll-stage");
       if (anchor) anchor.after(wrap); else (card.querySelector(".modal-body") || card).appendChild(wrap);
       if (after) wrap.before(after);
     },
@@ -116,7 +120,7 @@ export const Roller = {
       const t = Math.max(0, Math.min(20, target | 0));
       let cells = "";
       for (let i = 1; i <= 20; i++) cells += `<i class="tb-c${i <= t ? " ok" : ""}${i === 1 ? " dragon" : ""}${i === 20 ? " demon" : ""}" data-n="${i}"></i>`;
-      return `<div class="t-bar" role="img" aria-label="Succeed on ${t} or lower out of 20"><div class="tb-cells" style="--t:${t}">${cells}</div><div class="tb-lbl"><span>1</span><b>${label ? esc(label) + " · " : ""}≤ ${t}</b><span>20</span></div></div>`;
+      return `<div class="t-bar" role="img" aria-label="Succeed on ${t} or lower out of 20"><div class="tb-cells" style="--t:${t}">${cells}</div><div class="tb-lbl"><span>1</span><b>Roll ${t} or less${label ? ` · ${esc(label)}` : ""}</b><span>20</span></div></div>`;
     },
     // Dress a roll dialog as the dice table: full-height on phones, a big d20 on the Roll button.
     diceTable(m, goBtn) {
@@ -152,6 +156,7 @@ export const Roller = {
     // ---- Skill roll ----
     skill(charId, name, opts = {}) {
       const c = Store.get(charId); if (!c) return;
+      if (((c.state.deathRolls || {}).failures || 0) >= 3) { showToast(`${c.identity.name} has died — make a new hero to carry on.`, "warn"); return; }
       const sk = c.skills[name];
       const condBane = !!(DB.conditions || []).find((cn) => cn.attribute === sk.attribute && c.state.conditions[cn.key]);
       const armorBane = armorBanedSkills(c).has(name);
@@ -176,10 +181,11 @@ export const Roller = {
         const r = this.d20net(net);
         const dragon = r.used === 1, demon = r.used === 20;
         const success = r.used <= sk.level;
-        if (dragon || demon) Store.update(charId, (ch) => { ch.skills[name].mark = true; });
+        const practice = !!window.__practiceRoll;   // the tour's practice roll: no advancement mark
+        if ((dragon || demon) && !practice) Store.update(charId, (ch) => { ch.skills[name].mark = true; });
         let html = `<div class="dice-faces">${r.dice.map((d) => `<span class="die ${d === r.used ? "used" : ""}">${d}</span>`).join("")}</div>`;
         html += `<p class="outcome ${success ? "ok" : "bad"}">${dragon ? "🐉 DRAGON — critical success!" : demon ? "👹 DEMON — critical failure!" : success ? "Success" : "Failure"}</p>`;
-        if (dragon || demon) html += `<p class="stat-line">Advancement mark added to ${esc(name)}.</p>`;
+        if ((dragon || demon) && !practice) html += `<p class="stat-line">Advancement mark added to ${esc(name)}.</p>`;
         if (pushedCondition) html += `<p class="stat-line">Pushed — <b>${esc(pushedCondition)}</b>.</p>`;
         result.innerHTML = html;
         this.stage(result, r.used, sk.level, success, dragon, demon);
@@ -229,6 +235,8 @@ export const Roller = {
           };
           ffWrap.append(el(`<p class="stat-line u-m0"><b>Optional, playing alone:</b> ${esc(rf.text)}</p>`), el(glossLine(["d6"])), ffA, ffB, ffBtn, ffOut); result.appendChild(ffWrap);
         }
+        // Continue goes after the push choice and the solo failure costs (order of use).
+        if (!success && !pushedCondition && result.querySelector(".push-wrap")) this.nextStep(result);
         if (typeof opts.onRoll === "function") opts.onRoll(success, dragon, demon);
         this.refresh(charId);
       };
@@ -462,6 +470,7 @@ export const Roller = {
       dmgDiv.appendChild(rollDmgBtn);
 
       const doRoll = (isPush) => {
+        if (isPush) out.dataset.pushed = "1";   // the pushed roll now decides the turn
         if (isRanged && !isPush && (c.state.combatAmmo || 0) <= 0) {
           showToast("🏹 Out of Ammunition: You have 0 Arrows/Bolts remaining.", "error");
           return;
@@ -556,7 +565,7 @@ export const Roller = {
           const unchosen = (DB.conditions||[]).filter(cn => !curConds[cn.key]);
           const hasSS = curChar?.abilities?.some(a => a.name === "Sole Survivor") && (curChar?.state?.wp || 0) >= 3;
           // Append real DOM nodes (not outerHTML) so the push handlers survive.
-          const pushWrap = el(`<div style="margin-top:10px;padding:8px;background:var(--bg);border-radius:var(--r-sm)"></div>`);
+          const pushWrap = el(`<div class="push-wrap" style="margin-top:10px;padding:8px;background:var(--bg);border-radius:var(--r-sm)"></div>`);
           const pushHdr = el(`<p class="stat-line u-mb15only"><b>${gloss("push", "Push")} roll</b> (mark a condition & re-roll):</p>`);
           if (!unchosen.length) pushHdr.innerHTML = hasSS ? `<b>${gloss("push", "Push")} roll</b> — all six conditions held; only Sole Survivor lets you push:` : `<b>${gloss("push", "Push")} roll</b> — all six conditions held; you cannot push.`;
           pushWrap.appendChild(pushHdr);
@@ -573,9 +582,18 @@ export const Roller = {
           }
           pushWrap.appendChild(cw);
           out.appendChild(pushWrap);
+          if (out.querySelector(".roll-next")) this.nextStep(out);   // Continue goes after the push choice
         }
-        if (!success && combatantId && !isPush) {
-          Combat.advanceTurn(combatantId);
+        // A miss ends the turn — but while a push is on offer the turn waits: the pushed roll
+        // (or closing the dialog without pushing) passes it on, so the round can't turn over under the choice.
+        if (!success && combatantId) {
+          const back = out.closest(".modal-back");
+          const pushOpen = !isPush && !crit && !fumble && !!out.querySelector("[data-bot=push]") && back;
+          if (!pushOpen) Combat.advanceTurn(combatantId);
+          else {
+            const prev = back._onClose;
+            back._onClose = () => { if (typeof prev === "function") prev(); if (!out.dataset.pushed) Combat.advanceTurn(combatantId); };
+          }
         }
 
         if (crit) {
@@ -688,7 +706,27 @@ export const Roller = {
         out.appendChild(Roller.renderDamageApplier(combatantId, base, ignoreArm, false, { foe: true, desc: atk.desc || "" })); Roller.nextStep(out);   // after the damage: one clear way on
       }
       bodyElems.push(out);
+      const fx = this.attackEffects(atk.desc || "");
+      if (fx) bodyElems.push(fx);
       m.body.append(...bodyElems);
+    },
+    // A foe attack whose text names a condition (e.g. "bite + Scared"): a button per hero in the
+    // fight to give it (the same rule as any condition you get from outside — if held, another one).
+    // Anything else in the text (disease, knockdown…) is the players' to apply.
+    attackEffects(desc) {
+      const conds = (DB.conditions || []).filter((cn) => new RegExp("\\b" + cn.name + "\\b", "i").test(desc));
+      const left = desc.replace(/^[^+]*\+?/, "").trim();
+      if (!conds.length && !/\+/.test(desc)) return null;
+      const box = el(`<div class="atk-fx u-mt2" data-bot="attack-effects"><p class="stat-line u-m0"><b>The attack also:</b> ${esc(left || desc)}.${conds.length ? " Give the condition to whoever was hit:" : " Apply this yourself from the rules text."}</p></div>`);
+      const heroes = (Combat.load().combatants || []).filter((x) => x.kind === "hero" && x.charId && !x.isArmyOfOneSecondary);
+      const row = el(`<div class="chip-wrap u-mt1"></div>`);
+      conds.forEach((cn) => heroes.forEach((x) => {
+        const b = el(`<button type="button" class="skill-chip" data-bot="give-cond" data-bot-cond="${cn.key}" data-bot-char="${esc(x.charId)}">${emblem("cond", cn.key, "emb push-emb")}${esc(x.name)}: ${esc(cn.name)}</button>`);
+        b.onclick = () => { let msg = ""; Store.update(x.charId, (ch) => { msg = applyInvoluntaryConditionTo(ch, cn.key); }); b.disabled = true; showToast(`${x.name}: ${msg}`); };
+        row.appendChild(b);
+      }));
+      if (row.children.length) box.appendChild(row);
+      return box;
     },
 
     // ---- Monster activation: roll the D6 attack table once per Ferocity ----
@@ -719,6 +757,7 @@ export const Roller = {
           { const f = dieFaces(Dice.take()); if (f) block.appendChild(el(f)); }
           block.appendChild(Roller.renderDamageApplier(cb.id, base, /ignores armor/i.test(atk.desc || ""), true, { foe: true, desc: atk.desc || "" }));
         }
+        { const fx = Roller.attackEffects(atk.desc || ""); if (fx) block.appendChild(fx); }
         m.body.appendChild(block);
       }
     },

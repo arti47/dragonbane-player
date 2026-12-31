@@ -13,6 +13,7 @@
    or local. No rules live here: every action calls an existing rules function. */
 import { $, DB, Dice, el, esc, sectionTitle, uid, helpBox, glossLine, leadWhy } from './core.js';
 import { modal, showToast, showUndoToast, confirmModal, promptModal, closeAllModals } from './ui.js';
+import { Wizard } from './wizard.js';
 import { icon } from './icons.js';
 import { crest, illo, dayDial, emblem } from './graphics.js';
 import { Settings } from './settings.js';
@@ -63,6 +64,8 @@ function metaChanges(prev, next, legacy) {
 }
 const LISTS = ["sessions", "scenes", "entries", "threads", "npcs", "places", "party"];
 const pick = (arr, seed) => arr[Math.abs(seed | 0) % arr.length];
+// Possessive of a hero's name without a quoted nickname: Orla "Quickhand" → Orla's.
+const poss = (n) => (String(n).split(/\s*["“”„«]/)[0].trim() || String(n)) + "'s";
 const ini = (n) => { const w = String(n || "?").trim().split(/\s+/); return (w.length > 1 ? w[0][0] + w[w.length - 1][0] : w[0].slice(0, 2)).toUpperCase(); };
 const ENTRY_IC = { roll: "dice", attack: "swords", cast: "sparkle", death: "skull", rest: "tent", time: "hourglass", hurt: "drop", heal: "heart", cond: "warn", loot: "pack", coin: "scales", adv: "medal", fight: "swords", foe: "swords", round: "hourglass", oracle: "orb", inspire: "bulb", twist: "dragon", travel: "tree", camp: "tent", mishap: "storm", note: "journal", gm: "horn", phase: "compass", quest: "thread", npc: "people", solo: "medal" };
 
@@ -70,6 +73,7 @@ export const Adventure = {
   remote: null,     // synced campaign: { ...meta, entries }
   refs: [],
   _snaps: {},       // heroId → last seen snapshot (diff watcher)
+  _deathLogged: {}, // heroId → death-roll failures already written by the death roll's own line
   _quiet: {},       // heroId → ts: skip HP/WP lines right after a rest (the rest line says it)
   _cb: null,        // last seen combat snapshot
 
@@ -477,29 +481,30 @@ export const Adventure = {
     const h = e.hero || "Someone", seed = (e.roll || 0) + String(e.label || "").length + (e.ts || 0);
     const res = e.dragon ? "Dragon" : e.demon ? "Demon" : e.success ? "success" : "failure";
     const tone = e.dragon ? "dragon" : e.demon ? "demon" : e.success ? "ok" : "bad";
-    const mech = `${e.label || ""}${e.roll != null ? ` · ${e.roll}${e.target != null ? " vs " + e.target : ""}` : ""} · ${res}${e.pushed ? ` · pushed (${e.pushed})` : ""}`;
+    const mech = `${e.label || ""}${e.roll != null ? ` · rolled ${e.roll}${e.target != null ? `, needed ${e.target} or less` : ""}` : ""} · ${res}${e.pushed ? ` · pushed (${e.pushed})` : ""}`;
     let text;
     if (e.kind === "solo") { this.post({ kind: "solo", text: `${h} returns from the mission — ${String(e.text || "").replace(/^solo mission — /, "")}.`, tone: "adv", hero: h }); return; }
     const sk = e.label || "it";
     if (e.kind === "attack") {
       const w = String(e.label || "weapon").toLowerCase();
-      text = e.dragon ? pick([`${h} lands a perfect blow with the ${w}!`, `A Dragon — ${h}'s ${w} strikes true and deep.`], seed)
-        : e.demon ? pick([`${h} fumbles the ${w}!`, `A Demon — ${h}'s ${w} goes horribly wrong.`], seed)
-        : e.success ? pick([`${h} strikes with the ${w}.`, `${h}'s ${w} finds its mark.`, `${h} lands a blow with the ${w}.`], seed)
-        : pick([`${h} swings the ${w} and misses.`, `${h}'s ${w} cuts only air.`, `${h}'s attack is turned aside.`], seed);
+      text = e.dragon ? pick([`${h} lands a perfect blow with the ${w}!`, `A Dragon — ${poss(h)} ${w} strikes true and deep.`], seed)
+        : e.demon ? pick([`${h} fumbles the ${w}!`, `A Demon — ${poss(h)} ${w} goes horribly wrong.`], seed)
+        : e.success ? pick([`${h} strikes with the ${w}.`, `${poss(h)} ${w} finds its mark.`, `${h} lands a blow with the ${w}.`], seed)
+        : pick([`${h} swings the ${w} and misses.`, `${poss(h)} ${w} cuts only air.`, `${poss(h)} attack is turned aside.`], seed);
     } else if (e.kind === "cast") {
       const sp = String(e.label || "").replace(/^Cast /, "");
-      text = e.dragon ? `${h} casts ${sp} — the magic surges with dragon-fire!` : e.demon ? `${h}'s ${sp} backfires — magic runs wild!`
-        : e.success ? pick([`${h} casts ${sp}.`, `${h} speaks the words: ${sp} takes hold.`], seed) : pick([`${h}'s ${sp} fizzles.`, `${h} reaches for ${sp}, but the power slips away.`], seed);
+      text = e.dragon ? `${h} casts ${sp} — the magic surges with dragon-fire!` : e.demon ? `${poss(h)} ${sp} backfires — magic runs wild!`
+        : e.success ? pick([`${h} casts ${sp}.`, `${h} speaks the words: ${sp} takes hold.`], seed) : pick([`${poss(h)} ${sp} fizzles.`, `${h} reaches for ${sp}, but the power slips away.`], seed);
     } else if (e.kind === "death") {
+      if (e.charId) { const dc = Store.get(e.charId); if (dc) this._deathLogged[e.charId] = ((dc.state.deathRolls || {}).failures || 0); }
       text = e.dragon ? `${h} fights back from the brink!` : e.demon ? `${h} slips much closer to death.` : e.success ? `${h} clings to life.` : `${h} slips closer to death.`;
     } else {
-      text = e.dragon ? pick([`A Dragon! ${h}'s ${sk} succeeds brilliantly.`, `${h} pulls off ${sk} like a legend.`], seed)
-        : e.demon ? pick([`A Demon! ${h}'s ${sk} goes badly wrong.`, `${h}'s ${sk} turns to disaster.`], seed)
-        : e.success ? pick([`${h} tries ${sk} — and it works.`, `${h}'s ${sk} holds true.`, `${h} pulls it off with ${sk}.`], seed)
-        : pick([`${h} tries ${sk}, but it doesn't work out.`, `${h}'s ${sk} falls short.`, `${h} attempts ${sk} and fails.`], seed);
+      text = e.dragon ? pick([`A Dragon! ${poss(h)} ${sk} succeeds brilliantly.`, `${h} pulls off ${sk} like a legend.`], seed)
+        : e.demon ? pick([`A Demon! ${poss(h)} ${sk} goes badly wrong.`, `${poss(h)} ${sk} turns to disaster.`], seed)
+        : e.success ? pick([`${h} tries ${sk} — and it works.`, `${poss(h)} ${sk} holds true.`, `${h} pulls it off with ${sk}.`], seed)
+        : pick([`${h} tries ${sk}, but it doesn't work out.`, `${poss(h)} ${sk} falls short.`, `${h} attempts ${sk} and fails.`], seed);
     }
-    if (e.pushed) text = `${h} pushes on, ${String(e.pushed).toLowerCase()} — ` + text.charAt(0).toLowerCase() + text.slice(1);
+    if (e.pushed) text = `${h} pushes the roll (${String(e.pushed)}). ` + text;
     this.post({ kind: e.kind === "skill" ? "roll" : e.kind, text, mech, tone, hero: h });
   },
   fromRest(d) {
@@ -538,6 +543,7 @@ export const Adventure = {
       skills: Object.fromEntries(Object.entries(c.skills || {}).map(([n, v]) => [n, v.level])),
       abil: (c.abilities || []).map((a) => a.name),
       dead: ((c.state.deathRolls || {}).failures || 0) >= 3,
+      fails: (c.state.deathRolls || {}).failures || 0,
     };
   },
   snapAll() { Table.myHeroes().forEach((c) => { try { this._snaps[c.id] = this.snap(c); } catch (_) {} }); },
@@ -564,9 +570,13 @@ export const Adventure = {
       if (gained.length) out.push({ kind: "loot", text: `${h} takes ${gained.join(", ")}.`, mech: "Gear", tone: "ok", hero: h });
       if (lost.length) out.push({ kind: "loot", text: `${h} no longer has ${lost.join(", ")}.`, mech: "Gear", tone: "bad", hero: h });
       const coin = ["gold", "silver", "copper"].map((k) => [k, cur.money[k] - prev.money[k]]).filter(([, d]) => d);
-      if (coin.length) out.push({ kind: "coin", text: coin.every(([, d]) => d > 0) ? `${h} pockets some coin.` : coin.every(([, d]) => d < 0) ? `${h} pays out some coin.` : `${h}'s purse changes.`, mech: coin.map(([k, d]) => `${d > 0 ? "+" : "−"}${Math.abs(d)} ${k}`).join(" · "), tone: "coin", hero: h });
-      Object.entries(cur.skills).forEach(([n, v]) => { if (prev.skills[n] != null && v > prev.skills[n]) out.push({ kind: "adv", text: `${h}'s ${n} improves to ${v}.`, mech: `Advancement · ${prev.skills[n]} → ${v}`, tone: "adv", hero: h }); });
+      if (coin.length) out.push({ kind: "coin", text: coin.every(([, d]) => d > 0) ? `${h} pockets some coin.` : coin.every(([, d]) => d < 0) ? `${h} pays out some coin.` : `${poss(h)} purse changes.`, mech: coin.map(([k, d]) => `${d > 0 ? "+" : "−"}${Math.abs(d)} ${k}`).join(" · "), tone: "coin", hero: h });
+      Object.entries(cur.skills).forEach(([n, v]) => { if (prev.skills[n] != null && v > prev.skills[n]) out.push({ kind: "adv", text: `${poss(h)} ${n} improves to ${v}.`, mech: `Advancement · ${prev.skills[n]} → ${v}`, tone: "adv", hero: h }); });
       cur.abil.filter((x) => !prev.abil.includes(x)).forEach((x) => out.push({ kind: "adv", text: `${h} gains the heroic ability ${x}.`, mech: "Heroic ability", tone: "adv", hero: h }));
+      if (cur.hp > 0) this._deathLogged[c.id] = 0;
+      // A blow taken while dying counts as a failed death roll (no HP change, so say it here; a rolled one writes its own line).
+      if (cur.hp <= 0 && prev.hp <= 0 && cur.fails > prev.fails && !((this._deathLogged[c.id] || 0) >= cur.fails))
+        out.push({ kind: "hurt", text: `${h} is struck while down — a failed death roll.`, mech: `Death rolls ${cur.fails} ✗ of 3`, tone: "demon", hero: h });
       if (cur.dead && !prev.dead) out.push({ kind: "death", text: `${h} has died.`, mech: "Three failed death rolls", tone: "demon", hero: h });
     });
     return out;
@@ -747,7 +757,20 @@ export const Adventure = {
     const sel = el(`<select class="input u-w100-mt1" data-bot="foe-select" aria-label="Foe"><option value="">Choose a foe from the rulebook…</option><optgroup label="NPCs &amp; animals">${npcs.map((n) => `<option value="npc:${esc(n.id)}">${esc(n.name)} (HP ${n.hp})</option>`).join("")}</optgroup><optgroup label="Monsters">${mons.map((x) => `<option value="monster:${esc(x.id)}">${esc(x.name)} (HP ${x.hp})</option>`).join("")}</optgroup></select>`);
     const go = el(`<button class="btn block u-mt2" data-bot="fight-go">⚔ Start the fight</button>`);
     go.onclick = () => { if (!sel.value) { showToast("Open the list above and pick a foe first.", "warn"); try { sel.focus(); } catch (_) {} return; } const [k, id] = sel.value.split(":"); const f = this.foeFromData(k, id); if (!f) return; m.close(); this.startFight(f); };
-    m.body.append(sel, go);
+    // A rough guide, not a rule: the foe's HP (× attacks a turn) next to the heroes' HP.
+    const danger = el(`<p class="stat-line u-m0 foe-danger" data-bot="foe-danger" hidden></p>`);
+    sel.addEventListener("change", () => {
+      if (!sel.value) { danger.hidden = true; return; }
+      const [k, id] = sel.value.split(":"); const f = this.foeFromData(k, id); if (!f) { danger.hidden = true; return; }
+      let side = []; try { const h0 = this.hero(); side = [...new Set([...(h0 ? [h0] : []), ...this.cast(this.load())])]; } catch (_) {}
+      const party = side.reduce((a, c) => a + Math.max(0, (c.state || {}).hp || 0), 0);
+      const threat = (f.maxHp || 0) * (f.ferocity || 1), r = party ? threat / party : 9;
+      const word = r <= 0.75 ? "An easier fight" : r <= 1.5 ? "An even fight" : r <= 3 ? "A hard fight" : "Very dangerous — this foe could well kill you";
+      danger.textContent = `${word}: ${f.name} has ${f.maxHp} HP${(f.ferocity || 1) > 1 ? ` and attacks ${f.ferocity} times a turn` : ""}; your side has ${party} HP. (A rough guide.)`;
+      danger.dataset.botLevel = r <= 0.75 ? "easy" : r <= 1.5 ? "even" : r <= 3 ? "hard" : "deadly";
+      danger.hidden = false;
+    });
+    m.body.append(sel, danger, go);
     m.body.insertAdjacentHTML("beforeend", glossLine(["hp", "d6"]));
     if (solo) {
       // The foe maker is a second, folded way in — one Start button is shown at a time.
@@ -791,9 +814,13 @@ export const Adventure = {
     b.onclick = () => { box.value = `${row().action} · ${row().attribute} · ${row().thing}`; box.dispatchEvent(new Event("input", { bubbles: true })); box.focus(); };
     box.classList.remove("u-w100-mt1"); wrap.append(box, b); return wrap;
   },
+  // The words typed into New scene are kept as you type (a reload or a closed dialog loses nothing).
+  sceneDraftKey() { return "dragonbane.sceneDraft:" + this.scope(); },
+  sceneDraft() { try { return JSON.parse(localStorage.getItem(this.sceneDraftKey())) || null; } catch (_) { return null; } },
   sceneDialog() {
     const st = this.load();
     const m = modal("New scene");
+    const draft = this.sceneDraft() || {};
     const dl = `adv-places-${Date.now()}`;
     const insp = typeof DRAGONBANE_SOLO !== "undefined" ? DRAGONBANE_SOLO.inspiration || [] : [];
     const sparks = insp.length && !(this.synced() && Table.isGm());
@@ -821,8 +848,8 @@ export const Adventure = {
     const showQuest = () => { questL.hidden = !hook.value.trim(); };
     hook.addEventListener("input", showQuest);
     m.body.querySelectorAll(".adv-spark").forEach((b) => b.addEventListener("click", showQuest));
-    m.body.appendChild(el(`<label class="stat-line u-mt2" for="adv-expect">What happens next? <small>(optional)</small></label>`));
-    m.body.appendChild(el(`<p class="stat-line adv-explain" data-bot="scene-expect-how">What ${esc(this.heroName())} is doing right now, and what you expect: “Doing ___, and I expect ___.”</p>`));
+    // One label, with its how-to as a quiet line under it (two lines of the same size read as two headings).
+    m.body.appendChild(el(`<label class="stat-line u-mt2" for="adv-expect">What happens next? <small>(optional)</small><span class="lbl-how" data-bot="scene-expect-how">What ${esc(this.heroName())} does now, and what you expect: “Doing ___, and I expect ___.”</span></label>`));
     const expect = el(`<textarea id="adv-expect" data-bot="scene-expect" rows="2" class="u-w100-mt1" placeholder="e.g. Picking the lock, and I expect the room to be empty"></textarea>`);
     m.body.appendChild(expect);
     const canCheck = sparks && DRAGONBANE_SOLO.fortune;
@@ -831,8 +858,18 @@ export const Adventure = {
     const passL = el(`<label class="adv-check u-mt2"><input type="checkbox" id="adv-pass" data-bot="scene-pass"> A shift has passed (${esc(SHIFTS[(st.clock.shift + 1) % 4])})</label>`);
     m.body.appendChild(passL);
     m.body.insertAdjacentHTML("beforeend", glossLine(["shift"]));
+    // Keep what's typed (and say the dialog is open, so a reload brings it back).
+    if (draft.place) place.value = draft.place;
+    if (draft.hook) { hook.value = draft.hook; showQuest(); }
+    if (draft.expect) { expect.value = draft.expect; checkL.hidden = !canCheck; }
+    const keep = (open) => { try { const d = { open, place: place.value, hook: hook.value, expect: expect.value }; if (open || d.place || d.hook || d.expect) localStorage.setItem(this.sceneDraftKey(), JSON.stringify(d)); else localStorage.removeItem(this.sceneDraftKey()); } catch (_) {} };
+    [place, hook, expect].forEach((b) => b.addEventListener("input", () => keep(true)));
+    m.body.querySelectorAll(".adv-spark").forEach((b) => b.addEventListener("click", () => keep(true)));
+    keep(true);
+    let begun = false;
+    { const prev = m.back._onClose; m.back._onClose = () => { if (typeof prev === "function") prev(); if (!begun) keep(false); }; }
     const go = el(`<button class="btn block u-mt3" id="adv-scene-go" data-bot="scene-go">Begin the scene</button>`);
-    go.onclick = () => { m.close(); this.startScene({ place: place.value, hook: hook.value, passShift: passL.querySelector("input").checked, quest: !questL.hidden && questL.querySelector("input").checked, expect: expect.value });
+    go.onclick = () => { begun = true; try { localStorage.removeItem(this.sceneDraftKey()); } catch (_) {} m.close(); this.startScene({ place: place.value, hook: hook.value, passShift: passL.querySelector("input").checked, quest: !questL.hidden && questL.querySelector("input").checked, expect: expect.value });
       if (canCheck && !checkL.hidden && checkL.querySelector("input").checked) this.sceneCheck(); };
     place.onkeydown = (e) => { if (e.key === "Enter") go.click(); };
     m.body.appendChild(go);
@@ -946,6 +983,8 @@ export const Adventure = {
 
   // ---- The screen -------------------------------------------------------------
   view() {
+    // New scene was open when the page went away (a reload, the phone closing the tab): open it again with its words.
+    { const d = this.sceneDraft(); if (d && d.open && !this.scene(this.load()) && this.canRun() && !this._draftReopened) { this._draftReopened = true; setTimeout(() => { if (!document.querySelector(".modal-back")) this.sceneDialog(); }, 120); } }
     const root = el(`<div class="adv"></div>`);
     root.appendChild(el(sectionTitle("Story")));
     const help = root.appendChild(helpBox("Story", [
@@ -1025,7 +1064,7 @@ export const Adventure = {
       if (this.canRun()) { const b = el(`<button type="button" class="btn ghost as-now-btn" data-bot="scene-now-edit">${icon("compass", "ic")} ${sc.moment ? "Where are you now?" : sc.expect ? `So where is ${esc(this.heroName())} now? Say it` : `Where is ${esc(this.heroName())}? Say it`}</button>`); b.onclick = () => this.momentDialog(); now.appendChild(b); }
       box.appendChild(now);
     }
-    if (sc.hook && !isQuest) {
+    if (sc.hook && !isQuest && !st.threads.some((t) => !t.done)) {   // a quest (the mission) is already open: the scene's goal is part of it
       const q = el(`<button type="button" class="btn ghost as-quest" data-bot="scene-make-quest">${icon("thread", "ic")} Make this a quest</button>`);
       q.onclick = () => this.addThread(sc.hook); box.appendChild(q);
     }
@@ -1070,30 +1109,35 @@ export const Adventure = {
     const row = el(`<div class="ab-chips" role="toolbar" aria-label="What do you do?"></div>`);
     const extra = el(`<div class="ab-chips ab-more" role="toolbar" aria-label="More things to do" hidden></div>`);
     // New players see a few plain words under each choice saying what it does.
-    const SUB = { now: "where you are now", scene: "say where you are", death: "roll vs CON", try: "roll one of your skills", ask: "a yes / no answer", inspire: "three random words", twist: "a turn of luck", fight: "pick a foe", travel: "go on a journey", rest: "get HP / WP back", note: "write a line", mission: "mark 5 skills", endsession: "recap, then improve", newstory: "wipe this story" };
+    const SUB = { now: "where you are now", scene: "say where you are", death: "roll vs CON", newhero: "start again", try: "roll one of your skills", ask: "a yes / no answer", inspire: "three random words", twist: "a turn of luck", fight: "pick a foe", travel: "go on a journey", rest: "get HP / WP back", note: "write a line", mission: "mark 5 skills", endsession: "recap, then improve", newstory: "wipe this story" };
     const sub = (k) => (Settings.level() === "beginner" && SUB[k] ? `<small class="ab-sub">${SUB[k]}</small>` : "");
     const chip = (k, ic, label, fn, primary, more) => { const sb = sub(k); const b = el(`<button type="button" class="ab-chip${primary ? " primary" : ""}${sb ? " has-sub" : ""}" data-bot="act-${k}" data-act="${k}">${icon(ic, "ic")}<span class="ab-l">${label}${sb}</span></button>`); b.onclick = fn; (more && !all ? extra : row).appendChild(b); };
     const needHero = (fn) => () => { const x = this.hero(); if (!x) { showToast("Choose who you play first (top of the screen).", "warn"); return; } fn(x); };
     // A dying hero comes first: their death roll is the next thing to do (Rulebook: dying at 0 HP).
     const dr = h && h.state.deathRolls || {};
     const dying = h && h.state.hp <= 0 && (dr.failures || 0) < 3;
-    if (h && (dr.failures || 0) >= 3) bar.insertBefore(el(`<p class="ab-alert" data-bot="hero-dead">${esc(h.identity.name)} has died. Make a new hero on the Hero tab, or switch who you play at the top.</p>`), bar.children[1]);
+    const deadH = !!(h && (dr.failures || 0) >= 3);
+    if (deadH) {
+      const hint = bar.querySelector(".ab-hint"); if (hint) hint.remove();
+      bar.insertBefore(el(`<p class="ab-alert" data-bot="hero-dead">${esc(h.identity.name)} has died. Make a new hero, or switch who you play at the top.</p>`), bar.children[1]);
+      chip("newhero", "sparkle", "New hero", () => Wizard.start(), true);
+    }
     else if (dying) {
       const hint = bar.querySelector(".ab-hint"); if (hint) hint.remove();   // the dying line says what to do
       bar.insertBefore(el(`<p class="ab-alert" data-bot="hero-dying">${esc(h.identity.name)} is dying (0 HP). Make a death roll now: roll at or under CON (${h.attributes.CON}). Three successes and they get back up; three failures and they die. So far: ${dr.successes || 0} ✓ · ${dr.failures || 0} ✗.</p>`), bar.children[1]);
       chip("death", "skull", "Death roll", () => Sheet.deathRollModal(h.id), true);
     }
-    if (!sc && this.canRun() && !dying) chip("scene", "compass", "Start scene", () => this.sceneDialog(), !this.askMission(st));   // the mission box leads until it's set
-    chip("try", "dice", "Try something", needHero((x) => Action.rollPicker(x)), !!sc && !dying);
+    if (!sc && this.canRun() && !dying && !deadH) chip("scene", "compass", "Start scene", () => this.sceneDialog(), !this.askMission(st));   // the mission box leads until it's set
+    if (!deadH) chip("try", "dice", "Try something", needHero((x) => Action.rollPicker(x)), !!sc && !dying);
     if (solo && this._tools.ask) chip("ask", "orb", "Ask", () => this.openTool("ask"));
-    if (sc && this.canRun() && !dying) chip("now", "compass", "Now", () => this.momentDialog());   // say where the hero is now, without scrolling up to the scene card
+    if (sc && this.canRun() && !dying && !deadH) chip("now", "compass", "Now", () => this.momentDialog());   // say where the hero is now, without scrolling up to the scene card
     if (solo && this._tools.inspire) chip("inspire", "bulb", "Surprise me", () => this.openTool("inspire"), false, true);
     if (solo && this._tools.twist) chip("twist", "dragon", "Twist", () => this.openTool("twist"), false, true);
     if (this.canRun()) chip("fight", "swords", "Fight", () => this.fightPicker());
     chip("travel", "tree", "Travel", () => this.openTool("travel"), false, true);
-    chip("rest", "tent", "Rest", needHero((x) => this.restPicker(x)), false, true);
+    if (!deadH) chip("rest", "tent", "Rest", needHero((x) => this.restPicker(x)), false, true);
     chip("note", "journal", "Note", () => this.noteDialog());
-    if (solo && h) chip("mission", "medal", "Mission +5", () => { Sheet.use(h.id); Sheet.soloMissionMarks(); }, false, true);
+    if (solo && h && !deadH) chip("mission", "medal", "Mission +5", () => { Sheet.use(h.id); Sheet.soloMissionMarks(); }, false, true);
     if (this.canRun() && st.sessions.length) chip("endsession", "medal", "End session", () => this.endSession(), false, true);
     if (this.canRun() && this.hasStory()) chip("newstory", "refresh", "Start a new story", () => this.clearStory(), false, true);
     if (extra.children.length) {

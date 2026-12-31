@@ -445,6 +445,7 @@ async function deathRoll(ctx, bot) {
   const S = ctx.screen;
   await ctx.act(bot, "death roll", async () => {
     if (!(await S.waitFor("death-roll", null, 1000))) { await ctx.find("stall", "A dying hero's turn offers no death roll", "", bot); return; }
+    const before = (await fighters(ctx)).find((f) => f.now);
     await S.tap("death-roll"); await wait(ctx, 150);
     const tally = await S.read("death-tally");
     await rollDialog(ctx, bot, { pushable: false, label: "death roll" });
@@ -454,7 +455,7 @@ async function deathRoll(ctx, bot) {
     stat(ctx, "death rolls");
     await S.closeDialogs(); await wait(ctx, 150);
     const cur = (await fighters(ctx)).find((f) => f.now);
-    if (cur && cur.name.replace(/ \(Turn 2\)$/, "") === bot.mem.heroName && (await S.has("end-turn"))) await S.tap("end-turn");   // (Army of One: the second card reads "X (Turn 2)")
+    if (cur && before && cur.id === before.id && cur.name.replace(/ \(Turn 2\)$/, "") === bot.mem.heroName && (await S.has("end-turn"))) await S.tap("end-turn");   // the death roll ends the turn itself; only an older card still waits   // (Army of One: the second card reads "X (Turn 2)")
   });
 }
 

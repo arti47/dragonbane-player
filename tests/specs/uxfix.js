@@ -47,7 +47,7 @@ module.exports = {
     t.ok("after the roll: a Continue button", !!nx, JSON.stringify(nx));
     t.ok("…that says the roll is in the story", nx && nx.saved);
     t.ok("…visible without scrolling", nx && nx.onScreen, JSON.stringify(nx));
-    t.eq("from the sheet it leads back to the story", nx && nx.text, "Continue the story →");
+    t.ok(`from the sheet it leads back to the story (${nx && nx.text})`, !!nx && /^Continue (the story|without pushing) →$/.test(nx.text));   // a failed roll: "without pushing" (push comes first)
     await ev(() => document.querySelector(".modal-card [data-bot=roll-continue]").click()); await wait(300);
     t.ok("Continue closes the dialog and opens the Story feed", await ev(() => !document.querySelector(".modal-back") && document.querySelector("#screen").dataset.route === "adventure"));
     t.ok("…where the roll is written", await ev(() => /tries|holds true|pulls it off|falls short|fails|doesn't work|Dragon|Demon|legend|disaster/.test(document.querySelector(".adv-feed").textContent)));
@@ -55,7 +55,7 @@ module.exports = {
     // On the story itself, it just says Continue.
     await ev(async (cid) => { const { Roller } = await import("/src/roller.js"); const { Store } = await import("/src/store.js"); const c = Store.get(cid); Roller.skill(cid, Object.keys(c.skills)[0]); }, id);
     await wait(120); await ev(() => document.querySelector(".modal-card [data-bot=roll-go]").click()); await wait(200);
-    t.eq("on the Story feed the button is plain Continue", await ev(() => document.querySelector(".modal-card [data-bot=roll-continue]").textContent.trim()), "Continue");
+    { const lb = await ev(() => document.querySelector(".modal-card [data-bot=roll-continue]").textContent.trim()); t.ok(`on the Story feed the button is plain Continue (${lb})`, /^Continue( without pushing)?$/.test(lb)); }
     // A push re-rolls: still exactly one Continue.
     const pushed = await ev(() => { const p = document.querySelector(".modal-card [data-bot=push]"); if (!p) return null; p.click(); return document.querySelectorAll(".modal-card [data-bot=roll-continue]").length; });
     if (pushed != null) t.eq("after a push there is still exactly one Continue", pushed, 1);

@@ -8,3 +8,4 @@
 | L4 | Change only what was asked. List other problems as suggestions; do not fix them. | Unrequested edits | Diff contains only requested changes |
 | L5 | Bots tap by hidden tags and never get confused: a clean bot run is not proof the app is easy. Ask every lesson's check question by reading the screen. | The owner found 8+ problems in one coached game that every bot run had passed | Report lists each lesson with passed / failed / not checked |
 | L6 | A long run that times out or is cut short is "not verified", never "passed". | Background checks can be killed | Each command's exit / summary line quoted in the report |
+| L7 | A check that sets game state in code (HP, death rolls, dice) is "simulated", not "observed". Only what happened through the screen, or in a saved transcript, is "observed". | The pilot report called a code-set death "observed"; the checker rejected it | Each "observed" finding cites a screen step or a saved log line |

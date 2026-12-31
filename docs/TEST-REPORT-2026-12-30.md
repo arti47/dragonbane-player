@@ -149,3 +149,25 @@ Questions after: what was the hardest moment? what word didn't you know? would y
 
 Verified: the commands and probes in the first table, with their quoted results.
 Not verified: listed above.
+
+## Fixes made (v145, 2026-12-31 — owner: "Go with your recommendation. Fix everything.")
+
+Each fix has a check in `tests/specs/guidefix.js` (blocks 25–26) that fails on the v144 code and passes on v145. Full suite 1162 passed / 0 failed.
+
+| Finding | Fix | Check |
+|---|---|---|
+| F1 | A hero at 0 HP can't rest: dying → "make death rolls, or an ally's Healing roll can save them"; dead → "make a new hero". Every rest path (sheet, Story bar, GM phase) goes through `Sheet.rest` / the shared picker. Basis: the app's own death sequence; rulebook page not re-checked (notebook unreachable). | 25: dying / dead shift rest heals nothing; picker says why |
+| F2 + F14 | Dead hero: *New hero* is the filled chip and the round button; Try something / Rest / Start scene / Now / Mission +5 gone; skill rolls refused. | 25: chip, seal, roll refused |
+| F3 | A blow taken while dying writes "X is struck while down — a failed death roll". The fall to 0 HP through the damage applier was already written (probe `probe/f3.js`); the missing 7-damage line in the AI transcript was not reproduced. | 26 |
+| F5 | In a fight a death roll uses the hero's card (`deathRolled`) and passes the turn; a second waits for the next round. | 26 |
+| F6 | A foe attack naming a condition offers a button per hero to give it; the rest of its text is said to be the players' to apply. Disease is not applied automatically. | 26 |
+| F7 | Possessive without the nickname (`Orla's`); push line "X pushes the roll (gained Exhausted). …" keeps the capital. | 26 |
+| F8 | A missed attack with a push on offer keeps the turn until the push or the dialog closing. | 26 |
+| F9 | Story roll lines: "rolled 12, needed 5 or less". | 26 |
+| F10 | Push choices (and the solo failure costs) before *Continue without pushing*. Words above the first button not re-measured. | 26 |
+| F11 | HP/WP "13/1" not reproduced at 200% (390 and 360 px, two heroes); at 360 px the sheet header pushed ⓘ off screen — it now wraps. A low tap landing on the tab bar is not changed (a person scrolls first). | screenshot `probe/f11b.png` |
+| F12 | The tour's practice roll adds no advancement mark. | 26 |
+| F13 | Foe picker: a danger hint after choosing (a rough guide, not a rule). | 26 |
+| F4 | **Not fixed.** The seed fails on the v144 code too, with a different symptom each run (stall: no *Playing as*; "roll not written", the feed read while redrawing). Cause not found. | replays `f4-replay.log`, `f4-base.log` |
+
+Also fixed from the coached game: New scene keeps typed words through a reload; *What happens next?* how-to is a quiet line in its label; *INT · ≤ 5* → *Roll 5 or less · INT*; no *Make this a quest* while a quest is open; the round button says *Mission* while the mission box waits; dialog corner swirls behind the content.

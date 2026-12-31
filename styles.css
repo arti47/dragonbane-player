@@ -1372,7 +1372,8 @@ textarea[rows="1"] { resize: none !important; min-height: 44px; }
   -webkit-mask: var(--fil-tl) top left / 26px 26px no-repeat, var(--fil-tr) top right / 26px 26px no-repeat, var(--fil-bl) bottom left / 26px 26px no-repeat, var(--fil-br) bottom right / 26px 26px no-repeat;
           mask: var(--fil-tl) top left / 26px 26px no-repeat, var(--fil-tr) top right / 26px 26px no-repeat, var(--fil-bl) bottom left / 26px 26px no-repeat, var(--fil-br) bottom right / 26px 26px no-repeat;
 }
-.modal-card::after { inset: 4px; z-index: 3; opacity: .45; }
+.modal-card { isolation: isolate; }
+.modal-card::after { inset: 4px; z-index: -1; opacity: .45; }   /* behind the content: scrolled text never runs under a swirl (coached game: "formatting very weird") */
 
 /* 5 — Section-title rule: vine ending in a fleuron */
 .section-title .rule {
@@ -2485,7 +2486,7 @@ html.ob-open, html.ob-open body { overflow: hidden; }
 
 /* ================= REDESIGN R3: the hero sheet (play / edit layers) ================= */
 .sheet-root:not(.is-edit) .edit-only { display: none !important; }
-.sheet-root.is-edit .play-only { display: none !important; }
+.sheet-head { gap: 8px; flex-wrap: wrap; }
 .sheet-head { gap: 8px; }
 .sheet-head #sheet-back { flex: 0 0 auto; }
 .hero-switch { display: flex; gap: 4px; flex: 1 1 auto; min-width: 0; overflow: hidden; }
@@ -3165,3 +3166,5 @@ html { touch-action: manipulation; }
   .sheet-root .sk-tile .sk-name { padding-left: 2px; padding-right: 2px; }
   .sheet-root .sk-tile .sk-label { font-size: var(--fs-xs); letter-spacing: -0.01em; overflow-wrap: normal; }
 }
+/* A label's how-to line: quiet, under the label (TEST-REPORT-2026-12-30 / coached game: it read as a second heading). */
+.lbl-how { display: block; font-size: var(--fs-sm); color: var(--muted); font-style: italic; font-weight: normal; margin-top: 2px; }
