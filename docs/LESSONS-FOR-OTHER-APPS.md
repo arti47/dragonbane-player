@@ -1,6 +1,6 @@
 # Lessons for other apps — problems found and how they were solved
 
-A shared list that travels from app to app with `play-together-prompt-v3.md`. Each app played adds its lessons, so problems people catch (and bots miss) improve every app.
+A shared list that travels from app to app with `play-together-prompt.md` and the play-bots **game-tester**. The newest copy ships in play-bots (`templates/docs/`); `play-bots init` puts it in a project's `docs/` if it has none, and the tester merges new patterns in before each run. Each app played adds its lessons, so problems people catch (and bots miss) improve every app.
 
 **Apps so far:** Dragonbane player (coached games 2026-12-26 → 2026-12-30, the testing-guide checklist run and the bot checks).
 
@@ -29,8 +29,8 @@ How to use it on another app: go through **Part 1** (the patterns) screen by scr
 | 🤖 **Every result ends with a way on** | After a roll or an answer, the only choice was ✕. | Every result ends with **Continue** (and an optional *So what happens?* box). | After each result, dialog or error: is there a forward button, not only close? |
 | 👤 **Keep the action where the hand is** | *"Very strange to have to click up there"*: the player had to scroll to the top card to update the story. | A **Now** chip in the bar at the bottom. | Is any frequent action only reachable by scrolling away from where play happens? |
 | 🤖 **One line above the first button** | Dialogs opened with 30–47 words before the first button. | One lead line; the rest folded under *Why?* (≤ 25 words). | Count the words above the first button in every dialog. |
-| 👤 **Order of buttons = order of use** | A big Continue sat above the push choices, so it looked as if you had to tap it first. *(open)* | — | Does the most prominent button come last, after the choices it follows? |
-| 🤖 **End states stop play** | A hero at 0 HP (dying, or dead in a simulation) was healed to full by a rest, and *Try something* stayed the main button after death. *(open, found by the tester agent 2026-12-30)* | — | Put a character in each end state (dying, dead, finished, out of resources): can every button still act as if nothing happened? |
+| 👤 **Order of buttons = order of use** | A big Continue sat above the push choices, so it looked as if you had to tap it first. | Push choices first, then *Continue without pushing*; the turn waits for the choice. | Does the most prominent button come last, after the choices it follows? |
+| 🤖 **End states stop play** | A hero at 0 HP (dying, or dead in a simulation) was healed to full by a rest, and *Try something* stayed the main button after death. *(found by the tester agent 2026-12-30)* | No rest or roll at 0 HP (the screen says why); a dead hero's main button is *New hero*. | Put a character in each end state (dying, dead, finished, out of resources): can every button still act as if nothing happened? |
 
 ### C. Don't lose the user's work
 | Pattern | What happened here | Fix | Check |
@@ -41,7 +41,7 @@ How to use it on another app: go through **Part 1** (the patterns) screen by scr
 | 👤 **Don't spend a limited resource for nothing** | A rest that healed nothing still used up the once-per-shift rest. | It says *nothing to heal* and asks *Rest anyway?* | Can a user waste a once-only action without being warned? |
 | 👤 **Owed things stay visible** | A free reward owed at a milestone vanished if the picker was closed. | It stays on the main card until claimed. | Is anything the user is owed shown only once? |
 | 🤖 **Two devices at once** | Two phones changing the shared story at once wiped one change. | Saved part by part; each phone sends only what it changed. | Edit the same shared thing on two devices offline, then reconnect. |
-| 🤖 **Typed words in an open dialog** | A reload while New scene was open lost what was typed. *(open)* | — | Reload with a half-filled dialog. |
+| 🤖 **Typed words in an open dialog** | A reload while New scene was open lost what was typed. | Kept as you type; the dialog reopens with its words after a reload. | Reload with a half-filled dialog. |
 
 ### D. Each thing in one place, with one name
 | Pattern | What happened here | Fix | Check |
@@ -58,15 +58,15 @@ How to use it on another app: go through **Part 1** (the patterns) screen by scr
 | 🤖 **Zoom** | Accidental zoom on taps. | Owner chose no zoom; text still follows the phone's text-size setting. | Decide on purpose, then test double-tap and pinch. |
 | 🤖 **Whole words at 320 px** | Long skill names broke mid-word in narrow tiles. | A step smaller (≥ 13 px) below 380 px. | Sweep every screen at 320 px and at 200% text. |
 | 🤖 **Hidden must mean hidden** | Rows marked hidden still showed because a style rule overrode `hidden`. | `[hidden] { display: none }` for those classes. | Search CSS for `display:` on elements that use the `hidden` attribute. |
-| 🤖 **Decorations over text** | Gold corner swirls float over text when a dialog scrolls or the keyboard opens. *(open)* | — | Scroll every dialog with the keyboard open. |
+| 🤖 **Decorations over text** | Gold corner swirls float over text when a dialog scrolls or the keyboard opens. | Decorations drawn behind the content. | Scroll every dialog with the keyboard open. |
 | 👤 **Real phone before release** | A headless browser can't show the status bar, autofill, the keyboard or the save sheet. | `docs/REAL-PHONE-CHECKLIST.md`. | Keep a short checklist for a real iPhone and Android phone. |
 
 ### F. Words the app writes for the user
 | Pattern | What happened here | Fix | Check |
 |---|---|---|---|
 | 🤖 **Names with nicknames** | *Joruna "Skinflint"'s mission*. | Use the name before the quote in possessives. | Test generated sentences with odd names: quotes, apostrophes, very long names. |
-| 🤖 **Capitals in generated sentences** | After a push: *— joruna "Skinflint" attempts…* *(open)* | — | Read every generated sentence where a name starts it or follows a dash. |
-| 👤 **Say what a number is** | *INT · ≤ 5*: the 5 is the skill level, which isn't said. *(open)* | — | Every number on screen: is its meaning written next to it? |
+| 🤖 **Capitals in generated sentences** | After a push: *— joruna "Skinflint" attempts…* | Sentences no longer lowercase a name; the push is said in its own clause. | Read every generated sentence where a name starts it or follows a dash. |
+| 👤 **Say what a number is** | *INT · ≤ 5*: the 5 is the skill level, which isn't said. | *Roll 5 or less*; story lines say *rolled 12, needed 5 or less*. | Every number on screen: is its meaning written next to it? |
 
 ### G. Fit the user, then check with them
 | Pattern | What happened here | Fix | Check |
@@ -146,7 +146,7 @@ Status: ✅ fixed (version) · ⏳ open.
 3. **Reload in the middle of everything**: forms, dialogs, checks, fights.
 4. **Two devices at once, offline**, then reconnect.
 5. **Long play** by bots (20 sessions). A "slowdown" turned out to be a fight that never ended.
-6. **A tester agent** (`.claude/agent-dragonbane-tester/`) runs everything in a fixed order and asks each lesson's check question; a read-only checker rejects any finding without evidence. Its first run found the end-state problems above, which no bot had reached.
+6. **A tester agent** (the play-bots `game-tester` skill; first built as Dragonbane's own) runs everything in a fixed order and asks each lesson's check question; a read-only checker rejects any finding without evidence. Its first run found the end-state problems above, which no bot had reached.
 7. **For each fix:** a test that fails with the fix undone, then the full suite, picture comparison and old saves.
 
 ---
